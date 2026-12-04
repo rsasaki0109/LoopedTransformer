@@ -134,7 +134,14 @@ def _style(ax, title: str, xlabel: str, ylabel: str) -> None:
         sp.set_visible(False)
 
 
-def plot_length_generalisation(summary, models, out: Path) -> None:
+# Chance level of exact-match accuracy for single-answer tasks (uniform guessing).
+CHANCE = {"parity": 0.5, "graph_reachability": 0.5, "pointer_chasing": 1 / 16,
+          "associative_recall": 0.1}
+
+
+def plot_length_generalisation(summary, models, out: Path, runs: list[dict] | None = None) -> None:
+    """Mean over seeds as a line; every individual seed as a small marker (seed results
+    are often bimodal, where a mean +/- std bar would be misleading)."""
     import matplotlib.pyplot as plt
 
     tasks = model_order([s["task"] for s in summary])
@@ -149,14 +156,22 @@ def plot_length_generalisation(summary, models, out: Path) -> None:
             if s is None:
                 continue
             y = [s.get(f"seq_acc_n{n}", float("nan")) for n in ns]
-            e = [s.get(f"seq_acc_n{n}_std", 0.0) for n in ns]
-            ax.errorbar(ns, y, yerr=e, color=PALETTE[i], marker=MARKERS[i], markersize=4,
-                        linewidth=2, capsize=2, label=m)
+            ax.plot(ns, y, color=PALETTE[i], marker=MARKERS[i], markersize=4, linewidth=2,
+                    label=f"{m} (mean, n={s['n_seeds']} seeds)")
+            for r in runs or []:
+                if r["task"] == task and r["model"] == m:
+                    ax.scatter(ns, [r.get(f"seq_acc_n{n}", float("nan")) for n in ns], s=10,
+                               color=PALETTE[i], marker=MARKERS[i], alpha=0.45, linewidths=0)
         ax.axvline(ss[0]["_train_max_n"], color=TEXT2, linewidth=1, linestyle=":")
+        if task in CHANCE:
+            ax.axhline(CHANCE[task], color=TEXT2, linewidth=1, linestyle="--")
+            ax.text(ns[-1], CHANCE[task] + 0.02, "chance", fontsize=6, color=TEXT2, ha="right")
         ax.set_ylim(-0.03, 1.03)
         _style(ax, task, "difficulty n (dotted = max train n)", "exact-match acc")
     for ax in list(axes.flat)[len(tasks):]:
         ax.axis("off")
+    fig.suptitle("Exact-match accuracy vs difficulty. Lines: seed mean; faint markers: individual seeds",
+                 fontsize=9, color=TEXT2, x=0.01, ha="left")
     h, lab = axes.flat[0].get_legend_handles_labels()
     fig.legend(h, lab, loc="lower right", fontsize=8, frameon=False, ncol=1)
     fig.tight_layout()
@@ -251,7 +266,7 @@ def main() -> None:
         print("matplotlib not installed: skipping plots")
         return
     (root / "plots").mkdir(exist_ok=True)
-    plot_length_generalisation(summary, models, root / "plots" / "length_generalisation.png")
+    plot_length_generalisation(summary, models, root / "plots" / "length_generalisation.png", runs)
     plot_loop_sweep(summary, models, root / "plots" / "test_time_loops.png")
     plot_costs(summary, models, root / "plots" / "costs.png")
     print(f"{len(runs)} runs -> {root}/summary.md, plots/")
