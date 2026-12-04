@@ -6,3 +6,4 @@ results/**/checkpoint.pt
 .venv/
 build/
 dist/
+results/**/*.partial/

@@ -81,7 +81,11 @@ def main() -> None:
 
     def one(item: tuple[str, dict]) -> tuple[str, int, float]:
         name, cfg = item
-        d = out_root / name
+        final = out_root / name
+        # Work in a git-ignored "<name>.partial" dir; rename only once the run succeeded,
+        # so unfinished runs never appear as results. A crashed run resumes from its
+        # checkpoint in the .partial dir on the next invocation.
+        d = out_root / f"{name}.partial"
         d.mkdir(parents=True, exist_ok=True)
         with open(d / "config.yaml", "w") as f:
             yaml.safe_dump(cfg, f, sort_keys=False)
@@ -94,6 +98,12 @@ def main() -> None:
                 stdout=log, stderr=subprocess.STDOUT,
                 env={**env, "OMP_NUM_THREADS": threads, "MKL_NUM_THREADS": threads},
             )
+        if rc == 0 and (d / "result.json").exists():
+            if final.exists():
+                import shutil
+
+                shutil.rmtree(final)
+            d.rename(final)
         return name, rc, time.time() - t0
 
     with ThreadPoolExecutor(args.jobs) as ex:
