@@ -1,0 +1,44 @@
+seed: 1
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: universal
+  n_shared: 1
+  num_loops: 8
+  input_injection: none
+  loop_embedding: sinusoidal
+train:
+  steps: 1500
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 500
+task:
+  eval_samples: 1024
+  name: pointer_chasing
+  train_min_n: 1
+  train_max_n: 4
+  eval_ns:
+  - 2
+  - 4
+  - 6
+  - 8
+eval:
+  latency_batch_sizes:
+  - 1
+  - 64
+  latency_reps: 10
+  eval_loops:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 12
+  - 16
+name: pointer_chasing__ut_1x8__s1
+group: phase1_main

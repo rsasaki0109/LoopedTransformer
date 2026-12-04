@@ -1,0 +1,44 @@
+seed: 0
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: looped
+  n_shared: 1
+  num_loops: 8
+  input_injection: add
+train:
+  steps: 1500
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 500
+task:
+  eval_samples: 1024
+  name: parity
+  train_min_n: 1
+  train_max_n: 16
+  eval_ns:
+  - 8
+  - 16
+  - 24
+  - 32
+  curriculum: true
+eval:
+  latency_batch_sizes:
+  - 1
+  - 64
+  latency_reps: 10
+  eval_loops:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 12
+  - 16
+name: parity__loop_1x8__s0
+group: phase1_main
