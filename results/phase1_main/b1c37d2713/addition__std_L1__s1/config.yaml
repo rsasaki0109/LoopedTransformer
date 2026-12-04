@@ -1,0 +1,42 @@
+seed: 1
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: standard
+  n_layers: 1
+train:
+  steps: 1500
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 500
+task:
+  eval_samples: 1024
+  name: addition
+  train_min_n: 1
+  train_max_n: 8
+  eval_ns:
+  - 4
+  - 8
+  - 12
+  - 16
+  positions: segment
+eval:
+  latency_batch_sizes:
+  - 1
+  - 64
+  latency_reps: 10
+  eval_loops:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 12
+  - 16
+name: addition__std_L1__s1
+group: phase1_main
