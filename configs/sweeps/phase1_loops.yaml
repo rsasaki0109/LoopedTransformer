@@ -1,10 +1,12 @@
 # Loop-count scaling and test-time loop extrapolation.
+# (pointer_chasing was replaced by reverse: no model learned pointer chasing within
+#  1500 steps in phase1_main, so loop counts could not be compared on it.)
 #   loop_1xT      : trained with T loops (fixed)
 #   loop_1x8_rand : trained with uniform random depth in [1, 12], evaluated at 8 by default
 #   std_LT        : FLOP-matched baselines
 name: phase1_loops
 tasks:
-  - configs/tasks/pointer_chasing.yaml
+  - configs/tasks/reverse.yaml
   - configs/tasks/addition.yaml
 models:
   loop_1x1: {model: {arch: looped, num_loops: 1}}
