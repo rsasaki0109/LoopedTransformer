@@ -1,0 +1,125 @@
+"""Looped (recurrent-depth) Transformer.
+
+    tokens -> embed -> prelude -> e
+    h_0 = e
+    h_{t+1} = Core(inject(h_t, e) + loop_emb(t))        for t = 0 .. T-1   (Core weights shared)
+    logits  = Head(Coda(h_T))
+
+Training-efficiency switches (all per forward call, so a trainer can change them per batch):
+
+* ``num_loops``         - number of core iterations (random-depth training samples this)
+* ``bptt_loops``        - truncated backprop: only the last k iterations keep a graph
+* ``grad_checkpoint``   - recompute each iteration in backward (activation memory O(1) in T)
+* ``return_all``        - decode after every iteration (intermediate supervision / analysis)
+"""
+
+from __future__ import annotations
+
+import math
+from typing import Any
+
+import torch
+import torch.nn as nn
+from torch.utils.checkpoint import checkpoint
+
+from .base import ModelOutput, SequenceModel
+from .blocks import TransformerBlock, sinusoidal_table
+from .config import ModelConfig
+
+
+class LoopedTransformer(SequenceModel):
+    def __init__(self, cfg: ModelConfig) -> None:
+        super().__init__(cfg)
+        self.prelude = nn.ModuleList(TransformerBlock(cfg) for _ in range(cfg.n_prelude))
+        if cfg.residual_scale == "fixed":
+            scale: float | str | None = 1.0 / math.sqrt(cfg.n_shared * cfg.num_loops)
+        elif cfg.residual_scale == "learned":
+            scale = "learned"
+        else:
+            scale = None
+        self.shared = nn.ModuleList(TransformerBlock(cfg, scale) for _ in range(cfg.n_shared))
+        self.coda = nn.ModuleList(TransformerBlock(cfg) for _ in range(cfg.n_coda))
+
+        self.loop_emb: nn.Embedding | None = None
+        if cfg.loop_embedding == "learned":
+            self.loop_emb = nn.Embedding(cfg.max_loops, cfg.d_model)
+        self.adapter: nn.Linear | None = None
+        if cfg.input_injection == "concat":
+            self.adapter = nn.Linear(2 * cfg.d_model, cfg.d_model, bias=cfg.bias)
+        self.init_weights()
+        if self.loop_emb is not None:
+            nn.init.zeros_(self.loop_emb.weight)
+
+    @property
+    def is_looped(self) -> bool:
+        return True
+
+    # -- pieces (also used by the adaptive-halting runner) -------------------------------
+    def encode(self, idx: torch.Tensor) -> torch.Tensor:
+        e = self.embed(idx)
+        for blk in self.prelude:
+            e = blk(e)
+        return e
+
+    def init_state(self, e: torch.Tensor) -> torch.Tensor:
+        return e
+
+    def _loop_signal(self, t: int, x: torch.Tensor) -> torch.Tensor | None:
+        if self.cfg.loop_embedding == "learned":
+            assert self.loop_emb is not None
+            i = torch.tensor(min(t, self.cfg.max_loops - 1), device=x.device)
+            return self.loop_emb(i)
+        if self.cfg.loop_embedding == "sinusoidal":
+            return sinusoidal_table(t + 1, self.cfg.d_model)[t].to(x.dtype)
+        return None
+
+    def loop_step(self, h: torch.Tensor, e: torch.Tensor, t: int) -> torch.Tensor:
+        inj = self.cfg.input_injection
+        if inj == "add":
+            x = h + e if t > 0 else h
+        elif inj == "concat":
+            assert self.adapter is not None
+            x = self.adapter(torch.cat([h, e], dim=-1))
+        else:
+            x = h
+        sig = self._loop_signal(t, x)
+        if sig is not None:
+            x = x + sig
+        for blk in self.shared:
+            x = blk(x)
+        return x
+
+    def decode(self, h: torch.Tensor) -> torch.Tensor:
+        for blk in self.coda:
+            h = blk(h)
+        return self.decode_head(h)
+
+    # -- main forward ------------------------------------------------------------------
+    def forward(
+        self,
+        idx: torch.Tensor,
+        num_loops: int | None = None,
+        bptt_loops: int | None = None,
+        grad_checkpoint: bool = False,
+        return_all: bool = False,
+        **_: Any,
+    ) -> ModelOutput:
+        T = int(num_loops if num_loops is not None else self.cfg.num_loops)
+        e = self.encode(idx)
+        h = self.init_state(e)
+        n_nograd = 0
+        if self.training and bptt_loops is not None and bptt_loops < T:
+            n_nograd = T - bptt_loops
+        all_logits = []
+        for t in range(T):
+            if t < n_nograd:
+                with torch.no_grad():
+                    h = self.loop_step(h, e, t)
+            elif grad_checkpoint and self.training:
+                h = checkpoint(self.loop_step, h, e, t, use_reentrant=False)
+            else:
+                h = self.loop_step(h, e, t)
+            if return_all:
+                all_logits.append(self.decode(h))
+        loops = torch.full((idx.shape[0],), T, dtype=torch.long)
+        return ModelOutput(logits=self.decode(h), loops_used=loops, all_logits=all_logits)

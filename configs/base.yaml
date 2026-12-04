@@ -1,0 +1,21 @@
+# Shared defaults for Phase-1 algorithmic experiments.
+seed: 0
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+train:
+  steps: 2000
+  batch_size: 64
+  lr: 1.0e-3
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 500
+task:
+  eval_samples: 1024
+eval:
+  latency_batch_sizes: [1, 64]
+  latency_reps: 20
