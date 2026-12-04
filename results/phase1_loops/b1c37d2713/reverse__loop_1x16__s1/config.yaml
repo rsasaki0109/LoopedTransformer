@@ -1,0 +1,50 @@
+seed: 1
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: looped
+  num_loops: 16
+train:
+  steps: 1500
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 0
+task:
+  eval_samples: 1024
+  name: reverse
+  train_min_n: 1
+  train_max_n: 16
+  eval_ns:
+  - 8
+  - 16
+  - 24
+  - 32
+eval:
+  latency_batch_sizes:
+  - 1
+  latency_reps: 10
+  eval_loops:
+  - 1
+  - 2
+  - 4
+  - 8
+  - 12
+  - 16
+  - 24
+  - 32
+  adaptive:
+  - criterion: hidden
+    threshold: 0.01
+  - criterion: output
+    threshold: 0.001
+  - criterion: confidence
+    threshold: 0.95
+  adaptive_max_loops: 32
+name: reverse__loop_1x16__s1
+group: phase1_loops

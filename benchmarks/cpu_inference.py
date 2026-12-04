@@ -74,7 +74,8 @@ def main() -> None:
                     r = time_forward(model, idx, reps=args.reps, autocast_dtype=ac)
                     row = dict(suite=suite, arch=arch, d_model=d, seq_len=seq, threads=th, batch=bs,
                                precision=prec, params=n_params, weight_mb_fp32=n_params * 4 / 2**20,
-                               flops=flops, gflops_per_s=flops / (r["latency_ms_median"] / 1e3) / 1e9, **r)
+                               flops=flops, gflops_per_s=flops / (r["latency_ms_median"] / 1e3) / 1e9,
+                               **{k: v for k, v in r.items() if k not in ("seq_len", "batch_size")})
                     rows.append(row)
                     print(f"{suite:9s} {arch:9s} d={d:4d} L={seq:3d} th={th} bs={bs} {prec:4s} "
                           f"{r['latency_ms_median']:8.2f} ms  {row['gflops_per_s']:6.1f} GFLOP/s", flush=True)

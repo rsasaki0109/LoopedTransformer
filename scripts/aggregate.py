@@ -179,41 +179,53 @@ def plot_length_generalisation(summary, models, out: Path, runs: list[dict] | No
     plt.close(fig)
 
 
-def plot_loop_sweep(runs_summary, models, out: Path) -> None:
-    """Accuracy vs *test-time* loop count for looped models (trained at fixed loops)."""
+def plot_loop_sweep(runs_summary, models, out: Path, runs: list[dict] | None = None) -> None:
+    """Accuracy at the largest training difficulty vs *test-time* loop count.
+
+    Line = seed mean, faint markers = individual seeds, ringed marker = the loop count the
+    model was trained with (``default_loops``)."""
     import matplotlib.pyplot as plt
 
     looped = [m for m in models if any(k.startswith("seq_acc_L") for s in runs_summary
                                        if s["model"] == m for k in s)]
     if not looped:
         return
-    tasks = model_order([s["task"] for s in runs_summary])
-    cols = 4
+    tasks = [t for t in model_order([s["task"] for s in runs_summary])
+             if any(s["task"] == t and s["model"] in looped for s in runs_summary)]
+    cols = min(4, len(tasks))
     rows_n = math.ceil(len(tasks) / cols)
-    fig, axes = plt.subplots(rows_n, cols, figsize=(3.2 * cols, 2.6 * rows_n), squeeze=False)
+    fig, axes = plt.subplots(rows_n, cols, figsize=(3.6 * cols + 1.8, 2.8 * rows_n), squeeze=False)
+    handles = {}
     for ax, task in zip(axes.flat, tasks):
         ss = [s for s in runs_summary if s["task"] == task]
-        tm = ss[0]["_train_max_n"]
+        n = ss[0]["_train_max_n"]
         for m in looped:
             s = next((x for x in ss if x["model"] == m), None)
             if s is None:
                 continue
             i = models.index(m)
-            Ls = sorted({int(k.split("_")[2][1:]) for k in s if k.startswith("seq_acc_L") and not k.endswith("_std")})
-            for n, ls in ((tm, "-"), (max(int(x) for x in s["_eval_ns"]), "--")):
-                y = [s.get(f"seq_acc_L{L}_n{n}", float("nan")) for L in Ls]
-                ax.plot(Ls, y, color=PALETTE[i], marker=MARKERS[i], markersize=4, linewidth=2,
-                        linestyle=ls, label=f"{m} n={n}")
+            Ls = sorted({int(k.split("_")[2][1:]) for k in s
+                         if k.startswith("seq_acc_L") and not k.endswith("_std")})
+            y = [s.get(f"seq_acc_L{L}_n{n}", float("nan")) for L in Ls]
+            (h,) = ax.plot(Ls, y, color=PALETTE[i], marker=MARKERS[i], markersize=4, linewidth=2)
+            handles[m] = h
+            for r in runs or []:
+                if r["task"] == task and r["model"] == m:
+                    ax.scatter(Ls, [r.get(f"seq_acc_L{L}_n{n}", float("nan")) for L in Ls], s=10,
+                               color=PALETTE[i], marker=MARKERS[i], alpha=0.45, linewidths=0)
+            T = s.get("default_loops")
+            if T and not math.isnan(T) and int(T) in Ls:
+                ax.scatter([T], [y[Ls.index(int(T))]], s=90, facecolors="none",
+                           edgecolors=PALETTE[i], linewidths=1.5, zorder=5)
         ax.set_xscale("log", base=2)
         ax.set_ylim(-0.03, 1.03)
-        _style(ax, task, "test-time loops (trained: 8)", "exact-match acc")
+        _style(ax, f"{task}  (n = {n}, largest training n)", "test-time loops", "exact-match acc")
     for ax in list(axes.flat)[len(tasks):]:
         ax.axis("off")
-    for ax in axes.flat:
-        if ax.get_legend_handles_labels()[0]:
-            ax.legend(fontsize=6, frameon=False)
-            break
-    fig.tight_layout()
+    fig.legend(list(handles.values()), list(handles), loc="center right", fontsize=8, frameon=False)
+    fig.suptitle("Accuracy vs test-time loops. Ring: loops used in training; "
+                 "faint markers: individual seeds", fontsize=9, color=TEXT2, x=0.01, ha="left")
+    fig.tight_layout(rect=(0, 0, 1 - 1.8 / (3.6 * cols + 1.8), 1))
     fig.savefig(out, dpi=140)
     plt.close(fig)
 
@@ -267,7 +279,7 @@ def main() -> None:
         return
     (root / "plots").mkdir(exist_ok=True)
     plot_length_generalisation(summary, models, root / "plots" / "length_generalisation.png", runs)
-    plot_loop_sweep(summary, models, root / "plots" / "test_time_loops.png")
+    plot_loop_sweep(summary, models, root / "plots" / "test_time_loops.png", runs)
     plot_costs(summary, models, root / "plots" / "costs.png")
     print(f"{len(runs)} runs -> {root}/summary.md, plots/")
 

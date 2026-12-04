@@ -1,0 +1,37 @@
+step    250 | t     4.9s | loss 1.5708 | val 0.9681 tok 0.608 seq 0.017
+step    500 | t     9.4s | loss 0.4909 | val 0.3051 tok 0.900 seq 0.398
+step    750 | t    14.5s | loss 0.1795 | val 0.1462 tok 0.944 seq 0.600
+step   1000 | t    19.2s | loss 0.1086 | val 0.1048 tok 0.964 seq 0.712
+step   1250 | t    25.1s | loss 0.1023 | val 0.1186 tok 0.959 seq 0.691
+step   1500 | t    30.4s | loss 0.0940 | val 0.1006 tok 0.961 seq 0.698
+step   1750 | t    35.6s | loss 0.0862 | val 0.0913 tok 0.959 seq 0.689
+step   2000 | t    41.3s | loss 0.0789 | val 0.0979 tok 0.957 seq 0.679
+step   2250 | t    46.0s | loss 0.0694 | val 0.0700 tok 0.964 seq 0.728
+step   2500 | t    51.1s | loss 0.0603 | val 0.0894 tok 0.967 seq 0.740
+step   2750 | t    56.1s | loss 0.0544 | val 0.0463 tok 0.984 seq 0.868
+step   3000 | t    61.2s | loss 0.0361 | val 0.0403 tok 0.986 seq 0.884
+step   3250 | t    68.2s | loss 0.0346 | val 0.0240 tok 0.988 seq 0.909
+step   3500 | t    74.1s | loss 0.0304 | val 0.0267 tok 0.989 seq 0.910
+step   3750 | t    79.6s | loss 0.0209 | val 0.0253 tok 0.991 seq 0.928
+step   4000 | t    85.6s | loss 0.0174 | val 0.0261 tok 0.992 seq 0.938
+step   4250 | t    91.4s | loss 0.0157 | val 0.0242 tok 0.992 seq 0.936
+step   4500 | t    96.7s | loss 0.0138 | val 0.0091 tok 0.996 seq 0.970
+step   4750 | t   101.9s | loss 0.0107 | val 0.0186 tok 0.993 seq 0.936
+step   5000 | t   106.8s | loss 0.0098 | val 0.0112 tok 0.995 seq 0.961
+step   5250 | t   111.7s | loss 0.0084 | val 0.0102 tok 0.996 seq 0.968
+step   5500 | t   116.8s | loss 0.0077 | val 0.0089 tok 0.997 seq 0.972
+step   5750 | t   121.7s | loss 0.0058 | val 0.0061 tok 0.998 seq 0.979
+step   6000 | t   127.4s | loss 0.0052 | val 0.0056 tok 0.998 seq 0.981
+step   6250 | t   133.0s | loss 0.0047 | val 0.0091 tok 0.996 seq 0.972
+step   6500 | t   138.2s | loss 0.0048 | val 0.0059 tok 0.997 seq 0.973
+step   6750 | t   142.6s | loss 0.0042 | val 0.0078 tok 0.997 seq 0.975
+step   7000 | t   147.5s | loss 0.0046 | val 0.0042 tok 0.998 seq 0.985
+step   7113 | t   150.0s | loss 0.0038 | val 0.0065 tok 0.998 seq 0.980
+{
+ "param_count": 202112,
+ "train_time_s": 150.02684791498268,
+ "val_loss": 0.006481536353627841,
+ "val_seq_acc": 0.98046875,
+ "peak_rss_train_mb": 372.4140625,
+ "flops_per_forward_measured": 11086848
+}
