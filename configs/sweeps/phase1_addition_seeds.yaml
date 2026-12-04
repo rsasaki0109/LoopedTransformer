@@ -1,0 +1,19 @@
+# Seed robustness + ablation on addition (segment positions).
+# Motivated by phase1_main: ut_1x8 seed 0 generalised to 2x length (n=16: 0.80) while
+# seed 1 failed entirely. UT differs from loop_1x8 in two switches; ablate each.
+name: phase1_addition_seeds
+tasks:
+  - configs/tasks/addition.yaml
+models:
+  std_L8: {model: {arch: standard, n_layers: 8}}
+  loop_1x8: {model: {arch: looped, num_loops: 8, input_injection: add, loop_embedding: none}}
+  loop_1x8_noinj: {model: {arch: looped, num_loops: 8, input_injection: none, loop_embedding: none}}
+  loop_1x8_inj_sin: {model: {arch: looped, num_loops: 8, input_injection: add, loop_embedding: sinusoidal}}
+  ut_1x8: {model: {arch: universal, num_loops: 8, input_injection: none, loop_embedding: sinusoidal}}
+task_overrides:
+  addition: {task: {positions: segment}}
+common:
+  threads: 1
+  train: {steps: 1500, eval_interval: 250, checkpoint_interval: 0}
+  eval: {eval_loops: [4, 8, 12, 16], latency_batch_sizes: [1], latency_reps: 5}
+seeds: [0, 1, 2, 3, 4, 5]
