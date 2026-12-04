@@ -12,8 +12,8 @@ license = { text = "MIT" }
 dependencies = ["torch>=2.2", "numpy", "pyyaml", "psutil"]
 
 [project.optional-dependencies]
-plot = ["matplotlib"]
-dev = ["pytest", "matplotlib"]
+plot = ["matplotlib", "pandas"]
+dev = ["pytest", "matplotlib", "pandas"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
