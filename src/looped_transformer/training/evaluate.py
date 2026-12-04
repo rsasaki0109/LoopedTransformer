@@ -68,7 +68,7 @@ def evaluate(
     acc, loops = [], []
     for b in batches:
         with torch.autocast("cpu", dtype=autocast_dtype, enabled=autocast_dtype is not None):
-            out = model(b.inputs, num_loops=num_loops)
+            out = model(b.inputs, positions=b.positions, num_loops=num_loops)
         acc.append(_metrics(out.logits, b))
         if out.loops_used is not None:
             loops.extend(out.loops_used.float().tolist())
@@ -88,7 +88,7 @@ def evaluate_adaptive(
     for b in batches:
         out = adaptive_forward(
             model, b.inputs, criterion=criterion, threshold=threshold, max_loops=max_loops,
-            output_mask=b.output_mask,
+            output_mask=b.output_mask, positions=b.positions,
         )
         acc.append(_metrics(out.logits, b))
         assert out.loops_used is not None

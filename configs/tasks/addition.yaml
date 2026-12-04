@@ -1,0 +1,2 @@
+extends: ../base.yaml
+task: {name: addition, train_min_n: 1, train_max_n: 8, eval_ns: [4, 8, 12, 16]}

@@ -62,3 +62,13 @@ def test_reachability_balanced():
     b = t.generate(400, 8, torch.Generator().manual_seed(0))
     yes = (b.targets[:, -1] == t.max_nodes + OFFSET).float().mean()
     assert 0.4 < yes < 0.6
+
+
+def test_segment_positions_align_digits():
+    t = get_task("addition", positions="segment")
+    n = 5
+    b = t.generate(2, n, torch.Generator().manual_seed(0))
+    pos = b.positions[0].tolist()
+    # a_0..a_4 PLUS | b_0..b_4 SEP | out_0..out_5
+    assert pos == list(range(n + 1)) + list(range(n + 1)) + list(range(n + 1))
+    assert get_task("addition").generate(2, n, torch.Generator()).positions is None

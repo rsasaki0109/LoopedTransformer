@@ -137,3 +137,13 @@ def test_universal_requires_loop_embedding():
 
 def test_standard_type():
     assert isinstance(build_model(cfg(arch="standard")), StandardTransformer)
+
+
+def test_positions_override_matches_default():
+    torch.manual_seed(0)
+    for pe in ["rope", "learned"]:
+        m = build_model(cfg(arch="looped", pos_encoding=pe)).eval()
+        x = torch.randint(0, 20, (2, 9))
+        pos = torch.arange(9).expand(2, -1)
+        with torch.no_grad():
+            torch.testing.assert_close(m(x).logits, m(x, positions=pos).logits)

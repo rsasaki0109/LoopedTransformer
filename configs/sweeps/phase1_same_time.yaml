@@ -1,0 +1,19 @@
+# Same wall-clock comparison: every model gets 150 s of single-thread training time.
+# LR schedule decays over the time budget (see trainer.lr_at).
+name: phase1_same_time
+tasks:
+  - configs/tasks/addition.yaml
+  - configs/tasks/pointer_chasing.yaml
+models:
+  std_L1: {model: {arch: standard, n_layers: 1}}
+  std_L4: {model: {arch: standard, n_layers: 4}}
+  std_L8: {model: {arch: standard, n_layers: 8}}
+  loop_1x4: {model: {arch: looped, n_shared: 1, num_loops: 4}}
+  loop_1x8: {model: {arch: looped, n_shared: 1, num_loops: 8}}
+task_overrides:
+  addition: {task: {positions: segment}}
+common:
+  threads: 1
+  train: {steps: 100000, time_budget_s: 150, eval_interval: 250, checkpoint_interval: 0}
+  eval: {latency_batch_sizes: [1], latency_reps: 10}
+seeds: [0, 1]

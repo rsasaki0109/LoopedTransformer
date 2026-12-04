@@ -1,0 +1,31 @@
+# Loop-count scaling and test-time loop extrapolation.
+#   loop_1xT      : trained with T loops (fixed)
+#   loop_1x8_rand : trained with uniform random depth in [1, 12], evaluated at 8 by default
+#   std_LT        : FLOP-matched baselines
+name: phase1_loops
+tasks:
+  - configs/tasks/pointer_chasing.yaml
+  - configs/tasks/addition.yaml
+models:
+  loop_1x1: {model: {arch: looped, num_loops: 1}}
+  loop_1x2: {model: {arch: looped, num_loops: 2}}
+  loop_1x4: {model: {arch: looped, num_loops: 4}}
+  loop_1x16: {model: {arch: looped, num_loops: 16}}
+  loop_1x8_rand: {model: {arch: looped, num_loops: 8}, train: {loop_sampling: uniform, loop_min: 1, loop_max: 12}}
+  std_L2: {model: {arch: standard, n_layers: 2}}
+  std_L4: {model: {arch: standard, n_layers: 4}}
+task_overrides:
+  addition: {task: {positions: segment}}
+common:
+  threads: 1
+  train: {steps: 1500, eval_interval: 250, checkpoint_interval: 0}
+  eval:
+    eval_loops: [1, 2, 4, 8, 12, 16, 24, 32]
+    adaptive:
+      - {criterion: hidden, threshold: 0.01}
+      - {criterion: output, threshold: 0.001}
+      - {criterion: confidence, threshold: 0.95}
+    adaptive_max_loops: 32
+    latency_batch_sizes: [1]
+    latency_reps: 10
+seeds: [0, 1]

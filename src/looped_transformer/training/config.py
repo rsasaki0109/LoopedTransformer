@@ -19,6 +19,7 @@ class TaskConfig:
     train_max_n: int = 16
     eval_ns: list[int] = field(default_factory=lambda: [16, 24, 32])
     eval_samples: int = 1024
+    positions: str = "absolute"  # absolute | segment (Abacus-style per-operand indices)
     curriculum: bool = False  # linearly grow max n from train_min_n over curriculum_frac of steps
     curriculum_frac: float = 0.5
 
@@ -102,7 +103,7 @@ def load_yaml(path: str | Path) -> dict[str, Any]:
     """Load YAML supporting ``extends: other.yaml`` (relative to the file)."""
     path = Path(path)
     with open(path) as f:
-        d = yaml.safe_load(f) or {}
+        d = _coerce_tree(yaml.safe_load(f) or {})
     parent = d.pop("extends", None)
     if parent:
         d = deep_update(load_yaml(path.parent / parent), d)
@@ -120,5 +121,23 @@ def parse_overrides(items: list[str]) -> dict[str, Any]:
         parts = key.split(".")
         for p in parts[:-1]:
             cur = cur.setdefault(p, {})
-        cur[parts[-1]] = yaml.safe_load(raw)
+        cur[parts[-1]] = _coerce(yaml.safe_load(raw))
     return out
+
+
+def _coerce(v: Any) -> Any:
+    """YAML 1.1 parses ``3e-4`` as a string; turn numeric-looking strings into floats."""
+    if isinstance(v, str):
+        try:
+            return float(v)
+        except ValueError:
+            return v
+    return v
+
+
+def _coerce_tree(v: Any) -> Any:
+    if isinstance(v, dict):
+        return {k: _coerce_tree(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_coerce_tree(x) for x in v]
+    return _coerce(v)

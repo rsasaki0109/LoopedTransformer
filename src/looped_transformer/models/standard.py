@@ -22,17 +22,18 @@ class StandardTransformer(SequenceModel):
     def forward(
         self,
         idx: torch.Tensor,
+        positions: torch.Tensor | None = None,
         grad_checkpoint: bool = False,
         return_all: bool = False,
         **_: Any,
     ) -> ModelOutput:
-        h = self.embed(idx)
+        h, rope = self.embed(idx, positions)
         all_logits = []
         for blk in self.blocks:
             if grad_checkpoint and self.training:
-                h = checkpoint(blk, h, use_reentrant=False)
+                h = checkpoint(blk, h, rope, use_reentrant=False)
             else:
-                h = blk(h)
+                h = blk(h, rope)
             if return_all:
                 all_logits.append(self.decode_head(h))
         loops = torch.full((idx.shape[0],), 1, dtype=torch.long)

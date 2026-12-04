@@ -1,0 +1,28 @@
+# Phase 1 main comparison (same-params / same-FLOPs).
+#   std_L1   : 1 unique layer            -> same parameters as loop_1x8
+#   std_L8   : 8 unique layers           -> same forward FLOPs as loop_1x8
+#   loop_1x8 : 1 shared layer x 8 loops, input injection (add)
+#   ut_1x8   : Universal Transformer (no injection, sinusoidal step signal)
+name: phase1_main
+tasks:
+  - configs/tasks/copy.yaml
+  - configs/tasks/reverse.yaml
+  - configs/tasks/addition.yaml
+  - configs/tasks/parity.yaml
+  - configs/tasks/pointer_chasing.yaml
+  - configs/tasks/associative_recall.yaml
+  - configs/tasks/graph_reachability.yaml
+models:
+  std_L1: {model: {arch: standard, n_layers: 1}}
+  std_L8: {model: {arch: standard, n_layers: 8}}
+  loop_1x8: {model: {arch: looped, n_shared: 1, num_loops: 8, input_injection: add}}
+  ut_1x8: {model: {arch: universal, n_shared: 1, num_loops: 8, input_injection: none, loop_embedding: sinusoidal}}
+task_overrides:
+  copy: {task: {positions: segment}}
+  addition: {task: {positions: segment}}
+  parity: {task: {curriculum: true}}
+common:
+  threads: 1
+  train: {steps: 1500, eval_interval: 250, checkpoint_interval: 500}
+  eval: {eval_loops: [1, 2, 4, 8, 12, 16], latency_batch_sizes: [1, 64], latency_reps: 10}
+seeds: [0, 1]

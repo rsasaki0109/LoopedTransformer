@@ -48,19 +48,28 @@ class RotaryEmbedding(nn.Module):
         self.register_buffer("inv_freq", inv_freq, persistent=False)
         self._cache: tuple[int, torch.Tensor, torch.Tensor] | None = None
 
-    def cos_sin(self, seq_len: int, dtype: torch.dtype) -> tuple[torch.Tensor, torch.Tensor]:
-        if self._cache is None or self._cache[0] < seq_len:
-            t = torch.arange(max(seq_len, 64), dtype=torch.float32)
+    def cos_sin(
+        self, seq_len: int, dtype: torch.dtype, positions: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, torch.Tensor]:
+        """Returns cos/sin shaped [B|1, 1, T, head_dim] (broadcast over heads)."""
+        need = seq_len if positions is None else int(positions.max()) + 1
+        if self._cache is None or self._cache[0] < need:
+            t = torch.arange(max(need, 64), dtype=torch.float32)
             freqs = torch.outer(t, self.inv_freq)
             emb = torch.cat([freqs, freqs], dim=-1)
             self._cache = (emb.shape[0], emb.cos(), emb.sin())
         _, cos, sin = self._cache
-        return cos[:seq_len].to(dtype), sin[:seq_len].to(dtype)
+        if positions is None:
+            return cos[None, None, :seq_len].to(dtype), sin[None, None, :seq_len].to(dtype)
+        return cos[positions][:, None].to(dtype), sin[positions][:, None].to(dtype)
 
 
 def _rotate_half(x: torch.Tensor) -> torch.Tensor:
     x1, x2 = x.chunk(2, dim=-1)
     return torch.cat([-x2, x1], dim=-1)
+
+
+Rope = tuple[torch.Tensor, torch.Tensor]
 
 
 def apply_rope(x: torch.Tensor, cos: torch.Tensor, sin: torch.Tensor) -> torch.Tensor:
@@ -76,14 +85,13 @@ class MultiHeadAttention(nn.Module):
         self.dropout = cfg.dropout
         self.qkv = nn.Linear(cfg.d_model, 3 * cfg.d_model, bias=cfg.bias)
         self.proj = nn.Linear(cfg.d_model, cfg.d_model, bias=cfg.bias)
-        self.rope = RotaryEmbedding(self.head_dim) if cfg.pos_encoding == "rope" else None
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
+    def forward(self, x: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
         b, t, d = x.shape
         q, k, v = self.qkv(x).view(b, t, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
-        if self.rope is not None:
-            cos, sin = self.rope.cos_sin(t, q.dtype)
-            q, k = apply_rope(q, cos, sin), apply_rope(k, cos, sin)
+        if rope is not None:
+            cos, sin = rope
+            q, k = apply_rope(q, cos.to(q.dtype), sin.to(q.dtype)), apply_rope(k, cos.to(k.dtype), sin.to(k.dtype))
         y = F.scaled_dot_product_attention(
             q, k, v, is_causal=self.causal, dropout_p=self.dropout if self.training else 0.0
         )
@@ -135,7 +143,7 @@ class TransformerBlock(nn.Module):
             return y * self.fixed_scale
         return y
 
-    def forward(self, x: torch.Tensor) -> torch.Tensor:
-        x = x + self._scale(self.drop(self.attn(self.ln1(x))), self.gamma_attn)
+    def forward(self, x: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
+        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope)), self.gamma_attn)
         x = x + self._scale(self.mlp(self.ln2(x)), self.gamma_mlp)
         return x

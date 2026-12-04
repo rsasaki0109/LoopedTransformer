@@ -23,7 +23,7 @@ import torch.nn as nn
 from torch.utils.checkpoint import checkpoint
 
 from .base import ModelOutput, SequenceModel
-from .blocks import TransformerBlock, sinusoidal_table
+from .blocks import Rope, TransformerBlock, sinusoidal_table
 from .config import ModelConfig
 
 
@@ -55,11 +55,13 @@ class LoopedTransformer(SequenceModel):
         return True
 
     # -- pieces (also used by the adaptive-halting runner) -------------------------------
-    def encode(self, idx: torch.Tensor) -> torch.Tensor:
-        e = self.embed(idx)
+    def encode(
+        self, idx: torch.Tensor, positions: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, Rope | None]:
+        e, rope = self.embed(idx, positions)
         for blk in self.prelude:
-            e = blk(e)
-        return e
+            e = blk(e, rope)
+        return e, rope
 
     def init_state(self, e: torch.Tensor) -> torch.Tensor:
         return e
@@ -73,7 +75,9 @@ class LoopedTransformer(SequenceModel):
             return sinusoidal_table(t + 1, self.cfg.d_model)[t].to(x.dtype)
         return None
 
-    def loop_step(self, h: torch.Tensor, e: torch.Tensor, t: int) -> torch.Tensor:
+    def loop_step(
+        self, h: torch.Tensor, e: torch.Tensor, t: int, rope: Rope | None = None
+    ) -> torch.Tensor:
         inj = self.cfg.input_injection
         if inj == "add":
             x = h + e if t > 0 else h
@@ -86,18 +90,19 @@ class LoopedTransformer(SequenceModel):
         if sig is not None:
             x = x + sig
         for blk in self.shared:
-            x = blk(x)
+            x = blk(x, rope)
         return x
 
-    def decode(self, h: torch.Tensor) -> torch.Tensor:
+    def decode(self, h: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
         for blk in self.coda:
-            h = blk(h)
+            h = blk(h, rope)
         return self.decode_head(h)
 
     # -- main forward ------------------------------------------------------------------
     def forward(
         self,
         idx: torch.Tensor,
+        positions: torch.Tensor | None = None,
         num_loops: int | None = None,
         bptt_loops: int | None = None,
         grad_checkpoint: bool = False,
@@ -105,7 +110,7 @@ class LoopedTransformer(SequenceModel):
         **_: Any,
     ) -> ModelOutput:
         T = int(num_loops if num_loops is not None else self.cfg.num_loops)
-        e = self.encode(idx)
+        e, rope = self.encode(idx, positions)
         h = self.init_state(e)
         n_nograd = 0
         if self.training and bptt_loops is not None and bptt_loops < T:
@@ -114,12 +119,12 @@ class LoopedTransformer(SequenceModel):
         for t in range(T):
             if t < n_nograd:
                 with torch.no_grad():
-                    h = self.loop_step(h, e, t)
+                    h = self.loop_step(h, e, t, rope)
             elif grad_checkpoint and self.training:
-                h = checkpoint(self.loop_step, h, e, t, use_reentrant=False)
+                h = checkpoint(self.loop_step, h, e, t, rope, use_reentrant=False)
             else:
-                h = self.loop_step(h, e, t)
+                h = self.loop_step(h, e, t, rope)
             if return_all:
-                all_logits.append(self.decode(h))
+                all_logits.append(self.decode(h, rope))
         loops = torch.full((idx.shape[0],), T, dtype=torch.long)
-        return ModelOutput(logits=self.decode(h), loops_used=loops, all_logits=all_logits)
+        return ModelOutput(logits=self.decode(h, rope), loops_used=loops, all_logits=all_logits)

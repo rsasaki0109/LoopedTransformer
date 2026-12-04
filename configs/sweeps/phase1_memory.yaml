@@ -1,0 +1,20 @@
+# Memory-saving training variants for looped models vs. the standard baseline.
+# Peak RSS is measured per run (fresh process); compare peak_rss_train_mb - rss_before_model_mb.
+name: phase1_memory
+tasks:
+  - configs/tasks/addition.yaml
+models:
+  std_L8: {model: {arch: standard, n_layers: 8}}
+  std_L8_ckpt: {model: {arch: standard, n_layers: 8}, train: {grad_checkpoint: true}}
+  loop_1x8: {model: {arch: looped, num_loops: 8}}
+  loop_1x8_ckpt: {model: {arch: looped, num_loops: 8}, train: {grad_checkpoint: true}}
+  loop_1x8_bptt4: {model: {arch: looped, num_loops: 8}, train: {bptt_loops: 4}}
+  loop_1x8_bptt2: {model: {arch: looped, num_loops: 8}, train: {bptt_loops: 2}}
+  loop_d256_1x8_ckpt: {model: {arch: looped, num_loops: 8, d_model: 256}, train: {grad_checkpoint: true}}
+task_overrides:
+  addition: {task: {positions: segment}}
+common:
+  threads: 1
+  train: {steps: 1500, batch_size: 128, eval_interval: 250, checkpoint_interval: 0}
+  eval: {latency_batch_sizes: [1], latency_reps: 10}
+seeds: [0]

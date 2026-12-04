@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 import torch
 import torch.nn as nn
 
-from .blocks import make_norm, sinusoidal_table
+from .blocks import Rope, RotaryEmbedding, make_norm, sinusoidal_table
 from .config import ModelConfig
 
 
@@ -34,6 +34,7 @@ class SequenceModel(nn.Module):
             self.register_buffer(
                 "pos_table", sinusoidal_table(cfg.max_seq_len, cfg.d_model), persistent=False
             )
+        self.rope = RotaryEmbedding(cfg.d_model // cfg.n_heads) if cfg.pos_encoding == "rope" else None
         self.emb_drop = nn.Dropout(cfg.dropout)
         self.norm_f = make_norm(cfg)
         self.head = nn.Linear(cfg.d_model, cfg.vocab_size, bias=False)
@@ -47,16 +48,25 @@ class SequenceModel(nn.Module):
             elif name.endswith("bias"):
                 nn.init.zeros_(p)
 
-    def embed(self, idx: torch.Tensor) -> torch.Tensor:
+    def embed(
+        self, idx: torch.Tensor, positions: torch.Tensor | None = None
+    ) -> tuple[torch.Tensor, Rope | None]:
+        """Token (+absolute position) embedding and the RoPE tables for this forward.
+
+        ``positions`` ([B, T] long) overrides the default ``0..T-1`` position ids, e.g.
+        segment-relative ("Abacus"-style) indices supplied by a task.
+        """
         t = idx.shape[1]
-        if t > self.cfg.max_seq_len and self.cfg.pos_encoding in {"learned", "sinusoidal"}:
-            raise ValueError(f"sequence length {t} > max_seq_len {self.cfg.max_seq_len}")
+        pos = positions if positions is not None else torch.arange(t, device=idx.device)
+        if self.cfg.pos_encoding in {"learned", "sinusoidal"} and int(pos.max()) >= self.cfg.max_seq_len:
+            raise ValueError(f"position {int(pos.max())} >= max_seq_len {self.cfg.max_seq_len}")
         x = self.tok_emb(idx)
         if self.pos_emb is not None:
-            x = x + self.pos_emb(torch.arange(t, device=idx.device))
+            x = x + self.pos_emb(pos)
         elif self.cfg.pos_encoding == "sinusoidal":
-            x = x + self.pos_table[:t].to(x.dtype)
-        return self.emb_drop(x)
+            x = x + self.pos_table[pos].to(x.dtype)
+        rope = self.rope.cos_sin(t, x.dtype, positions) if self.rope is not None else None
+        return self.emb_drop(x), rope
 
     def decode_head(self, h: torch.Tensor) -> torch.Tensor:
         return self.head(self.norm_f(h))

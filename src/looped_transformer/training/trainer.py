@@ -39,11 +39,18 @@ DTYPES = {"fp32": None, "bf16": torch.bfloat16}
 
 
 # ----------------------------------------------------------------------------- helpers
-def lr_at(step: int, cfg: ExperimentConfig, total: int) -> float:
+def lr_at(step: int, cfg: ExperimentConfig, total: int, elapsed_s: float = 0.0) -> float:
+    """Linear warmup then cosine decay to ``min_lr_frac``.
+
+    With a wall-clock budget the decay progress is ``max(step fraction, time fraction)``
+    so that every model finishes its schedule inside the budget (same-time comparison).
+    """
     tc = cfg.train
     if step < tc.warmup_steps:
         return tc.lr * (step + 1) / tc.warmup_steps
     prog = min(1.0, (step - tc.warmup_steps) / max(1, total - tc.warmup_steps))
+    if tc.time_budget_s:
+        prog = max(prog, min(1.0, elapsed_s / tc.time_budget_s))
     return tc.lr * (tc.min_lr_frac + (1 - tc.min_lr_frac) * 0.5 * (1 + math.cos(math.pi * prog)))
 
 
@@ -97,7 +104,7 @@ def train_step_flops(mc: ModelConfig, tc, seq_len: int, T: int, batch: int) -> f
 
 
 def configure_vocab(cfg: ExperimentConfig) -> None:
-    task = get_task(cfg.task.name)
+    task = get_task(cfg.task.name, cfg.task.positions)
     cfg.model.vocab_size = task.vocab_size
     longest = max([cfg.task.train_max_n, *cfg.task.eval_ns])
     need = task.seq_len(longest)
@@ -119,7 +126,7 @@ def run_experiment(cfg: ExperimentConfig, out_dir: str | Path, resume: bool = Tr
     set_seed(cfg.seed)
     configure_vocab(cfg)
     rss_before_model = current_rss_mb()
-    task = get_task(cfg.task.name)
+    task = get_task(cfg.task.name, cfg.task.positions)
     model = build_model(cfg.model)
     tc = cfg.train
     autocast_dtype = DTYPES[tc.dtype]
@@ -187,10 +194,10 @@ def run_experiment(cfg: ExperimentConfig, out_dir: str | Path, resume: bool = Tr
             T = sample_loops(cfg, rng) if model.is_looped else 1
             batch = task.generate(tc.batch_size, n, g)
             for grp in opt.param_groups:
-                grp["lr"] = lr_at(step, cfg, total)
+                grp["lr"] = lr_at(step, cfg, total, state["train_time_s"])
             with torch.autocast("cpu", dtype=autocast_dtype, enabled=autocast_dtype is not None):
                 o = model(
-                    batch.inputs, num_loops=T, bptt_loops=tc.bptt_loops,
+                    batch.inputs, positions=batch.positions, num_loops=T, bptt_loops=tc.bptt_loops,
                     grad_checkpoint=tc.grad_checkpoint,
                     return_all=tc.intermediate_supervision > 0,
                 )
@@ -243,14 +250,16 @@ def run_experiment(cfg: ExperimentConfig, out_dir: str | Path, resume: bool = Tr
                 adaptive.append({**spec, "n": n, "max_loops": max_l, **r})
 
     # ------------------------------------------------------------------ cost metrics
-    sample = task.generate(1, in_dist_n, torch.Generator().manual_seed(0)).inputs
-    seq_len = sample.shape[1]
-    flops_measured = measured_forward_flops(model, sample)
+    sb = task.generate(1, in_dist_n, torch.Generator().manual_seed(0))
+    seq_len = sb.inputs.shape[1]
+    flops_measured = measured_forward_flops(model, sb.inputs, positions=sb.positions)
     flops_analytic = analytic_forward_flops(cfg.model, seq_len)
     latency = {}
     for bs in cfg.eval.latency_batch_sizes:
-        idx = task.generate(bs, in_dist_n, torch.Generator().manual_seed(1)).inputs
-        latency[str(bs)] = time_forward(model, idx, reps=cfg.eval.latency_reps)
+        lb = task.generate(bs, in_dist_n, torch.Generator().manual_seed(1))
+        latency[str(bs)] = time_forward(
+            model, lb.inputs, reps=cfg.eval.latency_reps, positions=lb.positions
+        )
 
     n_params = model.num_params()
     state_bytes = sum(t.numel() * t.element_size() for t in model.state_dict().values())

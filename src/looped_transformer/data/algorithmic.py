@@ -10,6 +10,13 @@ batch share the same difficulty ``n`` so no padding is needed. ``n`` is the knob
 out-of-distribution generalisation (longer sequences / more hops / more pairs).
 
 Token layout (shared by all tasks): 0=PAD 1=SEP 2=OUT 3=AUX (PLUS / HOP), symbols from 4.
+
+Position ids (``positions`` mode):
+
+* ``absolute`` - 0..L-1 (``Batch.positions`` is None; the model uses its default)
+* ``segment``  - restart at 0 for every operand / the output block, so that digit i of
+  each operand and output slot i share index i. This is the "Abacus" idea of
+  McLeish et al. (2024) and makes element-wise alignment length-independent.
 """
 
 from __future__ import annotations
@@ -27,6 +34,7 @@ IGNORE = -100
 class Batch:
     inputs: torch.Tensor  # [B, L] long
     targets: torch.Tensor  # [B, L] long, IGNORE where no target
+    positions: torch.Tensor | None = None  # [B, L] long, segment-relative ids (optional)
 
     @property
     def output_mask(self) -> torch.Tensor:
@@ -37,6 +45,11 @@ class Task:
     name = "task"
     n_symbols = 10
     description = ""
+
+    def __init__(self, positions: str = "absolute") -> None:
+        if positions not in {"absolute", "segment"}:
+            raise ValueError(f"positions={positions!r}")
+        self.positions = positions
 
     @property
     def vocab_size(self) -> int:
@@ -50,15 +63,22 @@ class Task:
         return b.inputs.shape[1]
 
     # helpers -----------------------------------------------------------------------
-    @staticmethod
-    def _assemble(problem: torch.Tensor, answer: torch.Tensor) -> Batch:
+    def _assemble(self, segments: list[torch.Tensor], answer: torch.Tensor) -> Batch:
+        """``segments``: problem pieces (separators already at their ends). SEP is
+        appended to the last piece, then ``len(answer)`` OUT slots follow."""
         b, n_out = answer.shape
         sep = torch.full((b, 1), SEP, dtype=torch.long)
+        segments = [*segments[:-1], torch.cat([segments[-1], sep], 1)]
         slots = torch.full((b, n_out), OUT, dtype=torch.long)
-        inputs = torch.cat([problem, sep, slots], dim=1)
+        inputs = torch.cat([*segments, slots], dim=1)
         targets = torch.full_like(inputs, IGNORE)
         targets[:, -n_out:] = answer
-        return Batch(inputs, targets)
+        positions = None
+        if self.positions == "segment":
+            positions = torch.cat(
+                [torch.arange(s.shape[1]) for s in [*segments, slots]]
+            ).expand(b, -1).contiguous()
+        return Batch(inputs, targets, positions)
 
 
 class CopyTask(Task):
@@ -68,7 +88,7 @@ class CopyTask(Task):
 
     def generate(self, batch_size, n, g):
         x = torch.randint(0, self.n_symbols, (batch_size, n), generator=g) + OFFSET
-        return self._assemble(x, x.clone())
+        return self._assemble([x], x.clone())
 
 
 class ReverseTask(Task):
@@ -78,7 +98,7 @@ class ReverseTask(Task):
 
     def generate(self, batch_size, n, g):
         x = torch.randint(0, self.n_symbols, (batch_size, n), generator=g) + OFFSET
-        return self._assemble(x, x.flip(1))
+        return self._assemble([x], x.flip(1))
 
 
 class ParityTask(Task):
@@ -89,7 +109,7 @@ class ParityTask(Task):
     def generate(self, batch_size, n, g):
         x = torch.randint(0, 2, (batch_size, n), generator=g)
         y = x.sum(1, keepdim=True) % 2
-        return self._assemble(x + OFFSET, y + OFFSET)
+        return self._assemble([x + OFFSET], y + OFFSET)
 
 
 class AdditionTask(Task):
@@ -110,8 +130,7 @@ class AdditionTask(Task):
             carry = s // 10
         out[:, n] = carry
         plus = torch.full((batch_size, 1), AUX, dtype=torch.long)
-        problem = torch.cat([a + OFFSET, plus, b + OFFSET], dim=1)
-        return self._assemble(problem, out + OFFSET)
+        return self._assemble([torch.cat([a + OFFSET, plus], 1), b + OFFSET], out + OFFSET)
 
 
 class PointerChasingTask(Task):
@@ -134,8 +153,8 @@ class PointerChasingTask(Task):
             cur = f[rows, cur]
         hops = torch.full((batch_size, n), AUX, dtype=torch.long)
         sep = torch.full((batch_size, 1), SEP, dtype=torch.long)
-        problem = torch.cat([f + OFFSET, sep, (s + OFFSET)[:, None], hops], dim=1)
-        return self._assemble(problem, (cur + OFFSET)[:, None])
+        segs = [torch.cat([f + OFFSET, sep], 1), torch.cat([(s + OFFSET)[:, None], hops], 1)]
+        return self._assemble(segs, (cur + OFFSET)[:, None])
 
 
 class AssociativeRecallTask(Task):
@@ -159,8 +178,8 @@ class AssociativeRecallTask(Task):
         pairs = torch.stack([keys + OFFSET, vals + OFFSET + self.n_keys], dim=2).reshape(
             batch_size, 2 * n
         )
-        problem = torch.cat([pairs, torch.full((batch_size, 1), SEP), (q + OFFSET)[:, None]], 1)
-        return self._assemble(problem, (ans + OFFSET + self.n_keys)[:, None])
+        segs = [torch.cat([pairs, torch.full((batch_size, 1), SEP)], 1), (q + OFFSET)[:, None]]
+        return self._assemble(segs, (ans + OFFSET + self.n_keys)[:, None])
 
 
 class GraphReachabilityTask(Task):
@@ -201,13 +220,13 @@ class GraphReachabilityTask(Task):
             if reach != bool(want_yes[i]):
                 continue
             edges = torch.stack([perm[u], perm[v]], 1).reshape(-1)
-            q = torch.tensor([SEP - OFFSET, int(perm[s]), int(perm[t])])
-            rows_p.append(torch.cat([edges, q]))
+            q = torch.tensor([int(perm[s]), int(perm[t])])
+            rows_p.append(torch.cat([edges, torch.tensor([SEP - OFFSET]), q]))
             ans.append(yes if reach else no)
             i += 1
         problem = torch.stack(rows_p) + OFFSET
         answer = torch.tensor(ans)[:, None] + OFFSET
-        return self._assemble(problem, answer)
+        return self._assemble([problem[:, : 2 * n + 1], problem[:, 2 * n + 1 :]], answer)
 
 
 TASKS: dict[str, type[Task]] = {
@@ -224,7 +243,7 @@ TASKS: dict[str, type[Task]] = {
 }
 
 
-def get_task(name: str) -> Task:
+def get_task(name: str, positions: str = "absolute") -> Task:
     if name not in TASKS:
         raise KeyError(f"unknown task {name!r}; available: {sorted(TASKS)}")
-    return TASKS[name]()
+    return TASKS[name](positions)

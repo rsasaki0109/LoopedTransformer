@@ -47,12 +47,19 @@ def adaptive_forward(
     max_loops: int | None = None,
     min_loops: int = 1,
     output_mask: torch.Tensor | None = None,
+    positions: torch.Tensor | None = None,
 ) -> ModelOutput:
     if criterion not in CRITERIA:
         raise ValueError(f"criterion must be one of {CRITERIA}")
     T = int(max_loops or model.cfg.num_loops)
     b = idx.shape[0]
-    e = model.encode(idx)
+    e, rope = model.encode(idx, positions)
+
+    def sub_rope(ids: torch.Tensor):
+        if rope is None or rope[0].shape[0] == 1:
+            return rope
+        return rope[0][ids], rope[1][ids]
+
     h = model.init_state(e).clone()
     active = torch.ones(b, dtype=torch.bool)
     loops_used = torch.zeros(b, dtype=torch.long)
@@ -62,22 +69,23 @@ def adaptive_forward(
         if ids.numel() == 0:
             break
         h_prev = h[ids]
-        h_new = model.loop_step(h_prev, e[ids], t)
+        r = sub_rope(ids)
+        h_new = model.loop_step(h_prev, e[ids], t, r)
         h[ids] = h_new
         loops_used[ids] += 1
         if criterion == "fixed" or t + 1 < min_loops:
             if criterion in ("output",):
-                prev_logp = _update_prev(prev_logp, model, h_new, ids, b)
+                prev_logp = _update_prev(prev_logp, model, h_new, ids, b, r)
             continue
         mask = output_mask[ids] if output_mask is not None else None
         if criterion == "hidden":
             delta = (h_new - h_prev).norm(dim=-1) / h_new.norm(dim=-1).clamp_min(1e-8)
             halt = _masked_mean(delta, mask) < threshold
         elif criterion == "confidence":
-            p = F.softmax(model.decode(h_new).float(), dim=-1)
+            p = F.softmax(model.decode(h_new, r).float(), dim=-1)
             halt = _masked_min(p.max(-1).values, mask) >= threshold
         else:  # output
-            logp = F.log_softmax(model.decode(h_new).float(), dim=-1)
+            logp = F.log_softmax(model.decode(h_new, r).float(), dim=-1)
             if prev_logp is None:
                 halt = torch.zeros(ids.numel(), dtype=torch.bool)
             else:
@@ -88,13 +96,14 @@ def adaptive_forward(
                 prev_logp = torch.zeros(b, *logp.shape[1:])
             prev_logp[ids] = logp
         active[ids[halt]] = False
-    return ModelOutput(logits=model.decode(h), loops_used=loops_used)
+    return ModelOutput(logits=model.decode(h, rope), loops_used=loops_used)
 
 
 def _update_prev(
-    prev: torch.Tensor | None, model: LoopedTransformer, h: torch.Tensor, ids: torch.Tensor, b: int
+    prev: torch.Tensor | None, model: LoopedTransformer, h: torch.Tensor, ids: torch.Tensor, b: int,
+    rope=None,
 ) -> torch.Tensor:
-    logp = F.log_softmax(model.decode(h).float(), dim=-1)
+    logp = F.log_softmax(model.decode(h, rope).float(), dim=-1)
     if prev is None:
         prev = torch.zeros(b, *logp.shape[1:])
     prev[ids] = logp
