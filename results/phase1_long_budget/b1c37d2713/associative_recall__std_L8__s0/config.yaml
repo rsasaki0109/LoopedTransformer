@@ -1,0 +1,38 @@
+seed: 0
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: standard
+  n_layers: 8
+train:
+  steps: 6000
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 500
+  checkpoint_interval: 1000
+task:
+  eval_samples: 1024
+  name: associative_recall
+  train_min_n: 1
+  train_max_n: 8
+  eval_ns:
+  - 4
+  - 8
+  - 12
+  - 16
+eval:
+  latency_batch_sizes:
+  - 1
+  latency_reps: 5
+  eval_loops:
+  - 4
+  - 8
+  - 12
+  - 16
+name: associative_recall__std_L8__s0
+group: phase1_long_budget

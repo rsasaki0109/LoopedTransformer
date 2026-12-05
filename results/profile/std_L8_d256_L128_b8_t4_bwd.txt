@@ -1,0 +1,20 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                               aten::mm        37.78%     278.118ms        37.81%     278.317ms     830.797us           335  
+                                            aten::addmm        18.54%     136.465ms        22.51%     165.693ms       1.036ms           160  
+aten::_scaled_dot_product_flash_attention_for_cpu_ba...         6.78%      49.883ms         7.57%      55.722ms       1.393ms            40  
+                                            aten::copy_         4.62%      34.000ms         4.62%      34.000ms     158.138us           215  
+      aten::_scaled_dot_product_flash_attention_for_cpu         3.63%      26.723ms         3.73%      27.460ms     686.489us            40  
+                                              aten::mul         3.58%      26.384ms         3.58%      26.384ms      82.450us           320  
+                                    aten::gelu_backward         3.30%      24.314ms         3.30%      24.314ms     607.855us            40  
+                                             aten::gelu         2.75%      20.210ms         2.75%      20.210ms     505.259us            40  
+                                              aten::cat         2.08%      15.338ms         2.17%      15.976ms      79.882us           200  
+                                              aten::add         2.02%      14.879ms         2.02%      14.879ms      92.992us           160  
+                                             aten::add_         1.87%      13.737ms         1.87%      13.737ms      20.814us           660  
+                                              aten::sum         1.74%      12.834ms         1.87%      13.734ms      83.234us           165  
+                       aten::native_layer_norm_backward         1.44%      10.613ms         1.55%      11.398ms     134.093us            85  
+                                aten::native_layer_norm         1.24%       9.140ms         1.34%       9.888ms     116.327us            85  
+    autograd::engine::evaluate_function: AddmmBackward0         0.99%       7.316ms        41.13%     302.760ms       1.892ms           160  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 736.122ms
