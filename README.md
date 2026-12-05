@@ -13,11 +13,28 @@ number in the docs comes from a run in `results/`; nothing is reported that was 
 * Literature and the design decisions it drove: [docs/related_work.md](docs/related_work.md)
 * What is recorded, measurement caveats, multi-machine runs: [docs/reproducibility.md](docs/reproducibility.md)
 
+## Phase 1 headline results (measured; details and caveats in the report)
+
+One 4-core Xeon, ≤1.6 M parameters, minutes of training per run, 1–6 seeds.
+
+| | Measured |
+|---|---|
+| Same params | 1 layer × 8 loops beats 1 layer: addition 1.00 vs 0.66, reverse 0.48 vs 0.00 |
+| Same FLOPs | Ties 8 distinct layers on addition with 8× fewer parameters (0.996 vs 0.997); worse and seed-unstable on reverse (0.48 vs 0.97) |
+| Same wall-clock | No advantage: time per step equals the deep model's |
+| Length generalisation | A sinusoidal loop-step embedding gives 2×-length addition up to 0.98 (5/6 seeds partial); all models without it score 0 |
+| Test-time loops | Fixed-depth models only work at their training depth; random-depth training makes 2–32 loops all work |
+| Adaptive halting | Random-depth model + confidence halting: 99.5% with 3.4 loops instead of 8; hidden-state convergence never triggers |
+| Memory | Per-loop checkpointing: −60% training memory, +24% time, same result |
+| Quantization | INT8 / INT4-weight cost ≤1 point for looped models (errors do not compound over loops) |
+| CPU latency | No fp32 latency gain from weight sharing at equal FLOPs on this large-L3 CPU |
+| Negative | Parity, pointer chasing, associative recall, graph reachability unlearned by every model, even with 4× steps |
+
 ## Install
 
 ```bash
 pip install -e ".[dev]"      # torch (CPU build is fine), numpy, pyyaml, psutil; + pytest, matplotlib, pandas
-pytest -q                    # 79 tests, ~1-2 min on CPU
+pytest -q                    # 78 tests, a few seconds on CPU
 ```
 
 ## Quickstart
