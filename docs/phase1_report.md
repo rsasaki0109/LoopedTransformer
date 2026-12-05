@@ -253,13 +253,13 @@ Pair: `std_L8` vs `loop_1x8` (same FLOPs), vocab 256, RoPE.
   architectures.
 * **BF16 autocast**: 1.2–4.8× faster. At d=1024, batch 1, BF16 helped the looped model
   far more (3.6×) than the deep one (1.16×). A follow-up check
-  (`results/bf16_cast_check/output.txt`, 1 thread, d=1024, *L*=128, batch 1) found the
+  (`benchmarks/bf16_cast_check.py`, `results/bf16_cast_check/output.txt`, 1 thread, d=1024, *L*=128, batch 1) found the
   cause:
 
-  | | fp32 | bf16 autocast | bf16 weights pre-cast |
+  | 2 runs | fp32 | bf16 autocast | bf16 weights pre-cast |
   |---|---|---|---|
-  | std_L8 | 222 ms | 198 ms | 56 ms |
-  | loop_1x8 | 193 ms | 56 ms | 48 ms |
+  | std_L8 | 222 / 222 ms | 198 / 179 ms | 56 / 65 ms |
+  | loop_1x8 | 193 / 201 ms | 56 / 59 ms | 48 / 49 ms |
 
   Autocast converts each distinct weight matrix on every forward call. The looped model
   has one set of weights, so the conversion is cheap. **With weights stored in BF16, the

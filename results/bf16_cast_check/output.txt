@@ -1,0 +1,7 @@
+# run 1 (inline, identical code)
+d=1024 seq=128 batch=1 threads=1, median of 15 reps [ms]
+std_L8    fp32   222.2  bf16-autocast   197.7  bf16-weights-precast    56.4
+loop_1x8  fp32   193.3  bf16-autocast    55.8  bf16-weights-precast    48.2
+# run 2 (benchmarks/bf16_cast_check.py)
+std_L8    fp32   222.1  bf16-autocast   179.1  bf16-weights-precast    65.3
+loop_1x8  fp32   201.1  bf16-autocast    58.6  bf16-weights-precast    48.7
