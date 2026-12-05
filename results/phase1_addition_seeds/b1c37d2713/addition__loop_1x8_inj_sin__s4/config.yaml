@@ -1,0 +1,41 @@
+seed: 4
+threads: 1
+model:
+  d_model: 128
+  n_heads: 4
+  pos_encoding: rope
+  causal: false
+  dropout: 0.0
+  arch: looped
+  num_loops: 8
+  input_injection: add
+  loop_embedding: sinusoidal
+train:
+  steps: 1500
+  batch_size: 64
+  lr: 0.001
+  warmup_steps: 100
+  eval_interval: 250
+  checkpoint_interval: 0
+task:
+  eval_samples: 1024
+  name: addition
+  train_min_n: 1
+  train_max_n: 8
+  eval_ns:
+  - 4
+  - 8
+  - 12
+  - 16
+  positions: segment
+eval:
+  latency_batch_sizes:
+  - 1
+  latency_reps: 5
+  eval_loops:
+  - 4
+  - 8
+  - 12
+  - 16
+name: addition__loop_1x8_inj_sin__s4
+group: phase1_addition_seeds
