@@ -380,6 +380,43 @@ FLOPs are for greedy generation of one frame, counted with `FlopCounterMode`. `s
 The per-frame decode times in `result.json` (`depth_decode_ms_median`) were measured while
 the other 3 training jobs were running. They are not used here.
 
+**With an intra-frame KV cache (fair comparison).**
+- The table above re-runs the `std`/`loop` stack on the whole level prefix at every level.
+- `sample_frame(..., cached=True)` keeps one KV cache per block application over the level
+  positions and processes only the new level. It is tested to give the identical codes,
+  greedy and sampled.
+- `benchmarks/depth_latency_repeat.py` measures at the same size: 5 rounds in random
+  order, each the median of 50 frames.
+- It ran on another host, `b1c37d2713` (Xeon @2.30 GHz, 4 CPUs, L3 260 MB; the container
+  moved), so compare within the table only.
+- Absolute times drifted between two runs of the script on that host (recur 6.4 vs
+  9.0 ms on 1 thread). The ratios to `recur` within a round were stable, so those are the
+  numbers to read.
+- File: `results/phase7_depth/b1c37d2713/depth_latency_cached.txt`, second run.
+
+| Depth decoder | Block applications per level | GFLOPs/frame | 1 thread, × recur | 4 threads, × recur |
+|---|---:|---:|---:|---:|
+| parallel | 0 | 0.008 | 0.11 | 0.09 |
+| std_d1, no cache | 1 (whole prefix) | 0.235 | 1.57 | 1.33 |
+| **std_d1, KV cache** | 1 | **0.059** | **1.05** | **1.06** |
+| std_d2, no cache | 2 (whole prefix) | 0.462 | 2.97 | 2.22 |
+| std_d2, KV cache | 2 | 0.109 | 1.85 | 1.80 |
+| std_d4, no cache | 4 (whole prefix) | 0.916 | 6.27 | 4.25 |
+| std_d4, KV cache | 4 | 0.210 | 3.92 | 3.39 |
+| loop_1x4, no cache | 4 (whole prefix) | 0.916 | 5.22 | 4.27 |
+| loop_1x4, KV cache | 4 | 0.210 | 3.53 | 3.37 |
+| recur | 1 | 0.059 | 1.00 (6.4–9.8 ms) | 1.00 (2.8–5.3 ms) |
+
+- The KV cache cuts depth FLOPs about 4× and decode time 1.25–1.7× for every `std`/`loop`
+  variant.
+- Once cached, cost is set by the number of block applications per level. A cached 1-block
+  depth Transformer (`std_d1`) has the same FLOPs as `recur` and decodes within 5–6% of it.
+- The earlier "`recur` is 3.5× faster than `std_d2`" compared against an uncached
+  baseline. Against cached `std_d2` the gap is 1.8×, which is simply 2 block applications
+  per level against 1.
+- A cached `loop_1x4` is still a little faster than a cached `std_d4` on 1 thread (3.53
+  vs 3.92 × recur), as in §4. On 4 threads they are equal.
+
 **What this says**
 - Modelling the within-frame dependence is essential. With no depth model (`parallel`)
   the NLL is 3.1–3.3 bits/frame worse, level-4 accuracy is 0.28 instead of about 0.62, and
@@ -392,18 +429,18 @@ the other 3 training jobs were running. They are not used here.
 - `recur` (loop index = codebook level) costs 0.08 bits/frame against `std_d1` and
   0.22 bits against `std_d4`. It has the same depth parameters as `std_d1`. Greedy
   generation error is no worse (0.055 vs 0.056–0.057).
-  - It uses 2.5× fewer depth FLOPs than `std_d1` and 10× fewer than `loop_1x4`/`std_d4`
-    at Q=4.
-  - At the Mimi-like size (Q=8) it decodes a frame 3.5× faster than `std_d2` and 6×
-    faster than `std_d4` on 1 thread. On 4 threads the gaps are 2.5× and 5×.
+  - It is cheap: one block application per level. Without an intra-frame cache, that
+    looked like a large speed win.
+  - **Against a KV-cached 1-block depth Transformer it has no advantage.** Cached `std_d1`
+    has the same FLOPs and latency (1.05×) and 0.08 bits lower NLL. The recurrence
+    over levels is not better than attention over levels here.
 - `loop_1x4` has the FLOPs of `std_d4` with the depth parameters of 1 block (11.6M vs
   21.0M). It was about 11% faster on 1 thread, the same small-weights effect as in §4. On
   4 threads it was no faster.
 - Limits:
   - synthetic latent, Q=4/K=16 for training;
   - latency measured with random weights;
-  - the `std`/`loop` generation re-runs the prefix with no intra-frame KV cache, which
-    inflates their FLOPs and latency relative to a cached implementation;
+  - the cached comparison was measured on a different host from the training runs;
   - 2 seeds.
 
 ### What this stage says, and what it does not
@@ -427,9 +464,9 @@ the other 3 training jobs were running. They are not used here.
   - the sinusoidal loop embedding did not transfer;
   - nothing generalises to longer utterances;
   - zero-shot KV sharing fails completely (§5A);
-  - looping the depth decoder bought no accuracy over one block (§6).
-- For the codec depth decoder (§6), `recur` (loop index = codebook level) is within
-  0.08 bits/frame of a one-block depth Transformer at 2.5× fewer FLOPs, and decodes
-  3.5× faster than a 2-layer depth Transformer at a Mimi-like size.
+  - looping the depth decoder bought no accuracy over one block (§6);
+  - "loop index = codebook level" (`recur`) was no faster than a KV-cached one-block
+    depth Transformer and 0.08 bits/frame worse (§6). Its apparent 3.5× speed-up came
+    from comparing against an uncached baseline.
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
   prosody or real conversational timing (steps 7.5–7.7).

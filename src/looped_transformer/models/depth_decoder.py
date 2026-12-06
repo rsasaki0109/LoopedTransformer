@@ -23,6 +23,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .blocks import RotaryEmbedding, TransformerBlock
+from .cache import KVCache
 from .config import ModelConfig
 
 DEPTHS = ("parallel", "std", "loop", "recur")
@@ -114,9 +115,11 @@ class FrameLM(nn.Module):
     # ------------------------------------------------------------------ generation
     @torch.no_grad()
     def sample_frame(self, z: torch.Tensor, temperature: float = 1.0,
-                     generator: torch.Generator | None = None) -> torch.Tensor:
+                     generator: torch.Generator | None = None, cached: bool = False) -> torch.Tensor:
         """Generate the Q codes of one frame from contexts z [N, d] -> codes [N, Q].
-        temperature 0 = greedy."""
+        temperature 0 = greedy. ``cached`` (std / loop): keep a KV cache over the level
+        positions (one per block application) and process only the new level each step,
+        instead of re-running the stack on the whole level prefix."""
         n = z.shape[0]
         codes = torch.zeros(n, self.Q, dtype=torch.long)
 
@@ -139,6 +142,20 @@ class FrameLM(nn.Module):
                     u = u + self.depth_in(codes[:, q - 1] + self.offsets[q - 1])
                 h = blk((h + u)[:, None])[:, 0]
                 codes[:, q] = pick(self._level_logits(h[:, None], q)[:, 0])
+            return codes
+        blocks = self.depth_blocks if self.depth == "std" else [self.depth_blocks[0]] * self.depth_loops
+        if cached:
+            cache = KVCache(n, self.Q)
+            for q in range(self.Q):
+                u = z + self.depth_pos.weight[q]
+                if q > 0:
+                    u = u + self.depth_in(codes[:, q - 1] + self.offsets[q - 1])
+                u = u[:, None]
+                h = u
+                for i, blk in enumerate(blocks):
+                    h = blk(h + (u if self.depth == "loop" and i > 0 else 0), cache=cache.layer(i))
+                cache.advance(1)
+                codes[:, q] = pick(self._level_logits(h, q)[:, 0])
             return codes
         # std / loop: re-run the causal depth stack on the growing level prefix
         blocks = self.depth_blocks if self.depth == "std" else [self.depth_blocks[0]] * self.depth_loops

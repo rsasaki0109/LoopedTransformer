@@ -46,3 +46,12 @@ def test_rvq_roundtrip_and_error_decreases_with_levels():
     errs = [((sum(d.codebooks[i][c[..., i]] for i in range(q)) - x) ** 2).mean() for q in (1, 2, 3)]
     assert errs[0] > errs[1] > errs[2]
     torch.testing.assert_close(d.decode(c), sum(d.codebooks[i][c[..., i]] for i in range(3)))
+
+
+@pytest.mark.parametrize("depth", ["std", "loop"])
+def test_cached_depth_generation_matches_uncached(depth):
+    m = _m(depth)
+    z = torch.randn(5, 32)
+    assert torch.equal(m.sample_frame(z, 0.0, cached=True), m.sample_frame(z, 0.0))
+    g1, g2 = torch.Generator().manual_seed(3), torch.Generator().manual_seed(3)
+    assert torch.equal(m.sample_frame(z, 1.0, g1, cached=True), m.sample_frame(z, 1.0, g2))
