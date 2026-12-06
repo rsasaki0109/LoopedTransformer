@@ -187,7 +187,7 @@ Same machine and models, 128-token context (`benchmarks/batch_vs_stream.py`,
 | 1 thread, d=512 / 1024 | 0.94 / 1.00 | **0.62 / 0.60** |
 | 4 threads, d=512 / 1024 | 0.75 / 1.02 | **0.78 / 0.67** |
 
-- **At the same FLOPs, the looped model decodes a frame 1.3–1.7× faster.** For a
+- **At the same FLOPs, the looped model decodes a frame 1.3–1.7× faster in single runs, 1.27–1.59× in the repeated measurement below.** For a
   whole-sequence forward the two are equal, which reproduces the Phase 1 finding on this
   second machine.
 - Per-frame decoding is matrix-vector work that re-reads all weights every frame. Reading
@@ -298,7 +298,7 @@ no extra parameters.
 - Positive for looped models:
   - near deep-model quality at the same FLOPs with 4–7× fewer parameters;
   - graceful behaviour with extra test-time loops;
-  - **1.3–1.7× faster per-frame decoding at the same FLOPs**, the setting that matters
+  - **1.27–1.59× faster per-frame decoding (repeated, interleaved measurement) at the same FLOPs**, the setting that matters
     for real-time duplex;
   - **with trained-in KV sharing (§5): 1/8 the KV memory at equal or better accuracy,
     and adaptive per-frame loops at 4.5× less core compute without accuracy loss.**
