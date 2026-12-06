@@ -12,6 +12,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from .cache import LayerCache
 from .config import ModelConfig
 
 
@@ -86,15 +87,35 @@ class MultiHeadAttention(nn.Module):
         self.qkv = nn.Linear(cfg.d_model, 3 * cfg.d_model, bias=cfg.bias)
         self.proj = nn.Linear(cfg.d_model, cfg.d_model, bias=cfg.bias)
 
-    def forward(self, x: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
+    def forward(
+        self,
+        x: torch.Tensor,
+        rope: Rope | None = None,
+        cache: "LayerCache | None" = None,
+        ids: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        """``cache``: incremental causal inference. ``x`` holds only the new tokens (whose
+        RoPE tables ``rope`` already encode their absolute positions); keys/values are
+        appended to the cache and the queries attend to everything cached so far.
+        ``ids`` selects which streams of the cache's batch ``x`` belongs to."""
         b, t, d = x.shape
         q, k, v = self.qkv(x).view(b, t, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         if rope is not None:
             cos, sin = rope
             q, k = apply_rope(q, cos.to(q.dtype), sin.to(q.dtype)), apply_rope(k, cos.to(k.dtype), sin.to(k.dtype))
-        y = F.scaled_dot_product_attention(
-            q, k, v, is_causal=self.causal, dropout_p=self.dropout if self.training else 0.0
-        )
+        if cache is None:
+            y = F.scaled_dot_product_attention(
+                q, k, v, is_causal=self.causal, dropout_p=self.dropout if self.training else 0.0
+            )
+        else:
+            if not self.causal:
+                raise ValueError("KV-cache inference requires a causal model")
+            k, v = cache.update(k, v, ids)
+            tk = k.shape[2]
+            mask = None
+            if t > 1:  # chunked prefill: causal mask offset by the cached length
+                mask = torch.arange(tk)[None, :] <= (tk - t + torch.arange(t))[:, None]
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
         return self.proj(y.transpose(1, 2).reshape(b, t, d))
 
 
@@ -143,7 +164,13 @@ class TransformerBlock(nn.Module):
             return y * self.fixed_scale
         return y
 
-    def forward(self, x: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
-        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope)), self.gamma_attn)
+    def forward(
+        self,
+        x: torch.Tensor,
+        rope: Rope | None = None,
+        cache: "LayerCache | None" = None,
+        ids: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope, cache, ids)), self.gamma_attn)
         x = x + self._scale(self.mlp(self.ln2(x)), self.gamma_mlp)
         return x

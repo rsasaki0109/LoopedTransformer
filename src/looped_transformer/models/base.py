@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 import torch
 import torch.nn as nn
 
+from .cache import KVCache
 from .blocks import Rope, RotaryEmbedding, make_norm, sinusoidal_table
 from .config import ModelConfig
 
@@ -67,6 +68,15 @@ class SequenceModel(nn.Module):
             x = x + self.pos_table[pos].to(x.dtype)
         rope = self.rope.cos_sin(t, x.dtype, positions) if self.rope is not None else None
         return self.emb_drop(x), rope
+
+    def step_positions(self, cache: "KVCache", t: int) -> torch.Tensor:
+        """Absolute position ids ([1, t]) of the next ``t`` tokens of a cached stream."""
+        return torch.arange(cache.length, cache.length + t)[None]
+
+    def new_cache(self, batch_size: int, max_len: int | None = None) -> "KVCache":
+        if not self.cfg.causal:
+            raise ValueError("incremental inference needs causal: true")
+        return KVCache(batch_size, max_len or self.cfg.max_seq_len)
 
     def decode_head(self, h: torch.Tensor) -> torch.Tensor:
         return self.head(self.norm_f(h))

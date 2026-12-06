@@ -1,0 +1,23 @@
+# Phase 7: toy full-duplex dialogue (turn-taking, reversed response, barge-in, backchannel).
+# Training is teacher-forced; scripts/duplex_eval.py then runs every checkpoint
+# free-running, frame by frame, with a KV cache (fixed / other / adaptive loop counts).
+#   std_L1 / std_L4 / std_L8 : baselines (same params as loops / FLOP-matched)
+#   loop_1x8_sin             : input injection + sinusoidal loop embedding (best Phase-1 config)
+#   *_rand                   : uniform random depth 1-12 during training (for adaptive loops)
+name: phase7_duplex
+tasks:
+  - configs/tasks/duplex.yaml
+models:
+  std_L1: {model: {arch: standard, n_layers: 1}}
+  std_L4: {model: {arch: standard, n_layers: 4}}
+  std_L8: {model: {arch: standard, n_layers: 8}}
+  loop_1x4: {model: {arch: looped, num_loops: 4}}
+  loop_1x8: {model: {arch: looped, num_loops: 8}}
+  loop_1x8_sin: {model: {arch: looped, num_loops: 8, loop_embedding: sinusoidal}}
+  loop_1x8_rand: {model: {arch: looped, num_loops: 8}, train: {loop_sampling: uniform, loop_min: 1, loop_max: 12}}
+  loop_1x8_sin_rand: {model: {arch: looped, num_loops: 8, loop_embedding: sinusoidal}, train: {loop_sampling: uniform, loop_min: 1, loop_max: 12}}
+common:
+  threads: 1
+  train: {steps: 2000, eval_interval: 250, checkpoint_interval: 0}
+  eval: {latency_batch_sizes: [1], latency_reps: 10}
+seeds: [0, 1]

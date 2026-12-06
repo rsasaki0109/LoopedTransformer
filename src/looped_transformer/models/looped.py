@@ -24,6 +24,7 @@ from torch.utils.checkpoint import checkpoint
 
 from .base import ModelOutput, SequenceModel
 from .blocks import Rope, TransformerBlock, sinusoidal_table
+from .cache import KVCache
 from .config import ModelConfig
 
 
@@ -56,11 +57,11 @@ class LoopedTransformer(SequenceModel):
 
     # -- pieces (also used by the adaptive-halting runner) -------------------------------
     def encode(
-        self, idx: torch.Tensor, positions: torch.Tensor | None = None
+        self, idx: torch.Tensor, positions: torch.Tensor | None = None, cache: KVCache | None = None
     ) -> tuple[torch.Tensor, Rope | None]:
         e, rope = self.embed(idx, positions)
-        for blk in self.prelude:
-            e = blk(e, rope)
+        for i, blk in enumerate(self.prelude):
+            e = blk(e, rope, cache.layer(("pre", i)) if cache is not None else None)
         return e, rope
 
     def init_state(self, e: torch.Tensor) -> torch.Tensor:
@@ -76,7 +77,13 @@ class LoopedTransformer(SequenceModel):
         return None
 
     def loop_step(
-        self, h: torch.Tensor, e: torch.Tensor, t: int, rope: Rope | None = None
+        self,
+        h: torch.Tensor,
+        e: torch.Tensor,
+        t: int,
+        rope: Rope | None = None,
+        cache: KVCache | None = None,
+        ids: torch.Tensor | None = None,
     ) -> torch.Tensor:
         inj = self.cfg.input_injection
         if inj == "add":
@@ -89,13 +96,19 @@ class LoopedTransformer(SequenceModel):
         sig = self._loop_signal(t, x)
         if sig is not None:
             x = x + sig
-        for blk in self.shared:
-            x = blk(x, rope)
+        for j, blk in enumerate(self.shared):
+            x = blk(x, rope, cache.layer(("core", t, j)) if cache is not None else None, ids)
         return x
 
-    def decode(self, h: torch.Tensor, rope: Rope | None = None) -> torch.Tensor:
-        for blk in self.coda:
-            h = blk(h, rope)
+    def decode(
+        self,
+        h: torch.Tensor,
+        rope: Rope | None = None,
+        cache: KVCache | None = None,
+        ids: torch.Tensor | None = None,
+    ) -> torch.Tensor:
+        for i, blk in enumerate(self.coda):
+            h = blk(h, rope, cache.layer(("coda", i)) if cache is not None else None, ids)
         return self.decode_head(h)
 
     # -- main forward ------------------------------------------------------------------
@@ -128,3 +141,17 @@ class LoopedTransformer(SequenceModel):
                 all_logits.append(self.decode(h, rope))
         loops = torch.full((idx.shape[0],), T, dtype=torch.long)
         return ModelOutput(logits=self.decode(h, rope), loops_used=loops, all_logits=all_logits)
+
+    @torch.no_grad()
+    def step(self, idx: torch.Tensor, cache: KVCache, num_loops: int | None = None, **_: Any) -> ModelOutput:
+        """Incremental causal inference with a fixed loop count (see
+        :func:`looped_transformer.halting.adaptive_step` for per-stream adaptive loops)."""
+        T = int(num_loops if num_loops is not None else self.cfg.num_loops)
+        t = idx.shape[1]
+        e, rope = self.encode(idx, self.step_positions(cache, t), cache)
+        h = self.init_state(e)
+        for i in range(T):
+            h = self.loop_step(h, e, i, rope, cache)
+        logits = self.decode(h, rope, cache)
+        cache.advance(t)
+        return ModelOutput(logits=logits, loops_used=torch.full((idx.shape[0],), T, dtype=torch.long))

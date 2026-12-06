@@ -1,0 +1,5 @@
+extends: ../base.yaml
+# Phase 7 toy full-duplex dialogue (src/looped_transformer/duplex/task.py). Causal model,
+# targets at every frame. n = max utterance length; session = 4n+16 frames.
+model: {causal: true}
+task: {name: duplex, train_min_n: 1, train_max_n: 8, eval_ns: [4, 8, 12, 16], eval_samples: 512}

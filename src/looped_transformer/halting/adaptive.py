@@ -20,6 +20,7 @@ import torch
 import torch.nn.functional as F
 
 from ..models.base import ModelOutput
+from ..models.cache import KVCache
 from ..models.looped import LoopedTransformer
 
 CRITERIA = ("fixed", "hidden", "output", "confidence")
@@ -108,3 +109,66 @@ def _update_prev(
         prev = torch.zeros(b, *logp.shape[1:])
     prev[ids] = logp
     return prev
+
+
+@torch.no_grad()
+def adaptive_step(
+    model: LoopedTransformer,
+    idx: torch.Tensor,
+    cache: KVCache,
+    criterion: str = "fixed",
+    threshold: float = 1e-3,
+    max_loops: int | None = None,
+    min_loops: int = 1,
+) -> ModelOutput:
+    """Streaming counterpart of :func:`adaptive_forward`: process the new tokens ``idx``
+    ([B, t], usually t=1 = one frame per stream) with a per-stream loop count.
+
+    ``max_loops`` is the hard per-step compute budget (e.g. what fits in an 80 ms frame).
+    Streams that halt early leave later-loop KV slots empty for this position; they are
+    filled from the last executed loop (KV sharing, see :class:`KVCache`).
+    The halting statistic is averaged (hidden/output) or minimised (confidence) over the
+    ``t`` new positions."""
+    if criterion not in CRITERIA:
+        raise ValueError(f"criterion must be one of {CRITERIA}")
+    T = int(max_loops or model.cfg.num_loops)
+    b, t = idx.shape
+    e, rope = model.encode(idx, model.step_positions(cache, t), cache)
+    h = model.init_state(e).clone()
+    active = torch.ones(b, dtype=torch.bool)
+    loops_used = torch.zeros(b, dtype=torch.long)
+    prev_logp: torch.Tensor | None = None
+    for i in range(T):
+        ids = active.nonzero(as_tuple=True)[0]
+        if ids.numel() == 0:
+            break
+        h_prev = h[ids]
+        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids)
+        h[ids] = h_new
+        loops_used[ids] += 1
+        if criterion == "fixed":
+            continue
+        if criterion == "hidden":
+            delta = (h_new - h_prev).norm(dim=-1) / h_new.norm(dim=-1).clamp_min(1e-8)
+            halt = delta.mean(-1) < threshold
+        else:
+            # coda K/V written here for this position are overwritten by the final decode
+            logits = model.decode(h_new, rope, cache, ids).float()
+            if criterion == "confidence":
+                halt = F.softmax(logits, -1).max(-1).values.min(-1).values >= threshold
+            else:
+                logp = F.log_softmax(logits, -1)
+                if prev_logp is None:
+                    prev_logp = torch.zeros(b, *logp.shape[1:])
+                    halt = torch.zeros(ids.numel(), dtype=torch.bool)
+                else:
+                    kl = (logp.exp() * (logp - prev_logp[ids])).sum(-1)
+                    halt = kl.mean(-1) < threshold
+                prev_logp[ids] = logp
+        if i + 1 < min_loops:
+            continue
+        active[ids[halt]] = False
+    cache.fill_skipped(loops_used, T, model.cfg.n_shared, t)
+    logits = model.decode(h, rope, cache)
+    cache.advance(t)
+    return ModelOutput(logits=logits, loops_used=loops_used)

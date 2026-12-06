@@ -10,6 +10,7 @@ from torch.utils.checkpoint import checkpoint
 
 from .base import ModelOutput, SequenceModel
 from .blocks import TransformerBlock
+from .cache import KVCache
 from .config import ModelConfig
 
 
@@ -38,3 +39,14 @@ class StandardTransformer(SequenceModel):
                 all_logits.append(self.decode_head(h))
         loops = torch.full((idx.shape[0],), 1, dtype=torch.long)
         return ModelOutput(logits=self.decode_head(h), loops_used=loops, all_logits=all_logits)
+
+    @torch.no_grad()
+    def step(self, idx: torch.Tensor, cache: KVCache, **_: Any) -> ModelOutput:
+        """Incremental causal inference: process only the new tokens ``idx`` ([B, t])."""
+        t = idx.shape[1]
+        h, rope = self.embed(idx, self.step_positions(cache, t))
+        for i, blk in enumerate(self.blocks):
+            h = blk(h, rope, cache.layer(("blk", i)))
+        cache.advance(t)
+        loops = torch.full((idx.shape[0],), 1, dtype=torch.long)
+        return ModelOutput(logits=self.decode_head(h), loops_used=loops)

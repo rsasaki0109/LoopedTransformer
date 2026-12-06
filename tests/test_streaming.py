@@ -1,0 +1,109 @@
+"""KV-cache incremental inference must reproduce the full causal forward pass."""
+
+import pytest
+import torch
+
+from looped_transformer.halting import adaptive_step
+from looped_transformer.models import ModelConfig, build_model
+
+BASE = dict(vocab_size=23, d_model=32, n_heads=4, max_seq_len=64, causal=True)
+
+VARIANTS = {
+    "std_rope": dict(arch="standard", n_layers=3),
+    "std_learned": dict(arch="standard", n_layers=2, pos_encoding="learned"),
+    "std_sin": dict(arch="standard", n_layers=2, pos_encoding="sinusoidal"),
+    "loop_add": dict(arch="looped", n_shared=1, num_loops=4, input_injection="add"),
+    "loop_full": dict(arch="looped", n_prelude=1, n_shared=2, n_coda=1, num_loops=3,
+                      input_injection="concat", loop_embedding="sinusoidal", residual_scale="learned"),
+    "loop_learned_emb": dict(arch="looped", n_shared=1, num_loops=3, loop_embedding="learned"),
+    "universal": dict(arch="universal", n_shared=1, num_loops=3, input_injection="none",
+                      loop_embedding="sinusoidal"),
+}
+
+
+def _model(name):
+    torch.manual_seed(0)
+    return build_model(ModelConfig(**BASE, **VARIANTS[name])).eval()
+
+
+@pytest.mark.parametrize("name", list(VARIANTS))
+def test_token_by_token_equals_full_forward(name):
+    m = _model(name)
+    idx = torch.randint(0, 23, (3, 12))
+    with torch.no_grad():
+        full = m(idx).logits
+    cache = m.new_cache(3)
+    steps = [m.step(idx[:, i : i + 1], cache).logits for i in range(12)]
+    torch.testing.assert_close(torch.cat(steps, 1), full, atol=1e-5, rtol=1e-4)
+    assert cache.length == 12
+
+
+@pytest.mark.parametrize("name", ["std_rope", "loop_full"])
+def test_chunked_prefill_then_steps(name):
+    m = _model(name)
+    idx = torch.randint(0, 23, (2, 10))
+    with torch.no_grad():
+        full = m(idx).logits
+    cache = m.new_cache(2)
+    a = m.step(idx[:, :6], cache).logits
+    b = m.step(idx[:, 6:8], cache).logits
+    c = [m.step(idx[:, i : i + 1], cache).logits for i in range(8, 10)]
+    torch.testing.assert_close(torch.cat([a, b, *c], 1), full, atol=1e-5, rtol=1e-4)
+
+
+def test_non_causal_model_refuses_cache():
+    m = build_model(ModelConfig(**{**BASE, "causal": False}, arch="standard", n_layers=1))
+    with pytest.raises(ValueError):
+        m.new_cache(1)
+
+
+def test_cache_overflow_raises():
+    m = _model("std_rope")
+    cache = m.new_cache(1, max_len=3)
+    m.step(torch.zeros(1, 3, dtype=torch.long), cache)
+    with pytest.raises(ValueError):
+        m.step(torch.zeros(1, 1, dtype=torch.long), cache)
+
+
+@pytest.mark.parametrize("name", ["loop_add", "loop_full"])
+def test_adaptive_step_fixed_equals_step(name):
+    m = _model(name)
+    idx = torch.randint(0, 23, (2, 8))
+    c1, c2 = m.new_cache(2), m.new_cache(2)
+    for i in range(8):
+        a = m.step(idx[:, i : i + 1], c1).logits
+        out = adaptive_step(m, idx[:, i : i + 1], c2, "fixed", max_loops=m.cfg.num_loops)
+        torch.testing.assert_close(out.logits, a, atol=1e-5, rtol=1e-4)
+        assert (out.loops_used == m.cfg.num_loops).all()
+
+
+def test_adaptive_step_trivial_threshold_halts_after_one_loop():
+    m = _model("loop_add")
+    cache = m.new_cache(2)
+    for i in range(4):
+        out = adaptive_step(m, torch.randint(0, 23, (2, 1)), cache, "confidence", threshold=0.0,
+                            max_loops=6)
+        assert (out.loops_used == 1).all()
+    # skipped loops were filled from loop 0 for every position
+    k0 = cache.layers[("core", 0, 0)].k[:, :, :4]
+    k5 = cache.layers[("core", 5, 0)].k[:, :, :4]
+    torch.testing.assert_close(k5, k0)
+
+
+def test_batched_adaptive_equals_each_stream_alone():
+    """Per-stream halting with KV sharing: running streams together in a batch (where they
+    halt at different loops) gives exactly what each stream gives on its own."""
+    m = _model("loop_add")
+    torch.manual_seed(3)
+    idx = torch.randint(0, 23, (4, 10))
+    kw = dict(criterion="hidden", threshold=0.35, max_loops=6)
+    both = m.new_cache(4)
+    batched = [adaptive_step(m, idx[:, i : i + 1], both, **kw) for i in range(10)]
+    loops = torch.stack([o.loops_used for o in batched])
+    assert loops.unique().numel() > 1, "threshold should give mixed loop counts"
+    for s_ in range(4):
+        alone = m.new_cache(1)
+        for i in range(10):
+            o = adaptive_step(m, idx[s_ : s_ + 1, i : i + 1], alone, **kw)
+            assert int(o.loops_used[0]) == int(batched[i].loops_used[s_])
+            torch.testing.assert_close(o.logits[0], batched[i].logits[s_], atol=1e-5, rtol=1e-4)

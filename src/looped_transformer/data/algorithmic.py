@@ -244,6 +244,10 @@ TASKS: dict[str, type[Task]] = {
 
 
 def get_task(name: str, positions: str = "absolute") -> Task:
+    if name == "duplex" and name not in TASKS:
+        from ..duplex.task import DuplexTask  # lazy: avoids a circular import
+
+        TASKS[name] = DuplexTask
     if name not in TASKS:
         raise KeyError(f"unknown task {name!r}; available: {sorted(TASKS)}")
     return TASKS[name](positions)
