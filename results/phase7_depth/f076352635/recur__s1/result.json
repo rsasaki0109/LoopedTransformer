@@ -1,0 +1,140 @@
+{
+ "name": "recur__s1",
+ "args": {
+  "sweep": false,
+  "root": "results/phase7_depth",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "depth": "recur",
+  "layers": 2,
+  "loops": 2,
+  "seed": 1,
+  "steps": 3000,
+  "batch": 32,
+  "frames": 64,
+  "lr": 0.001,
+  "levels": 4,
+  "codes": 16,
+  "d_model": 128,
+  "heads": 4,
+  "temporal_layers": 2,
+  "eval_seqs": 256,
+  "threads": 1,
+  "out": "results/phase7_depth/f076352635/recur__s1"
+ },
+ "env": {
+  "machine_id": "f076352635",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "128 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "260 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "params_total": 620544,
+ "params_depth": 215424,
+ "train_time_s": 760.2852772479991,
+ "peak_rss_mb": 502.35546875,
+ "log": [
+  {
+   "step": 250,
+   "train_loss": 1.3847079277038574
+  },
+  {
+   "step": 500,
+   "train_loss": 1.077647089958191
+  },
+  {
+   "step": 750,
+   "train_loss": 0.963278591632843
+  },
+  {
+   "step": 1000,
+   "train_loss": 0.9065682888031006
+  },
+  {
+   "step": 1250,
+   "train_loss": 0.888685405254364
+  },
+  {
+   "step": 1500,
+   "train_loss": 0.8403149843215942
+  },
+  {
+   "step": 1750,
+   "train_loss": 0.8305498361587524
+  },
+  {
+   "step": 2000,
+   "train_loss": 0.8079982399940491
+  },
+  {
+   "step": 2250,
+   "train_loss": 0.8053515553474426
+  },
+  {
+   "step": 2500,
+   "train_loss": 0.7888815999031067
+  },
+  {
+   "step": 2750,
+   "train_loss": 0.7777281403541565
+  },
+  {
+   "step": 3000,
+   "train_loss": 0.7568550705909729
+  }
+ ],
+ "nll_bits_per_frame": 4.4170732498168945,
+ "level_acc": [
+  0.81103515625,
+  0.7677001953125,
+  0.69134521484375,
+  0.61370849609375
+ ],
+ "mse_sample": 0.07114607095718384,
+ "mse_greedy": 0.0547369122505188,
+ "mse_oracle": 0.036000870168209076,
+ "latent_var": 0.32508358359336853,
+ "depth_flops_per_frame": 1591296,
+ "depth_decode_ms_median": 0.6762729999536532
+}

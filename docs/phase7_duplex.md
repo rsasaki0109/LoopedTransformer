@@ -317,6 +317,95 @@ Per-frame latency, one repeated interleaved run (5 rounds, 750 cached frames;
   ingredient that makes per-frame halting usable; kvin is what keeps random depth
   accurate.
 
+## 6. Depth decoder for multi-codebook frames (ROADMAP 7.6)
+
+Audio codecs such as Mimi emit Q residual-VQ codes per frame. Moshi generates them with a
+small *depth* Transformer that runs once per frame, level by level. 7.6 asks whether that
+depth model can be a loop, in particular with **loop index = codebook level** (`recur`).
+
+**Setup** (`duplex/rvq.py`, `models/depth_decoder.py`, `scripts/train_rvq.py`).
+- Synthetic codec frames:
+  - an 8-D latent made of oscillators;
+  - a hidden mode switches with probability 0.1 per frame, so the next frame is multimodal;
+  - residual VQ with Q=4 levels of K=16 codes (k-means, fixed seed).
+- `FrameLM`: a 2-layer causal temporal Transformer (d=128) gives a context z_t. A depth
+  decoder then emits the 4 codes of frame t.
+- Depth decoders compared:
+
+  | Variant | What it is |
+  |---|---|
+  | `parallel` | Q independent heads, no depth model |
+  | `std_dN` | N distinct causal blocks over the level positions |
+  | `loop_1xN` | 1 block applied N times, input injection |
+  | `recur` | 1 block applied once per level to a carried state: h_q = Block(h_{q-1} + emb(c_{q-1}) + pos_q), no attention over levels |
+
+- Training: 3000 steps, batch 32 × 64 frames, AdamW 1e-3, 2 seeds, 1 thread per job,
+  4 jobs in parallel on `f076352635`.
+- Evaluation: 256 fixed sequences, true past frames.
+  - NLL is teacher-forced within the frame.
+  - MSE is the latent error of a frame generated level by level (sampled at T=1, or
+    greedy). The oracle is the quantisation error of the true codes.
+  - Latent variance is 0.325.
+
+Results (`results/phase7_depth/f076352635/*/result.json`, mean of 2 seeds; seeds in brackets):
+
+| Depth decoder | Depth params | Depth FLOPs/frame | NLL bits/frame | Acc. L1 / L2 / L3 / L4 | MSE sample | MSE greedy |
+|---|---:|---:|---:|---|---:|---:|
+| parallel | 17k | 16k | 7.51 (7.50 / 7.53) | 0.81 / 0.66 / 0.45 / 0.28 | 0.154 | 0.102 |
+| std_d1 | 215k | 4.0M | 4.35 (4.37 / 4.34) | 0.82 / 0.77 / 0.69 / 0.61 | 0.072 | 0.057 |
+| std_d2 | 414k | 7.9M | 4.32 (4.28 / 4.35) | 0.81 / 0.77 / 0.70 / 0.62 | 0.072 | 0.057 |
+| std_d4 | 810k | 15.8M | **4.21** (4.18 / 4.23) | 0.82 / 0.78 / 0.70 / 0.63 | 0.071 | 0.056 |
+| loop_1x2 | 215k | 7.9M | 4.35 (4.38 / 4.33) | 0.81 / 0.77 / 0.69 / 0.62 | 0.072 | 0.057 |
+| loop_1x4 | 215k | 15.8M | 4.34 (4.36 / 4.32) | 0.81 / 0.77 / 0.70 / 0.62 | 0.071 | 0.057 |
+| recur | 215k | **1.6M** | 4.43 (4.43 / 4.42) | 0.81 / 0.77 / 0.69 / 0.61 | 0.072 | **0.055** |
+| (oracle: true codes) | | | | | 0.036 | 0.036 |
+
+FLOPs are for greedy generation of one frame, counted with `FlopCounterMode`. `std` and
+`loop` re-run the stack on the growing level prefix; there is no KV cache inside the frame.
+
+**Per-frame depth latency at a Mimi-like size** (`benchmarks/depth_latency.py`,
+`results/phase7_depth/f076352635/depth_latency.txt`).
+- Setup: Q=8, K=1024, d=512, random weights, batch 1, greedy, median of 100 frames.
+- This is a single run on the idle machine. §4 showed run-to-run drift of this size, so
+  read these as rough ratios.
+
+| Depth decoder | Depth params | FLOPs/frame | 1 thread | 4 threads |
+|---|---:|---:|---:|---:|
+| parallel | 8.4M | 8.4M | 0.89 ms | 0.31 ms |
+| std_d2 | 14.7M | 462M | 23.3 ms | 7.6 ms |
+| std_d4 | 21.0M | 916M | 41.9 ms | 15.9 ms |
+| loop_1x4 | 11.6M | 916M | 37.3 ms | 16.2 ms |
+| recur | 11.6M | 59M | **6.7 ms** | **3.1 ms** |
+
+The per-frame decode times in `result.json` (`depth_decode_ms_median`) were measured while
+the other 3 training jobs were running. They are not used here.
+
+**What this says**
+- Modelling the within-frame dependence is essential. With no depth model (`parallel`)
+  the NLL is 3.1–3.3 bits/frame worse, level-4 accuracy is 0.28 instead of about 0.62, and
+  generated frames have about twice the latent error.
+- On this small task the size of the depth model barely matters. Every model with a depth
+  decoder is within 0.22 bits:
+  - 4 distinct blocks (`std_d4`) are best, at 4.21 bits;
+  - looping the single block (`loop_1x2`, `loop_1x4`) gives the same as one block applied
+    once (`std_d1`): 4.34–4.35 bits. Extra loops bought nothing here.
+- `recur` (loop index = codebook level) costs 0.08 bits/frame against `std_d1` and
+  0.22 bits against `std_d4`. It has the same depth parameters as `std_d1`. Greedy
+  generation error is no worse (0.055 vs 0.056–0.057).
+  - It uses 2.5× fewer depth FLOPs than `std_d1` and 10× fewer than `loop_1x4`/`std_d4`
+    at Q=4.
+  - At the Mimi-like size (Q=8) it decodes a frame 3.5× faster than `std_d2` and 6×
+    faster than `std_d4` on 1 thread. On 4 threads the gaps are 2.5× and 5×.
+- `loop_1x4` has the FLOPs of `std_d4` with the depth parameters of 1 block (11.6M vs
+  21.0M). It was about 11% faster on 1 thread, the same small-weights effect as in §4. On
+  4 threads it was no faster.
+- Limits:
+  - synthetic latent, Q=4/K=16 for training;
+  - latency measured with random weights;
+  - the `std`/`loop` generation re-runs the prefix with no intra-frame KV cache, which
+    inflates their FLOPs and latency relative to a cached implementation;
+  - 2 seeds.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -337,6 +426,10 @@ Per-frame latency, one repeated interleaved run (5 rounds, 750 cached frames;
     kvin + random depth, §5);
   - the sinusoidal loop embedding did not transfer;
   - nothing generalises to longer utterances;
-  - zero-shot KV sharing fails completely (§5A).
+  - zero-shot KV sharing fails completely (§5A);
+  - looping the depth decoder bought no accuracy over one block (§6).
+- For the codec depth decoder (§6), `recur` (loop index = codebook level) is within
+  0.08 bits/frame of a one-block depth Transformer at 2.5× fewer FLOPs, and decodes
+  3.5× faster than a 2-layer depth Transformer at a Mimi-like size.
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
   prosody or real conversational timing (steps 7.5–7.7).

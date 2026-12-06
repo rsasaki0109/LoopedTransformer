@@ -1,0 +1,32 @@
+step 250 loss 1.3400
+step 500 loss 1.0285
+step 750 loss 0.9693
+step 1000 loss 0.9237
+step 1250 loss 0.8865
+step 1500 loss 0.8276
+step 1750 loss 0.7976
+step 2000 loss 0.8053
+step 2250 loss 0.8029
+step 2500 loss 0.7517
+step 2750 loss 0.7645
+step 3000 loss 0.7499
+{
+ "name": "loop_1x2__s0",
+ "params_total": 620544,
+ "params_depth": 215424,
+ "train_time_s": 1253.835334031,
+ "peak_rss_mb": 593.29296875,
+ "nll_bits_per_frame": 4.375480651855469,
+ "level_acc": [
+  0.81317138671875,
+  0.76605224609375,
+  0.69036865234375,
+  0.61614990234375
+ ],
+ "mse_sample": 0.07193724066019058,
+ "mse_greedy": 0.05747824162244797,
+ "mse_oracle": 0.036000870168209076,
+ "latent_var": 0.32508358359336853,
+ "depth_flops_per_frame": 7911424,
+ "depth_decode_ms_median": 1.4164800004436984
+}
