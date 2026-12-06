@@ -84,7 +84,11 @@ class LoopedTransformer(SequenceModel):
         rope: Rope | None = None,
         cache: KVCache | None = None,
         ids: torch.Tensor | None = None,
+        kv_slots: int | None = None,
     ) -> torch.Tensor:
+        """One core iteration. ``kv_slots`` (inference only, zero-shot KV sharing): loop t
+        writes/reads cache slot ``t % kv_slots`` instead of its own, so past positions are
+        seen through the K/V of the latest loop that used the slot."""
         inj = self.cfg.input_injection
         if inj == "add":
             x = h + e if t > 0 else h
@@ -96,8 +100,14 @@ class LoopedTransformer(SequenceModel):
         sig = self._loop_signal(t, x)
         if sig is not None:
             x = x + sig
+        from_input = self.cfg.kv_source == "input"
         for j, blk in enumerate(self.shared):
-            x = blk(x, rope, cache.layer(("core", t, j)) if cache is not None else None, ids)
+            lc = None
+            if cache is not None:
+                key = ("core_in", j) if from_input else (
+                    "core", t % kv_slots if kv_slots else t, j)
+                lc = cache.layer(key)
+            x = blk(x, rope, lc, ids, e if from_input else None)
         return x
 
     def decode(
@@ -143,7 +153,10 @@ class LoopedTransformer(SequenceModel):
         return ModelOutput(logits=self.decode(h, rope), loops_used=loops, all_logits=all_logits)
 
     @torch.no_grad()
-    def step(self, idx: torch.Tensor, cache: KVCache, num_loops: int | None = None, **_: Any) -> ModelOutput:
+    def step(
+        self, idx: torch.Tensor, cache: KVCache, num_loops: int | None = None,
+        kv_slots: int | None = None, **_: Any,
+    ) -> ModelOutput:
         """Incremental causal inference with a fixed loop count (see
         :func:`looped_transformer.halting.adaptive_step` for per-stream adaptive loops)."""
         T = int(num_loops if num_loops is not None else self.cfg.num_loops)
@@ -151,7 +164,7 @@ class LoopedTransformer(SequenceModel):
         e, rope = self.encode(idx, self.step_positions(cache, t), cache)
         h = self.init_state(e)
         for i in range(T):
-            h = self.loop_step(h, e, i, rope, cache)
+            h = self.loop_step(h, e, i, rope, cache, kv_slots=kv_slots)
         logits = self.decode(h, rope, cache)
         cache.advance(t)
         return ModelOutput(logits=logits, loops_used=torch.full((idx.shape[0],), T, dtype=torch.long))

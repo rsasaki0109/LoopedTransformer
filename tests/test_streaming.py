@@ -107,3 +107,52 @@ def test_batched_adaptive_equals_each_stream_alone():
             o = adaptive_step(m, idx[s_ : s_ + 1, i : i + 1], alone, **kw)
             assert int(o.loops_used[0]) == int(batched[i].loops_used[s_])
             torch.testing.assert_close(o.logits[0], batched[i].logits[s_], atol=1e-5, rtol=1e-4)
+
+
+# ---------------------------------------------------------------- KV sharing across loops
+def test_kv_source_input_streaming_equals_full_forward_and_shrinks_cache():
+    torch.manual_seed(0)
+    cfg = dict(arch="looped", n_prelude=1, n_shared=2, n_coda=1, num_loops=4)
+    m = build_model(ModelConfig(**BASE, **cfg, kv_source="input")).eval()
+    ref = build_model(ModelConfig(**BASE, **cfg)).eval()
+    idx = torch.randint(0, 23, (2, 9))
+    with torch.no_grad():
+        full = m(idx).logits
+    cache = m.new_cache(2)
+    steps = [m.step(idx[:, i : i + 1], cache).logits for i in range(9)]
+    torch.testing.assert_close(torch.cat(steps, 1), full, atol=1e-5, rtol=1e-4)
+    ref_cache = ref.new_cache(2)
+    ref.step(idx, ref_cache)
+    # prelude 1 + core 2 (shared over loops) + coda 1 = 4 caches vs 1 + 2*4 + 1 = 10
+    assert len(cache.layers) == 4 and len(ref_cache.layers) == 10
+    assert cache.nbytes() * 10 == ref_cache.nbytes() * 4
+    # same parameter count: K/V reuse the block's own projection
+    assert m.num_params() == ref.num_params()
+
+
+def test_kv_slots_zero_shot_sharing():
+    m = _model("loop_add")  # 4 loops
+    idx = torch.randint(0, 23, (2, 7))
+    c_full, c4, c1 = m.new_cache(2), m.new_cache(2), m.new_cache(2)
+    a = torch.cat([m.step(idx[:, i : i + 1], c_full).logits for i in range(7)], 1)
+    b = torch.cat([m.step(idx[:, i : i + 1], c4, kv_slots=4).logits for i in range(7)], 1)
+    c = torch.cat([m.step(idx[:, i : i + 1], c1, kv_slots=1).logits for i in range(7)], 1)
+    torch.testing.assert_close(a, b)  # slots >= loops == per-loop caches
+    assert len(c1.layers) == 1 and len(c_full.layers) == 4
+    assert not torch.allclose(a, c)  # a single slot changes what past positions expose
+
+
+def test_adaptive_with_input_kv_batched_equals_alone():
+    torch.manual_seed(0)
+    m = build_model(ModelConfig(**BASE, arch="looped", n_shared=1, num_loops=4,
+                                kv_source="input")).eval()
+    torch.manual_seed(5)
+    idx = torch.randint(0, 23, (3, 8))
+    kw = dict(criterion="hidden", threshold=0.35, max_loops=6)
+    both = m.new_cache(3)
+    batched = [adaptive_step(m, idx[:, i : i + 1], both, **kw) for i in range(8)]
+    for s_ in range(3):
+        alone = m.new_cache(1)
+        for i in range(8):
+            o = adaptive_step(m, idx[s_ : s_ + 1, i : i + 1], alone, **kw)
+            torch.testing.assert_close(o.logits[0], batched[i].logits[s_], atol=1e-5, rtol=1e-4)

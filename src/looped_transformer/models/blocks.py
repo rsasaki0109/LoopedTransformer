@@ -93,13 +93,23 @@ class MultiHeadAttention(nn.Module):
         rope: Rope | None = None,
         cache: "LayerCache | None" = None,
         ids: torch.Tensor | None = None,
+        kv: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        """``cache``: incremental causal inference. ``x`` holds only the new tokens (whose
+        """``kv``: compute keys/values from this tensor instead of ``x`` (same projection).
+
+        ``cache``: incremental causal inference. ``x`` holds only the new tokens (whose
         RoPE tables ``rope`` already encode their absolute positions); keys/values are
         appended to the cache and the queries attend to everything cached so far.
         ``ids`` selects which streams of the cache's batch ``x`` belongs to."""
         b, t, d = x.shape
-        q, k, v = self.qkv(x).view(b, t, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        if kv is None:
+            q, k, v = self.qkv(x).view(b, t, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        else:
+            w, bias = self.qkv.weight, self.qkv.bias
+            q = F.linear(x, w[:d], None if bias is None else bias[:d])
+            q = q.view(b, t, self.n_heads, self.head_dim).transpose(1, 2)
+            k, v = F.linear(kv, w[d:], None if bias is None else bias[d:]).view(
+                b, t, 2, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         if rope is not None:
             cos, sin = rope
             q, k = apply_rope(q, cos.to(q.dtype), sin.to(q.dtype)), apply_rope(k, cos.to(k.dtype), sin.to(k.dtype))
@@ -170,7 +180,9 @@ class TransformerBlock(nn.Module):
         rope: Rope | None = None,
         cache: "LayerCache | None" = None,
         ids: torch.Tensor | None = None,
+        kv: torch.Tensor | None = None,
     ) -> torch.Tensor:
-        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope, cache, ids)), self.gamma_attn)
+        kv_n = self.ln1(kv) if kv is not None else None
+        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope, cache, ids, kv_n)), self.gamma_attn)
         x = x + self._scale(self.mlp(self.ln2(x)), self.gamma_mlp)
         return x

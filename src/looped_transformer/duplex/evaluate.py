@@ -36,6 +36,7 @@ def run_streams(
     sessions: list[Session],
     num_loops: int | None = None,
     adaptive: dict[str, Any] | None = None,
+    kv_slots: int | None = None,
 ) -> tuple[torch.Tensor, torch.Tensor, float]:
     """Returns (predicted system channel [B, T], loops used [B, T], seconds per frame)."""
     model.eval()
@@ -49,9 +50,9 @@ def run_streams(
     for t in range(T):
         x = encode(a[:, t], b_prev)[:, None]
         if adaptive is not None:
-            out = adaptive_step(model, x, cache, **adaptive)
+            out = adaptive_step(model, x, cache, kv_slots=kv_slots, **adaptive)
         else:
-            out = model.step(x, cache, num_loops=num_loops)
+            out = model.step(x, cache, num_loops=num_loops, kv_slots=kv_slots)
         b_prev = out.logits[:, -1, :NB].argmax(-1)
         preds[:, t] = b_prev
         loops[:, t] = out.loops_used

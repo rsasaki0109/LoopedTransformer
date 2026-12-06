@@ -1,0 +1,16 @@
+# Phase 7.4b: trained-in KV sharing across loops. The shared core's attention takes its
+# keys/values from the loop-invariant input e (kv_source: input), so one KV cache serves
+# all loops (memory / loops) and training matches streaming inference exactly.
+# Compare with the per-loop-cache models of phase7_duplex (same settings, same seeds).
+name: phase7_kvshare
+tasks:
+  - configs/tasks/duplex.yaml
+models:
+  loop_1x4_kvin: {model: {arch: looped, num_loops: 4, kv_source: input}}
+  loop_1x8_kvin: {model: {arch: looped, num_loops: 8, kv_source: input}}
+  loop_1x8_rand_kvin: {model: {arch: looped, num_loops: 8, kv_source: input}, train: {loop_sampling: uniform, loop_min: 1, loop_max: 12}}
+common:
+  threads: 1
+  train: {steps: 2000, eval_interval: 250, checkpoint_interval: 0}
+  eval: {latency_batch_sizes: [1], latency_reps: 10}
+seeds: [0, 1]

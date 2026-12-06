@@ -26,6 +26,8 @@ from looped_transformer.utils.env import environment_info, machine_id
 ARCHS = {
     "std_L8": dict(arch="standard", n_layers=8),
     "loop_1x8": dict(arch="looped", n_shared=1, num_loops=8, input_injection="add"),
+    "loop_1x8_kvin": dict(arch="looped", n_shared=1, num_loops=8, input_injection="add",
+                          kv_source="input"),
 }
 FRAME_MS = 80.0
 
@@ -48,13 +50,15 @@ def main() -> None:
     ap.add_argument("--threads", default="1,4")
     ap.add_argument("--context", type=int, default=750)
     ap.add_argument("--frames", type=int, default=40)
+    ap.add_argument("--archs", default="std_L8,loop_1x8")
+    ap.add_argument("--tag", default="")
     args = ap.parse_args()
     out = Path(args.out) / os.environ.get("LT_MACHINE_ID", machine_id())
     out.mkdir(parents=True, exist_ok=True)
     torch.set_num_interop_threads(1)
     vocab = 90
     rows = []
-    for d, arch, th, prec in itertools.product(map(int, args.dims.split(",")), ARCHS,
+    for d, arch, th, prec in itertools.product(map(int, args.dims.split(",")), args.archs.split(","),
                                                map(int, args.threads.split(",")), ["fp32", "bf16"]):
         torch.set_num_threads(th)
         torch.manual_seed(0)
@@ -79,7 +83,7 @@ def main() -> None:
             print(f"{arch:9s} d={d:4d} th={th} {prec} ctx={ctx:4d} "
                   f"{row['frame_ms_median']:7.2f} ms (p90 {row['frame_ms_p90']:7.2f})  "
                   f"KV {row['kv_cache_mb']:7.1f} MB used", flush=True)
-    with open(out / "stream_latency.csv", "w", newline="") as f:
+    with open(out / f"stream_latency{args.tag}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(rows[0]))
         w.writeheader()
         w.writerows(rows)

@@ -120,6 +120,7 @@ def adaptive_step(
     threshold: float = 1e-3,
     max_loops: int | None = None,
     min_loops: int = 1,
+    kv_slots: int | None = None,
 ) -> ModelOutput:
     """Streaming counterpart of :func:`adaptive_forward`: process the new tokens ``idx``
     ([B, t], usually t=1 = one frame per stream) with a per-stream loop count.
@@ -143,7 +144,7 @@ def adaptive_step(
         if ids.numel() == 0:
             break
         h_prev = h[ids]
-        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids)
+        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids, kv_slots)
         h[ids] = h_new
         loops_used[ids] += 1
         if criterion == "fixed":
@@ -168,7 +169,10 @@ def adaptive_step(
         if i + 1 < min_loops:
             continue
         active[ids[halt]] = False
-    cache.fill_skipped(loops_used, T, model.cfg.n_shared, t)
+    if kv_slots is None and model.cfg.kv_source == "state":
+        # per-loop caches: fill skipped loops (with slots/input K/V the latest write is
+        # already what later tokens should read)
+        cache.fill_skipped(loops_used, T, model.cfg.n_shared, t)
     logits = model.decode(h, rope, cache)
     cache.advance(t)
     return ModelOutput(logits=logits, loops_used=loops_used)

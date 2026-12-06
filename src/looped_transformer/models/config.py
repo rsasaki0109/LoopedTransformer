@@ -46,6 +46,10 @@ class ModelConfig:
     loop_embedding: str = "none"  # none | learned | sinusoidal
     input_injection: str = "add"  # none | add | concat
     residual_scale: str = "none"  # none | fixed | learned
+    # Keys/values of the shared core's attention: "state" = from the current loop state
+    # (one KV cache per loop); "input" = from the loop-invariant input e (one KV cache per
+    # shared layer for all loops; train/inference consistent).
+    kv_source: str = "state"  # state | input
 
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -62,6 +66,7 @@ class ModelConfig:
             ("loop_embedding", {"none", "learned", "sinusoidal"}),
             ("input_injection", {"none", "add", "concat"}),
             ("residual_scale", {"none", "fixed", "learned"}),
+            ("kv_source", {"state", "input"}),
         ):
             if getattr(self, name) not in allowed:
                 raise ValueError(f"{name}={getattr(self, name)!r} not in {sorted(allowed)}")
