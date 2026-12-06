@@ -40,12 +40,16 @@ class FrameLM(nn.Module):
         depth: str = "std",
         depth_layers: int = 2,
         depth_loops: int = 2,
+        temporal_loops: int = 1,
     ) -> None:
         super().__init__()
         if depth not in DEPTHS:
             raise ValueError(f"depth must be one of {DEPTHS}")
         self.Q, self.K, self.depth = levels, codes, depth
         self.depth_loops = depth_loops
+        # temporal_loops > 1: the temporal stack is ``temporal_layers`` shared blocks applied
+        # ``temporal_loops`` times, with input injection (looped backbone)
+        self.temporal_loops = temporal_loops
         tcfg = ModelConfig(arch="standard", vocab_size=1, d_model=d_model, n_heads=n_heads, causal=True)
         dcfg = ModelConfig(arch="standard", vocab_size=1, d_model=d_model, n_heads=n_heads, causal=True,
                            pos_encoding="none")
@@ -72,8 +76,12 @@ class FrameLM(nn.Module):
         frame = self.code_emb(codes + self.offsets).sum(2)  # [B, T, d]
         x = torch.cat([self.bos.expand(b, 1, -1), frame[:, :-1]], 1)
         rope = self.rope.cos_sin(t, x.dtype)
-        for blk in self.temporal:
-            x = blk(x, rope)
+        e = x
+        for i in range(self.temporal_loops):
+            if i > 0:
+                x = x + e
+            for blk in self.temporal:
+                x = blk(x, rope)
         return self.norm_t(x)
 
     def _depth_inputs(self, z: torch.Tensor, codes: torch.Tensor | None, q_len: int) -> torch.Tensor:
@@ -169,6 +177,8 @@ class FrameLM(nn.Module):
 
     def num_params(self, part: str = "all") -> int:
         mods = {"depth": [self.depth_blocks, self.depth_in, self.depth_pos, self.norm_d]}
+        if part == "temporal":
+            return sum(p.numel() for p in self.temporal.parameters())
         if part == "depth":
             return sum(p.numel() for m in mods["depth"] for p in m.parameters()) + self.heads.numel()
         return sum(p.numel() for p in self.parameters())

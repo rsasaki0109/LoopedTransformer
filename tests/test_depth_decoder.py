@@ -55,3 +55,19 @@ def test_cached_depth_generation_matches_uncached(depth):
     assert torch.equal(m.sample_frame(z, 0.0, cached=True), m.sample_frame(z, 0.0))
     g1, g2 = torch.Generator().manual_seed(3), torch.Generator().manual_seed(3)
     assert torch.equal(m.sample_frame(z, 1.0, g1, cached=True), m.sample_frame(z, 1.0, g2))
+
+
+def test_looped_temporal_is_causal_and_shares_params():
+    torch.manual_seed(0)
+    m = FrameLM(levels=3, codes=8, d_model=32, n_heads=4, temporal_layers=1, depth="std",
+                depth_layers=1, temporal_loops=3).eval()
+    one = FrameLM(levels=3, codes=8, d_model=32, n_heads=4, temporal_layers=1, depth="std", depth_layers=1)
+    assert m.num_params() == one.num_params()
+    codes = torch.randint(0, 8, (2, 6, 3))
+    c2 = codes.clone()
+    c2[:, 4] = (c2[:, 4] + 1) % 8
+    with torch.no_grad():
+        a, b = m(codes), m(c2)
+    torch.testing.assert_close(a[:, :4], b[:, :4])  # earlier frames unaffected
+    torch.testing.assert_close(a[:, 4, 0], b[:, 4, 0])  # level 0 of frame 4 sees only the past
+    assert not torch.allclose(a[:, 5], b[:, 5])
