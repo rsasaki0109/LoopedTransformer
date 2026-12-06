@@ -1,0 +1,11 @@
+(loop_1x8_kvin projects the core K/V once per frame; _perloop = once per loop)
+one stream, 750 cached frames, 40 frames/round, 5 interleaved rounds; ms/frame
+threads=1 d=1024 fp32: std_L8  38.45 [ 35.96- 44.79] | loop_1x8  22.96 [ 22.38- 24.07] | loop_1x8_kvin  17.90 [ 17.43- 18.27] | loop_1x8_kvin_perloop  20.40 [ 19.69- 21.83]
+threads=1 d=1024 bf16: std_L8  23.79 [ 22.75- 26.19] | loop_1x8  14.77 [ 13.85- 15.24] | loop_1x8_kvin  11.45 [ 11.20- 12.95] | loop_1x8_kvin_perloop  13.34 [ 13.21- 14.00]
+threads=4 d=1024 fp32: std_L8  14.58 [ 11.83- 19.36] | loop_1x8   9.23 [  8.29- 10.79] | loop_1x8_kvin   7.17 [  6.97- 11.09] | loop_1x8_kvin_perloop   8.60 [  8.06- 10.20]
+threads=1 d=512 fp32: std_L8  12.86 [ 12.22- 15.86] | loop_1x8   9.55 [  7.76- 11.13] | loop_1x8_kvin   6.90 [  6.30-  7.79] | loop_1x8_kvin_perloop   7.77 [  7.60-  8.03]
+measured forward FLOPs, d=512, 128 tokens:
+  std_L8                   6.723 GFLOP
+  loop_1x8                 6.723 GFLOP
+  loop_1x8_kvin            5.783 GFLOP
+  loop_1x8_kvin_perloop    6.723 GFLOP

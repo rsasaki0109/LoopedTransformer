@@ -50,6 +50,14 @@ class LayerCache:
         self.v[ids, :, p : p + t] = v
         return self.k[ids, :, : p + t], self.v[ids, :, : p + t]
 
+    def read(self, ids: torch.Tensor | None, t: int) -> tuple[torch.Tensor, torch.Tensor]:
+        """Keys/values up to and including the ``t`` positions written at ``length``."""
+        assert self.k is not None and self.v is not None
+        end = self.owner.length + t
+        if ids is None:
+            return self.k[:, :, :end], self.v[:, :, :end]
+        return self.k[ids, :, :end], self.v[ids, :, :end]
+
 
 class KVCache:
     def __init__(self, batch_size: int, max_len: int) -> None:

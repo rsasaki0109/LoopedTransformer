@@ -156,3 +156,51 @@ def test_adaptive_with_input_kv_batched_equals_alone():
         for i in range(8):
             o = adaptive_step(m, idx[s_ : s_ + 1, i : i + 1], alone, **kw)
             torch.testing.assert_close(o.logits[0], batched[i].logits[s_], atol=1e-5, rtol=1e-4)
+
+
+def test_precomputed_input_kv_matches_per_loop_recompute():
+    """kv_source=input: projecting K/V once per forward/frame must not change anything."""
+    torch.manual_seed(0)
+    cfg = ModelConfig(**BASE, arch="looped", n_prelude=1, n_shared=2, n_coda=1, num_loops=4,
+                      kv_source="input")
+    m = build_model(cfg)
+    idx = torch.randint(0, 23, (3, 10))
+    outs, grads = [], []
+    for pre in (True, False):
+        m.precompute_kv = pre
+        m.zero_grad()
+        for ckpt in (False, True):
+            m.train()
+            out = m(idx, grad_checkpoint=ckpt).logits
+            out.square().mean().backward()
+        grads.append([p.grad.clone() for p in m.parameters()])
+        m.eval()
+        cache = m.new_cache(3)
+        step = torch.cat([m.step(idx[:, i : i + 1], cache).logits for i in range(10)], 1)
+        cache = m.new_cache(3)
+        ad = torch.cat([adaptive_step(m, idx[:, i : i + 1], cache, "hidden", 0.3, max_loops=6).logits
+                        for i in range(10)], 1)
+        with torch.no_grad():
+            outs.append((m(idx).logits, step, ad))
+    for a, b in zip(*outs):
+        torch.testing.assert_close(a, b, atol=1e-5, rtol=1e-4)
+    for a, b in zip(*grads):
+        torch.testing.assert_close(a, b, atol=1e-6, rtol=1e-4)
+
+
+def test_adaptive_forward_with_input_kv():
+    from looped_transformer.halting import adaptive_forward
+
+    torch.manual_seed(0)
+    m = build_model(ModelConfig(**BASE, arch="looped", n_shared=1, num_loops=4,
+                                kv_source="input")).eval()
+    idx = torch.randint(0, 23, (4, 9))
+    with torch.no_grad():
+        ref = m(idx).logits
+    out = adaptive_forward(m, idx, "fixed", max_loops=4)
+    torch.testing.assert_close(out.logits, ref, atol=1e-5, rtol=1e-4)
+    a = adaptive_forward(m, idx, "hidden", threshold=0.3, max_loops=6)
+    m.precompute_kv = False
+    b = adaptive_forward(m, idx, "hidden", threshold=0.3, max_loops=6)
+    torch.testing.assert_close(a.logits, b.logits, atol=1e-5, rtol=1e-4)
+    assert torch.equal(a.loops_used, b.loops_used)

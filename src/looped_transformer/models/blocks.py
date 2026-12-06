@@ -94,14 +94,33 @@ class MultiHeadAttention(nn.Module):
         cache: "LayerCache | None" = None,
         ids: torch.Tensor | None = None,
         kv: torch.Tensor | None = None,
+        kv_pre: tuple[torch.Tensor, torch.Tensor] | None = None,
     ) -> torch.Tensor:
         """``kv``: compute keys/values from this tensor instead of ``x`` (same projection).
+
+        ``kv_pre``: keys/values already projected (and rotated) by :meth:`project_kv`; with
+        a ``cache`` they are assumed to be written there already and are read from it.
 
         ``cache``: incremental causal inference. ``x`` holds only the new tokens (whose
         RoPE tables ``rope`` already encode their absolute positions); keys/values are
         appended to the cache and the queries attend to everything cached so far.
         ``ids`` selects which streams of the cache's batch ``x`` belongs to."""
         b, t, d = x.shape
+        if kv_pre is not None:
+            w, bias = self.qkv.weight, self.qkv.bias
+            q = F.linear(x, w[:d], None if bias is None else bias[:d])
+            q = q.view(b, t, self.n_heads, self.head_dim).transpose(1, 2)
+            if rope is not None:
+                q = apply_rope(q, rope[0].to(q.dtype), rope[1].to(q.dtype))
+            if cache is None:
+                k, v = kv_pre
+                y = F.scaled_dot_product_attention(
+                    q, k, v, is_causal=self.causal, dropout_p=self.dropout if self.training else 0.0
+                )
+            else:
+                k, v = cache.read(ids, t)
+                y = F.scaled_dot_product_attention(q, k, v, attn_mask=self._offset_mask(t, k.shape[2]))
+            return self.proj(y.transpose(1, 2).reshape(b, t, d))
         if kv is None:
             q, k, v = self.qkv(x).view(b, t, 3, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
         else:
@@ -121,12 +140,24 @@ class MultiHeadAttention(nn.Module):
             if not self.causal:
                 raise ValueError("KV-cache inference requires a causal model")
             k, v = cache.update(k, v, ids)
-            tk = k.shape[2]
-            mask = None
-            if t > 1:  # chunked prefill: causal mask offset by the cached length
-                mask = torch.arange(tk)[None, :] <= (tk - t + torch.arange(t))[:, None]
-            y = F.scaled_dot_product_attention(q, k, v, attn_mask=mask)
+            y = F.scaled_dot_product_attention(q, k, v, attn_mask=self._offset_mask(t, k.shape[2]))
         return self.proj(y.transpose(1, 2).reshape(b, t, d))
+
+    @staticmethod
+    def _offset_mask(t: int, tk: int) -> torch.Tensor | None:
+        """Chunked prefill: causal mask offset by the cached length (None for one token)."""
+        if t == 1:
+            return None
+        return torch.arange(tk)[None, :] <= (tk - t + torch.arange(t))[:, None]
+
+    def project_kv(self, kv_in: torch.Tensor, rope: Rope | None = None) -> tuple[torch.Tensor, torch.Tensor]:
+        b, t, d = kv_in.shape
+        w, bias = self.qkv.weight, self.qkv.bias
+        k, v = F.linear(kv_in, w[d:], None if bias is None else bias[d:]).view(
+            b, t, 2, self.n_heads, self.head_dim).permute(2, 0, 3, 1, 4)
+        if rope is not None:
+            k = apply_rope(k, rope[0].to(k.dtype), rope[1].to(k.dtype))
+        return k, v
 
 
 class MLP(nn.Module):
@@ -181,8 +212,10 @@ class TransformerBlock(nn.Module):
         cache: "LayerCache | None" = None,
         ids: torch.Tensor | None = None,
         kv: torch.Tensor | None = None,
+        kv_pre: tuple[torch.Tensor, torch.Tensor] | None = None,
     ) -> torch.Tensor:
-        kv_n = self.ln1(kv) if kv is not None else None
-        x = x + self._scale(self.drop(self.attn(self.ln1(x), rope, cache, ids, kv_n)), self.gamma_attn)
+        kv_n = self.ln1(kv) if kv is not None and kv_pre is None else None
+        a = self.attn(self.ln1(x), rope, cache, ids, kv_n, kv_pre)
+        x = x + self._scale(self.drop(a), self.gamma_attn)
         x = x + self._scale(self.mlp(self.ln2(x)), self.gamma_mlp)
         return x

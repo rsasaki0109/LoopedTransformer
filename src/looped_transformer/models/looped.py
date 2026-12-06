@@ -47,6 +47,8 @@ class LoopedTransformer(SequenceModel):
         self.adapter: nn.Linear | None = None
         if cfg.input_injection == "concat":
             self.adapter = nn.Linear(2 * cfg.d_model, cfg.d_model, bias=cfg.bias)
+        # kv_source=input: project the core's K/V once per forward (False = per loop; for tests)
+        self.precompute_kv = True
         self.init_weights()
         if self.loop_emb is not None:
             nn.init.zeros_(self.loop_emb.weight)
@@ -85,8 +87,10 @@ class LoopedTransformer(SequenceModel):
         cache: KVCache | None = None,
         ids: torch.Tensor | None = None,
         kv_slots: int | None = None,
+        kv_pre: list[tuple[torch.Tensor, torch.Tensor]] | None = None,
     ) -> torch.Tensor:
-        """One core iteration. ``kv_slots`` (inference only, zero-shot KV sharing): loop t
+        """One core iteration. ``kv_pre`` (kv_source=input): per-shared-layer K/V from
+        :meth:`core_kv`, computed once per forward/frame instead of once per loop. ``kv_slots`` (inference only, zero-shot KV sharing): loop t
         writes/reads cache slot ``t % kv_slots`` instead of its own, so past positions are
         seen through the K/V of the latest loop that used the slot."""
         inj = self.cfg.input_injection
@@ -107,8 +111,26 @@ class LoopedTransformer(SequenceModel):
                 key = ("core_in", j) if from_input else (
                     "core", t % kv_slots if kv_slots else t, j)
                 lc = cache.layer(key)
-            x = blk(x, rope, lc, ids, e if from_input else None)
+            if from_input and kv_pre is not None:
+                x = blk(x, rope, lc, ids, kv_pre=kv_pre[j])
+            else:
+                x = blk(x, rope, lc, ids, e if from_input else None)
         return x
+
+    def core_kv(
+        self, e: torch.Tensor, rope: Rope | None = None, cache: KVCache | None = None
+    ) -> list[tuple[torch.Tensor, torch.Tensor]] | None:
+        """kv_source=input: the shared core's K/V depend only on ``e``, so project them once
+        (and write them to the cache once, for all streams) instead of at every loop."""
+        if self.cfg.kv_source != "input" or not self.precompute_kv:
+            return None
+        out = []
+        for j, blk in enumerate(self.shared):
+            k, v = blk.attn.project_kv(blk.ln1(e), rope)
+            if cache is not None:
+                cache.layer(("core_in", j)).update(k, v)
+            out.append((k, v))
+        return out
 
     def decode(
         self,
@@ -135,6 +157,7 @@ class LoopedTransformer(SequenceModel):
         T = int(num_loops if num_loops is not None else self.cfg.num_loops)
         e, rope = self.encode(idx, positions)
         h = self.init_state(e)
+        kvp = self.core_kv(e, rope)
         n_nograd = 0
         if self.training and bptt_loops is not None and bptt_loops < T:
             n_nograd = T - bptt_loops
@@ -142,11 +165,11 @@ class LoopedTransformer(SequenceModel):
         for t in range(T):
             if t < n_nograd:
                 with torch.no_grad():
-                    h = self.loop_step(h, e, t, rope)
+                    h = self.loop_step(h, e, t, rope, kv_pre=kvp)
             elif grad_checkpoint and self.training:
-                h = checkpoint(self.loop_step, h, e, t, rope, use_reentrant=False)
+                h = checkpoint(self.loop_step, h, e, t, rope, kv_pre=kvp, use_reentrant=False)
             else:
-                h = self.loop_step(h, e, t, rope)
+                h = self.loop_step(h, e, t, rope, kv_pre=kvp)
             if return_all:
                 all_logits.append(self.decode(h, rope))
         loops = torch.full((idx.shape[0],), T, dtype=torch.long)
@@ -163,8 +186,9 @@ class LoopedTransformer(SequenceModel):
         t = idx.shape[1]
         e, rope = self.encode(idx, self.step_positions(cache, t), cache)
         h = self.init_state(e)
+        kvp = self.core_kv(e, rope, cache)
         for i in range(T):
-            h = self.loop_step(h, e, i, rope, cache, kv_slots=kv_slots)
+            h = self.loop_step(h, e, i, rope, cache, kv_slots=kv_slots, kv_pre=kvp)
         logits = self.decode(h, rope, cache)
         cache.advance(t)
         return ModelOutput(logits=logits, loops_used=torch.full((idx.shape[0],), T, dtype=torch.long))

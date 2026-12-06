@@ -267,9 +267,37 @@ no extra parameters.
 - No length generalisation change: *n*=16 is 0.44–0.47.
 - KV memory with random weights (`stream_latency_kvin.csv`, 750 frames, fp32):
   4.65 MB vs 37.2 MB at d=1024, and 2.3 MB vs 18.6 MB at d=512.
-- Per-frame latency equals the per-loop looped model (table above, 0.92–1.02×). The
-  K/V are still recomputed at every loop. Computing them once per frame is a possible
-  further saving, untested.
+- Per-frame latency with K/V recomputed at every loop equals the per-loop looped model
+  (table above, 0.92–1.02×). Projecting them once per frame is faster; see the next
+  paragraph.
+
+**Projecting the shared K/V once per frame** (`LoopedTransformer.core_kv`). With
+kvin, the core's K/V depend only on *e*, so they can be projected once per forward/frame
+and written to the cache once instead of at every loop. This is the default now; the old
+per-loop path is still available (`precompute_kv = False`).
+- Logits, gradients (with and without checkpointing), streaming and adaptive outputs are
+  identical (unit-tested).
+- The accuracy results above, trained with the per-loop path, therefore still apply.
+
+Measured forward FLOPs at d=512 and 128 tokens: std_L8 and loop_1x8 6.72 GFLOP,
+loop_1x8_kvin **5.78 GFLOP (−14%)**.
+
+Per-frame latency, one repeated interleaved run (5 rounds, 750 cached frames;
+`results/stream_latency/f076352635/repeat_precompute.txt`):
+
+| Setting | std_L8 | loop_1x8 | kvin, per-loop K/V | **kvin, once per frame** | once / per-loop | std / once |
+|---|---|---|---|---|---|---|
+| d=1024, 1 thread, fp32 | 38.5 ms | 23.0 | 20.4 | **17.9** | 0.88 | 2.15× |
+| d=1024, 1 thread, bf16 | 23.8 | 14.8 | 13.3 | **11.5** | 0.86 | 2.08× |
+| d=1024, 4 threads, fp32 | 14.6 | 9.2 | 8.6 | **7.2** | 0.83 | 2.03× |
+| d=512, 1 thread, fp32 | 12.9 | 9.6 | 7.8 | **6.9** | 0.89 | 1.86× |
+
+- Absolute times are lower than in the earlier repeated run (std_L8 38.5 vs 50.1 ms in
+  the same setting), so the VM got faster between sessions. Compare only within a run.
+- **Within this run, kvin with once-per-frame K/V decodes a frame 1.9–2.2× faster than
+  the FLOP-matched std_L8.** It also uses 1/8 of the KV memory and has the same or
+  better accuracy on the toy task.
+- Training-time savings from the same precomputation were not measured.
 
 **Random depth + kvin makes per-frame adaptive loops work.** *n*=8, max 16 loops:
 
@@ -300,8 +328,10 @@ no extra parameters.
   - graceful behaviour with extra test-time loops;
   - **1.27–1.59× faster per-frame decoding (repeated, interleaved measurement) at the same FLOPs**, the setting that matters
     for real-time duplex;
-  - **with trained-in KV sharing (§5): 1/8 the KV memory at equal or better accuracy,
-    and adaptive per-frame loops at 4.5× less core compute without accuracy loss.**
+  - **with trained-in KV sharing (§5): 1/8 the KV memory at equal or better accuracy;
+    with K/V projected once per frame, 1.9–2.2× faster per-frame decoding than std_L8;
+    with random depth, adaptive per-frame loops at 4.5× less core compute and no
+    accuracy loss.**
 - Negative:
   - with per-loop K/V, per-frame adaptive halting costs content accuracy (fixed by
     kvin + random depth, §5);

@@ -62,6 +62,7 @@ def adaptive_forward(
         return rope[0][ids], rope[1][ids]
 
     h = model.init_state(e).clone()
+    kvp = model.core_kv(e, rope)
     active = torch.ones(b, dtype=torch.bool)
     loops_used = torch.zeros(b, dtype=torch.long)
     prev_logp: torch.Tensor | None = None
@@ -71,7 +72,8 @@ def adaptive_forward(
             break
         h_prev = h[ids]
         r = sub_rope(ids)
-        h_new = model.loop_step(h_prev, e[ids], t, r)
+        kvs = None if kvp is None else [(k[ids], v[ids]) for k, v in kvp]
+        h_new = model.loop_step(h_prev, e[ids], t, r, kv_pre=kvs)
         h[ids] = h_new
         loops_used[ids] += 1
         if criterion == "fixed" or t + 1 < min_loops:
@@ -136,6 +138,7 @@ def adaptive_step(
     b, t = idx.shape
     e, rope = model.encode(idx, model.step_positions(cache, t), cache)
     h = model.init_state(e).clone()
+    kvp = model.core_kv(e, rope, cache)
     active = torch.ones(b, dtype=torch.bool)
     loops_used = torch.zeros(b, dtype=torch.long)
     prev_logp: torch.Tensor | None = None
@@ -144,7 +147,7 @@ def adaptive_step(
         if ids.numel() == 0:
             break
         h_prev = h[ids]
-        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids, kv_slots)
+        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids, kv_slots, kv_pre=kvp)
         h[ids] = h_new
         loops_used[ids] += 1
         if criterion == "fixed":

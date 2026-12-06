@@ -18,16 +18,21 @@ from stream_latency import ARCHS, time_frames  # noqa: E402
 from looped_transformer.models import ModelConfig, build_model  # noqa: E402
 
 ROUNDS, CTX = 5, 750
+# extra variant: kv_source=input with the K/V projection repeated at every loop (old path)
+VARIANTS = {**ARCHS, "loop_1x8_kvin_perloop": ARCHS["loop_1x8_kvin"]}
 torch.set_num_interop_threads(1)
+print("(loop_1x8_kvin projects the core K/V once per frame; _perloop = once per loop)")
 print(f"one stream, {CTX} cached frames, 40 frames/round, {ROUNDS} interleaved rounds; ms/frame")
 for th, d, prec in [(1, 1024, "fp32"), (1, 1024, "bf16"), (4, 1024, "fp32"), (1, 512, "fp32")]:
     torch.set_num_threads(th)
-    res = {a: [] for a in ARCHS}
+    res = {a: [] for a in VARIANTS}
     for r in range(ROUNDS):
-        for arch in ARCHS:
+        for arch in VARIANTS:
             torch.manual_seed(0)
             m = build_model(ModelConfig(vocab_size=90, d_model=d, n_heads=d // 64, causal=True,
-                                        max_seq_len=CTX + 64, **ARCHS[arch])).eval()
+                                        max_seq_len=CTX + 64, **VARIANTS[arch])).eval()
+            if arch.endswith("_perloop"):
+                m.precompute_kv = False
             if prec == "bf16":
                 m = m.to(torch.bfloat16)
             cache = m.new_cache(1)
