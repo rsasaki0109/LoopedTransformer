@@ -1,0 +1,100 @@
+{
+ "run": "duplex__std_L4__s1",
+ "settings": {
+  "trained": {
+   "4": {
+    "frame_acc": 0.9998779296875,
+    "session_exact": 0.99609375,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 1.0,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 1.0,
+    "bc_precision": 1.0,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.9976399540901184,
+    "session_exact": 0.921875,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.9913669064748202,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9984567761421204,
+    "bc_precision": 0.9969183206558228,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.9461669921875,
+    "session_exact": 0.203125,
+    "talk_over_rate": 0.00014402995293494314,
+    "n_responses": 714,
+    "response_exact": 0.7408963585434174,
+    "onset_on_time": 0.9971988795518207,
+    "onset_missed": 0.0014005602240896359,
+    "onset_mean_abs_err": 0.002805049088359046,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9449877738952637,
+    "bc_precision": 0.9426829218864441,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.848876953125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0004405771614983678,
+    "n_responses": 702,
+    "response_exact": 0.4985754985754986,
+    "onset_on_time": 0.9572649572649573,
+    "onset_missed": 0.0014245014245014246,
+    "onset_mean_abs_err": 0.042796005706134094,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.8520578145980835,
+    "bc_precision": 0.8254310488700867,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   }
+  }
+ },
+ "latency_bs1": {
+  "trained": {
+   "frame_ms_median": 1.1148309999953199,
+   "frame_ms_p99": 1.9064470002376765,
+   "frames": 144,
+   "real_time_factor": 0.023830587502970957
+  }
+ },
+ "threads": 1
+}

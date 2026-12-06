@@ -1,0 +1,5 @@
+median ms; 'forward' = full causal forward of 128 tokens (batch 1); 'frame' = one-token KV-cache step after 128 cached tokens
+threads=1 d=512: forward std   80.88 loop   76.24 (loop/std 0.94) | frame std  14.55 loop   9.01 (loop/std 0.62)
+threads=1 d=1024: forward std  284.54 loop  283.72 (loop/std 1.00) | frame std  43.75 loop  26.25 (loop/std 0.60)
+threads=4 d=512: forward std   34.36 loop   25.87 (loop/std 0.75) | frame std   5.51 loop   4.28 (loop/std 0.78)
+threads=4 d=1024: forward std   83.37 loop   85.39 (loop/std 1.02) | frame std  14.58 loop   9.83 (loop/std 0.67)

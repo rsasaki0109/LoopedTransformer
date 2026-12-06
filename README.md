@@ -9,6 +9,7 @@ reports cost (parameters, FLOPs, wall-clock, peak RAM, latency) next to accuracy
 number in the docs comes from a run in `results/`; nothing is reported that was not run.
 
 * Phase 1 report with all measured results: **[docs/phase1_report.md](docs/phase1_report.md)**
+* Phase 7, full-duplex streaming (KV-cache decoding, toy 2-channel dialogue, per-frame latency): **[docs/phase7_duplex.md](docs/phase7_duplex.md)**
 * Status per roadmap item: [docs/ROADMAP.md](docs/ROADMAP.md)
 * Literature and the design decisions it drove: [docs/related_work.md](docs/related_work.md)
 * What is recorded, measurement caveats, multi-machine runs: [docs/reproducibility.md](docs/reproducibility.md)
