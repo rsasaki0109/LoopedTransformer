@@ -62,3 +62,18 @@ to compare architectures.
 ## Phase 5 — Looped JEPA ⬜  (Moving MNIST, 2D grid world, action-conditioned latent prediction)
 ## Phase 6 — Looped MoE ⬜
 ## Language modelling (TinyStories, WikiText-2, Japanese) ⬜ — model supports `causal: true` already.
+
+## Phase 7 — Full-duplex streaming (spoken-dialogue direction)
+
+Motivation and design: [docs/phase7_duplex.md](phase7_duplex.md). Built in stages, so
+each stage can be measured on CPU before audio is involved.
+
+| Step | Item | Status |
+|---|---|---|
+| 7.1 | KV-cache incremental inference (standard + looped, chunked prefill), shared with LM work | ✅ `models/cache.py`, `model.step()`, tested == full forward |
+| 7.2 | Per-frame adaptive loops under a hard per-frame budget, KV sharing for skipped loops | ✅ `halting.adaptive_step` (unit-tested) |
+| 7.3 | Toy 2-channel duplex task: turn end, response, barge-in, backchannel; free-running streaming metrics | ✅ `duplex/`, `scripts/duplex_eval.py` |
+| 7.4 | Measured comparison std vs looped (accuracy, turn-taking, loops per frame type, per-frame latency vs 80 ms) | 🧪 `configs/sweeps/phase7_duplex.yaml` |
+| 7.5 | Real speech tokens: pre-tokenize audio with an existing neural codec (offline), 2-stream model à la dGSLM / Moshi | ⬜ |
+| 7.6 | Looped depth decoder for the codebooks within a frame (loop index = codebook level) | ⬜ |
+| 7.7 | Japanese duplex dialogue data (cf. J-Moshi) and evaluation (turn-taking timing, backchannel, latency) | ⬜ |
