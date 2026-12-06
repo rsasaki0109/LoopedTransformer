@@ -205,6 +205,90 @@ Same machine and models, 128-token context (`benchmarks/batch_vs_stream.py`,
 
 Plot: `results/stream_latency/f076352635/stream_latency.png`.
 
+**Run-to-run variance.** A single 40-frame measurement drifts a lot on this shared VM. A
+later single run measured loop_1x8 at 46 ms instead of 35 ms (d=1024, 1 thread, fp32).
+
+The authoritative comparison is therefore the repeated, interleaved measurement
+(`benchmarks/stream_latency_repeat.py` → `results/stream_latency/f076352635/repeat.txt`):
+5 rounds, each building every model fresh, with 750 cached frames.
+
+| Setting | std_L8 | loop_1x8 | loop_1x8_kvin (§5) | std / loop |
+|---|---|---|---|---|
+| d=1024, 1 thread, fp32 | 50.1 ms [48.6–53.9] | 39.5 [36.3–53.2] | 40.4 [33.6–47.3] | 1.27× |
+| d=1024, 1 thread, bf16 | 34.8 [31.8–36.4] | 21.9 [21.4–26.2] | 21.7 [19.2–27.4] | 1.59× |
+| d=1024, 4 threads, fp32 | 21.7 [19.0–25.4] | 15.9 [13.9–18.2] | 14.6 [13.6–15.0] | 1.37× |
+| d=512, 1 thread, fp32 | 21.0 [18.0–22.4] | 15.2 [13.0–16.5] | 14.1 [12.4–14.4] | 1.39× |
+
+Values are medians over rounds, with the min–max range in brackets. The per-frame speed-up
+of the looped model is reproduced, at 1.27–1.59×.
+
+## 5. KV sharing across loops (ROADMAP 7.4b)
+
+The weak point of §4 was that the looped KV cache is as large as the deep model's: one
+K/V per loop. We tried two ways to share it.
+
+**A. Zero-shot, inference only** (`kv_slots`, Huginn-style): loop *t* reads and writes
+cache slot *t* mod *k*. This was applied to the trained phase7_duplex checkpoints without
+retraining (`scripts/kv_sharing_eval.py` → `results/phase7_duplex/kv_sharing.csv`).
+
+| *n*=8 response exact | per-loop cache | *k*=4 | *k*=2 | *k*=1 |
+|---|---|---|---|---|
+| loop_1x4 | 0.97 | — | 0.01 | 0.01 |
+| loop_1x8 | 0.93 | 0.00 | 0.00 | 0.00 |
+| loop_1x8_rand | 0.76 | 0.01 | 0.01 | 0.01 |
+
+**Zero-shot sharing destroys these models.** Even halving the slots drops accuracy to
+about 0. At this scale the K/V of different loops are not interchangeable after the fact.
+
+**B. Trained in** (`kv_source: input`): the shared core's attention takes its keys and
+values from the loop-invariant input *e*, through the block's own projection. There are
+no extra parameters.
+- One KV cache serves all loops, so its size is 1/loops of the per-loop cache.
+- Training and streaming inference compute exactly the same function (unit-tested).
+- Sweep `configs/sweeps/phase7_kvshare.yaml`: same settings and seeds as §1–3.
+
+| *n*=8, 2 seeds | Response exact (per seed) | *n*=16 | KV MB / 1k frames / stream (d=128, fp32) |
+|---|---|---|---|
+| std_L8 (§1) | 0.98 (0.99, 0.98) | 0.49 | 7.8 |
+| loop_1x8, per-loop K/V (§1) | 0.93 (0.96, 0.90) | 0.43 | 7.8 |
+| **loop_1x8_kvin** | **0.99** (0.99, 0.99) | 0.47 | **1.0** |
+| loop_1x4, per-loop K/V (§1) | 0.97 (0.98, 0.97) | 0.50 | 3.9 |
+| **loop_1x4_kvin** | **0.99** (0.99, 0.99) | 0.46 | **1.0** |
+| loop_1x8_rand, per-loop K/V (§1) | 0.76 (0.77, 0.75) | 0.38 | 7.8 |
+| **loop_1x8_rand_kvin** | **0.98** (0.97, 0.99) | 0.44 | **1.0** |
+
+- **Trained-in sharing does not cost accuracy: it improved it.** All three kvin models
+  reach 0.98–0.99, on par with std_L8 and above their per-loop counterparts.
+  - This uses 1/8 (loop_1x8) or 1/4 (loop_1x4) of the KV memory and 1/7 of std_L8's
+    parameters.
+  - The largest gain is for random depth: 0.76 → 0.98.
+- All timing metrics stay perfect: onset 1.00, talk-over 0.00, barge-in stop 1.00,
+  backchannel recall and precision ≥ 0.98.
+- No length generalisation change: *n*=16 is 0.44–0.47.
+- KV memory with random weights (`stream_latency_kvin.csv`, 750 frames, fp32):
+  4.65 MB vs 37.2 MB at d=1024, and 2.3 MB vs 18.6 MB at d=512.
+- Per-frame latency equals the per-loop looped model (table above, 0.92–1.02×). The
+  K/V are still recomputed at every loop. Computing them once per frame is a possible
+  further saving, untested.
+
+**Random depth + kvin makes per-frame adaptive loops work.** *n*=8, max 16 loops:
+
+| Model | Fixed loops: 1 / 2 / 4 / 8 / 16 | Adaptive confidence 0.99 | Loops: user / turn end / system / silence |
+|---|---|---|---|
+| loop_1x8_rand (per-loop K/V) | 0.65 / 0.74 / 0.77 / 0.76 / 0.76 | 0.50 at 3.4 loops | 3.0 / 1.4 / 7.5 / 1.6 |
+| **loop_1x8_rand_kvin** | 0.59 / 0.89 / 0.98 / 0.98 / 0.98 | **0.98 at 1.8 loops** | 1.3 / 1.0 / 3.5 / 1.4 |
+| loop_1x8_kvin (fixed-depth training) | 0.18 / 0.36 / 0.72 / 0.99 / 0.97 | 0.45 at 1.6 loops | 1.4 / 1.3 / 2.2 / 1.5 |
+
+- `loop_1x8_rand_kvin` with confidence halting keeps full accuracy (0.98) with **1.8
+  instead of 8 loops on average (4.5× less core compute)**. It stays fully correct on
+  timing (onset 1.00, barge-in stop 1.00).
+- Compute concentrates on the frames where the system speaks (3.5 loops). Listening,
+  silence and turn-end frames mostly use 1.0–1.4 loops.
+- Unlike in §3, this beats any fixed budget with the same mean: fixed 2 loops give 0.89.
+- Fixed-depth training still breaks under adaptive halting (0.45). Random depth is the
+  ingredient that makes per-frame halting usable; kvin is what keeps random depth
+  accurate.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -215,12 +299,14 @@ Plot: `results/stream_latency/f076352635/stream_latency.png`.
   - near deep-model quality at the same FLOPs with 4–7× fewer parameters;
   - graceful behaviour with extra test-time loops;
   - **1.3–1.7× faster per-frame decoding at the same FLOPs**, the setting that matters
-    for real-time duplex.
+    for real-time duplex;
+  - **with trained-in KV sharing (§5): 1/8 the KV memory at equal or better accuracy,
+    and adaptive per-frame loops at 4.5× less core compute without accuracy loss.**
 - Negative:
-  - per-frame adaptive halting costs content accuracy except for random-depth models,
-    and those are weaker overall;
+  - with per-loop K/V, per-frame adaptive halting costs content accuracy (fixed by
+    kvin + random depth, §5);
   - the sinusoidal loop embedding did not transfer;
   - nothing generalises to longer utterances;
-  - KV memory is not reduced.
+  - zero-shot KV sharing fails completely (§5A).
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
   prosody or real conversational timing (steps 7.5–7.7).

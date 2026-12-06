@@ -1,0 +1,16 @@
+step    250 | t    91.9s | loss 1.0039 | val 0.4993 tok 0.820 seq 0.000
+step    500 | t   174.0s | loss 0.1489 | val 0.1229 tok 0.958 seq 0.168
+step    750 | t   263.7s | loss 0.0754 | val 0.0816 tok 0.973 seq 0.322
+step   1000 | t   350.6s | loss 0.0481 | val 0.0646 tok 0.979 seq 0.377
+step   1250 | t   438.7s | loss 0.0275 | val 0.0357 tok 0.987 seq 0.574
+step   1500 | t   536.8s | loss 0.0158 | val 0.0164 tok 0.994 seq 0.770
+step   1750 | t   627.8s | loss 0.0195 | val 0.0143 tok 0.996 seq 0.824
+step   2000 | t   721.0s | loss 0.0083 | val 0.0079 tok 0.997 seq 0.881
+{
+ "param_count": 221568,
+ "train_time_s": 720.950777913,
+ "val_loss": 0.007891686633229256,
+ "val_seq_acc": 0.880859375,
+ "peak_rss_train_mb": 777.125,
+ "flops_per_forward_measured": 161538048
+}

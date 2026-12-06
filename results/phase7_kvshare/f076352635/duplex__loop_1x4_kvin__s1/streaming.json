@@ -1,0 +1,806 @@
+{
+ "run": "duplex__loop_1x4_kvin__s1",
+ "settings": {
+  "trained": {
+   "4": {
+    "frame_acc": 0.999267578125,
+    "session_exact": 0.98046875,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 1.0,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.981203019618988,
+    "bc_precision": 0.9961832165718079,
+    "mean_loops": 4.0,
+    "mean_loops_by_category": {
+     "user_speaking": 4.0,
+     "turn_end": 4.0,
+     "system_speaking": 4.0,
+     "silence": 4.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.9981282353401184,
+    "session_exact": 0.94140625,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.9928057553956835,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9830247163772583,
+    "bc_precision": 0.9937597513198853,
+    "mean_loops": 4.0,
+    "mean_loops_by_category": {
+     "user_speaking": 4.0,
+     "turn_end": 4.0,
+     "system_speaking": 4.0,
+     "silence": 4.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.92803955078125,
+    "session_exact": 0.0703125,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.6778711484593838,
+    "onset_on_time": 0.9789915966386554,
+    "onset_missed": 0.015406162464985995,
+    "onset_mean_abs_err": 0.01422475106685633,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 0.9920634920634921,
+    "bc_recall": 0.9572126865386963,
+    "bc_precision": 0.7464251518249512,
+    "mean_loops": 4.0,
+    "mean_loops_by_category": {
+     "user_speaking": 4.0,
+     "turn_end": 4.0,
+     "system_speaking": 4.0,
+     "silence": 4.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.8284667730331421,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.43874643874643876,
+    "onset_on_time": 0.8746438746438746,
+    "onset_missed": 0.08404558404558404,
+    "onset_mean_abs_err": 0.16951788491446346,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9928057553956835,
+    "bc_recall": 0.8420467376708984,
+    "bc_precision": 0.5743550658226013,
+    "mean_loops": 4.0,
+    "mean_loops_by_category": {
+     "user_speaking": 4.0,
+     "turn_end": 4.0,
+     "system_speaking": 4.0,
+     "silence": 4.0
+    }
+   }
+  },
+  "loops1": {
+   "4": {
+    "frame_acc": 0.8380126953125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.00036549707874655724,
+    "n_responses": 722,
+    "response_exact": 0.3628808864265928,
+    "onset_on_time": 0.9986149584487535,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.002770083102493075,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.07518796622753143,
+    "bc_precision": 0.6666666865348816,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.7395833134651184,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.00041485170368105173,
+    "n_responses": 695,
+    "response_exact": 0.18992805755395684,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.04475308582186699,
+    "bc_precision": 0.4833333194255829,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.69775390625,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0002880599058698863,
+    "n_responses": 714,
+    "response_exact": 0.1330532212885154,
+    "onset_on_time": 0.9775910364145658,
+    "onset_missed": 0.0056022408963585435,
+    "onset_mean_abs_err": 0.035211267605633804,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.07334963232278824,
+    "bc_precision": 0.5042017102241516,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.668652355670929,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.00033043287112377584,
+    "n_responses": 702,
+    "response_exact": 0.10968660968660969,
+    "onset_on_time": 0.8931623931623932,
+    "onset_missed": 0.029914529914529916,
+    "onset_mean_abs_err": 0.2305433186490455,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.04894326999783516,
+    "bc_precision": 0.35483869910240173,
+    "mean_loops": 1.0,
+    "mean_loops_by_category": {
+     "user_speaking": 1.0,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0
+    }
+   }
+  },
+  "loops2": {
+   "4": {
+    "frame_acc": 0.8946533203125,
+    "session_exact": 0.09375,
+    "talk_over_rate": 0.0007309941574931145,
+    "n_responses": 722,
+    "response_exact": 0.5886426592797784,
+    "onset_on_time": 0.9986149584487535,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.002770083102493075,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 0.9835390946502057,
+    "bc_recall": 0.853383481502533,
+    "bc_precision": 0.9826839566230774,
+    "mean_loops": 2.0,
+    "mean_loops_by_category": {
+     "user_speaking": 2.0,
+     "turn_end": 2.0,
+     "system_speaking": 2.0,
+     "silence": 2.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.7979329228401184,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.34532374100719426,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 0.984313725490196,
+    "bc_recall": 0.8657407164573669,
+    "bc_precision": 0.9004815220832825,
+    "mean_loops": 2.0,
+    "mean_loops_by_category": {
+     "user_speaking": 2.0,
+     "turn_end": 2.0,
+     "system_speaking": 2.0,
+     "silence": 2.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.72967529296875,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.19327731092436976,
+    "onset_on_time": 0.9775910364145658,
+    "onset_missed": 0.012605042016806723,
+    "onset_mean_abs_err": 0.019858156028368795,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 0.9880952380952381,
+    "bc_recall": 0.8117359280586243,
+    "bc_precision": 0.7304730415344238,
+    "mean_loops": 2.0,
+    "mean_loops_by_category": {
+     "user_speaking": 2.0,
+     "turn_end": 2.0,
+     "system_speaking": 2.0,
+     "silence": 2.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.680908203125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.14387464387464388,
+    "onset_on_time": 0.8732193732193733,
+    "onset_missed": 0.08404558404558404,
+    "onset_mean_abs_err": 0.2410575427682737,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9856115107913669,
+    "bc_recall": 0.6963292360305786,
+    "bc_precision": 0.5660036206245422,
+    "mean_loops": 2.0,
+    "mean_loops_by_category": {
+     "user_speaking": 2.0,
+     "turn_end": 2.0,
+     "system_speaking": 2.0,
+     "silence": 2.0
+    }
+   }
+  },
+  "loops8": {
+   "4": {
+    "frame_acc": 0.9962158203125,
+    "session_exact": 0.9453125,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.9958448753462604,
+    "onset_on_time": 0.997229916897507,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.002770083102493075,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.969924807548523,
+    "bc_precision": 0.9735848903656006,
+    "mean_loops": 8.0,
+    "mean_loops_by_category": {
+     "user_speaking": 8.0,
+     "turn_end": 8.0,
+     "system_speaking": 8.0,
+     "silence": 8.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.9891764521598816,
+    "session_exact": 0.78125,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.962589928057554,
+    "onset_on_time": 0.9928057553956835,
+    "onset_missed": 0.0014388489208633094,
+    "onset_mean_abs_err": 0.005763688760806916,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9629629850387573,
+    "bc_precision": 0.9570552110671997,
+    "mean_loops": 8.0,
+    "mean_loops_by_category": {
+     "user_speaking": 8.0,
+     "turn_end": 8.0,
+     "system_speaking": 8.0,
+     "silence": 8.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.9205322265625,
+    "session_exact": 0.05859375,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.665266106442577,
+    "onset_on_time": 0.9677871148459384,
+    "onset_missed": 0.01680672268907563,
+    "onset_mean_abs_err": 0.01566951566951567,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9315403699874878,
+    "bc_precision": 0.6877256035804749,
+    "mean_loops": 8.0,
+    "mean_loops_by_category": {
+     "user_speaking": 8.0,
+     "turn_end": 8.0,
+     "system_speaking": 8.0,
+     "silence": 8.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.8299316167831421,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.44017094017094016,
+    "onset_on_time": 0.8717948717948718,
+    "onset_missed": 0.0811965811965812,
+    "onset_mean_abs_err": 0.08372093023255814,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9892086330935251,
+    "bc_recall": 0.854282557964325,
+    "bc_precision": 0.5344467759132385,
+    "mean_loops": 8.0,
+    "mean_loops_by_category": {
+     "user_speaking": 8.0,
+     "turn_end": 8.0,
+     "system_speaking": 8.0,
+     "silence": 8.0
+    }
+   }
+  },
+  "loops12": {
+   "4": {
+    "frame_acc": 0.9727783203125,
+    "session_exact": 0.71875,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.9626038781163435,
+    "onset_on_time": 0.9695290858725761,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.030470914127423823,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9248120188713074,
+    "bc_precision": 0.7784810066223145,
+    "mean_loops": 12.0,
+    "mean_loops_by_category": {
+     "user_speaking": 12.0,
+     "turn_end": 12.0,
+     "system_speaking": 12.0,
+     "silence": 12.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.9674479365348816,
+    "session_exact": 0.50390625,
+    "talk_over_rate": 0.00020742585184052587,
+    "n_responses": 695,
+    "response_exact": 0.9050359712230216,
+    "onset_on_time": 0.9683453237410072,
+    "onset_missed": 0.0028776978417266188,
+    "onset_mean_abs_err": 0.030303030303030304,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.9012345671653748,
+    "bc_precision": 0.8550512194633484,
+    "mean_loops": 12.0,
+    "mean_loops_by_category": {
+     "user_speaking": 12.0,
+     "turn_end": 12.0,
+     "system_speaking": 12.0,
+     "silence": 12.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.90203857421875,
+    "session_exact": 0.01953125,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.6260504201680672,
+    "onset_on_time": 0.9425770308123249,
+    "onset_missed": 0.014005602240896359,
+    "onset_mean_abs_err": 0.048295454545454544,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.8777506351470947,
+    "bc_precision": 0.6200345158576965,
+    "mean_loops": 12.0,
+    "mean_loops_by_category": {
+     "user_speaking": 12.0,
+     "turn_end": 12.0,
+     "system_speaking": 12.0,
+     "silence": 12.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.814453125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0002202885807491839,
+    "n_responses": 702,
+    "response_exact": 0.4074074074074074,
+    "onset_on_time": 0.8532763532763533,
+    "onset_missed": 0.07264957264957266,
+    "onset_mean_abs_err": 0.15668202764976957,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9892086330935251,
+    "bc_recall": 0.8197997808456421,
+    "bc_precision": 0.4855072498321533,
+    "mean_loops": 12.0,
+    "mean_loops_by_category": {
+     "user_speaking": 12.0,
+     "turn_end": 12.0,
+     "system_speaking": 12.0,
+     "silence": 12.0
+    }
+   }
+  },
+  "loops16": {
+   "4": {
+    "frame_acc": 0.9464111328125,
+    "session_exact": 0.515625,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.909972299168975,
+    "onset_on_time": 0.9376731301939059,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.062326869806094184,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.8909774422645569,
+    "bc_precision": 0.64402174949646,
+    "mean_loops": 16.0,
+    "mean_loops_by_category": {
+     "user_speaking": 16.0,
+     "turn_end": 16.0,
+     "system_speaking": 16.0,
+     "silence": 16.0
+    }
+   },
+   "8": {
+    "frame_acc": 0.9478352665901184,
+    "session_exact": 0.328125,
+    "talk_over_rate": 0.00020742585184052587,
+    "n_responses": 695,
+    "response_exact": 0.8561151079136691,
+    "onset_on_time": 0.9424460431654677,
+    "onset_missed": 0.004316546762589928,
+    "onset_mean_abs_err": 0.05491329479768786,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.8595678806304932,
+    "bc_precision": 0.7736111283302307,
+    "mean_loops": 16.0,
+    "mean_loops_by_category": {
+     "user_speaking": 16.0,
+     "turn_end": 16.0,
+     "system_speaking": 16.0,
+     "silence": 16.0
+    }
+   },
+   "12": {
+    "frame_acc": 0.88397216796875,
+    "session_exact": 0.015625,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.5910364145658263,
+    "onset_on_time": 0.9299719887955182,
+    "onset_missed": 0.012605042016806723,
+    "onset_mean_abs_err": 0.06382978723404255,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.8166258931159973,
+    "bc_precision": 0.5557404160499573,
+    "mean_loops": 16.0,
+    "mean_loops_by_category": {
+     "user_speaking": 16.0,
+     "turn_end": 16.0,
+     "system_speaking": 16.0,
+     "silence": 16.0
+    }
+   },
+   "16": {
+    "frame_acc": 0.8001953363418579,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.00011014429037459195,
+    "n_responses": 702,
+    "response_exact": 0.3717948717948718,
+    "onset_on_time": 0.8290598290598291,
+    "onset_missed": 0.07122507122507123,
+    "onset_mean_abs_err": 0.14877300613496933,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9928057553956835,
+    "bc_recall": 0.7764182686805725,
+    "bc_precision": 0.4406565725803375,
+    "mean_loops": 16.0,
+    "mean_loops_by_category": {
+     "user_speaking": 16.0,
+     "turn_end": 16.0,
+     "system_speaking": 16.0,
+     "silence": 16.0
+    }
+   }
+  },
+  "adaptive_confidence0.9": {
+   "4": {
+    "frame_acc": 0.8463134765625,
+    "session_exact": 0.00390625,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.36426592797783935,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.29323309659957886,
+    "bc_precision": 0.9873417615890503,
+    "mean_loops": 1.03466796875,
+    "mean_loops_by_category": {
+     "user_speaking": 1.1027046783625731,
+     "turn_end": 1.0,
+     "system_speaking": 1.0009337068160598,
+     "silence": 1.0005913660555885
+    }
+   },
+   "8": {
+    "frame_acc": 0.7443034052848816,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.18992805755395684,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.18518517911434174,
+    "bc_precision": 0.6521739363670349,
+    "mean_loops": 1.03857421875,
+    "mean_loops_by_category": {
+     "user_speaking": 1.098112424808131,
+     "turn_end": 1.0,
+     "system_speaking": 1.0,
+     "silence": 1.0002558199027884
+    }
+   },
+   "12": {
+    "frame_acc": 0.70172119140625,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.13165266106442577,
+    "onset_on_time": 0.9789915966386554,
+    "onset_missed": 0.011204481792717087,
+    "onset_mean_abs_err": 0.024079320113314446,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.2078239619731903,
+    "bc_precision": 0.5985915660858154,
+    "mean_loops": 1.0640869140625,
+    "mean_loops_by_category": {
+     "user_speaking": 1.1218493446636901,
+     "turn_end": 1.0057803468208093,
+     "system_speaking": 1.0356791338582678,
+     "silence": 1.0122147960359529
+    }
+   },
+   "16": {
+    "frame_acc": 0.670703113079071,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.10826210826210826,
+    "onset_on_time": 0.8917378917378918,
+    "onset_missed": 0.037037037037037035,
+    "onset_mean_abs_err": 0.257396449704142,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.17352613806724548,
+    "bc_precision": 0.4952380955219269,
+    "mean_loops": 1.0673828125,
+    "mean_loops_by_category": {
+     "user_speaking": 1.1028747659433857,
+     "turn_end": 1.0076408787010507,
+     "system_speaking": 1.061552028218695,
+     "silence": 1.019000853970965
+    }
+   }
+  },
+  "adaptive_confidence0.99": {
+   "4": {
+    "frame_acc": 0.851318359375,
+    "session_exact": 0.00390625,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.3656509695290859,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.4436090290546417,
+    "bc_precision": 0.9915966391563416,
+    "mean_loops": 1.11572265625,
+    "mean_loops_by_category": {
+     "user_speaking": 1.3296783625730995,
+     "turn_end": 1.0209371884346958,
+     "system_speaking": 1.0018674136321195,
+     "silence": 1.0068007096392666
+    }
+   },
+   "8": {
+    "frame_acc": 0.751220703125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.18992805755395684,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.3888888955116272,
+    "bc_precision": 0.6942148804664612,
+    "mean_loops": 1.1039224863052368,
+    "mean_loops_by_category": {
+     "user_speaking": 1.2530595312175896,
+     "turn_end": 1.0297619047619047,
+     "system_speaking": 1.0047058823529411,
+     "silence": 1.0038372985418265
+    }
+   },
+   "12": {
+    "frame_acc": 0.7022705078125,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.13165266106442577,
+    "onset_on_time": 0.9775910364145658,
+    "onset_missed": 0.01680672268907563,
+    "onset_mean_abs_err": 0.011396011396011397,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.35330072045326233,
+    "bc_precision": 0.5600775480270386,
+    "mean_loops": 1.15032958984375,
+    "mean_loops_by_category": {
+     "user_speaking": 1.2884920063373182,
+     "turn_end": 1.0905587668593448,
+     "system_speaking": 1.063484251968504,
+     "silence": 1.0248905277713758
+    }
+   },
+   "16": {
+    "frame_acc": 0.670458972454071,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.10968660968660969,
+    "onset_on_time": 0.8831908831908832,
+    "onset_missed": 0.07977207977207977,
+    "onset_mean_abs_err": 0.16408668730650156,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 1.0,
+    "bc_recall": 0.32925471663475037,
+    "bc_precision": 0.4900662302970886,
+    "mean_loops": 1.174218773841858,
+    "mean_loops_by_category": {
+     "user_speaking": 1.2459521973785659,
+     "turn_end": 1.1298949379178607,
+     "system_speaking": 1.1582010582010582,
+     "silence": 1.064474807856533
+    }
+   }
+  },
+  "adaptive_output0.01": {
+   "4": {
+    "frame_acc": 0.9498291015625,
+    "session_exact": 0.46875,
+    "talk_over_rate": 0.0,
+    "n_responses": 722,
+    "response_exact": 0.8199445983379502,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 243,
+    "barge_in_stop_rate": 0.9711934156378601,
+    "bc_recall": 0.9661654233932495,
+    "bc_precision": 0.9698113203048706,
+    "mean_loops": 2.26708984375,
+    "mean_loops_by_category": {
+     "user_speaking": 2.221856725146199,
+     "turn_end": 2.0259222333000997,
+     "system_speaking": 3.0140056022408963,
+     "silence": 2.138675340035482
+    }
+   },
+   "8": {
+    "frame_acc": 0.8809407353401184,
+    "session_exact": 0.13671875,
+    "talk_over_rate": 0.0,
+    "n_responses": 695,
+    "response_exact": 0.6517985611510791,
+    "onset_on_time": 1.0,
+    "onset_missed": 0.0,
+    "onset_mean_abs_err": 0.0,
+    "n_barge_ins": 255,
+    "barge_in_stop_rate": 0.9686274509803922,
+    "bc_recall": 0.9737654328346252,
+    "bc_precision": 0.9782945513725281,
+    "mean_loops": 2.3186848163604736,
+    "mean_loops_by_category": {
+     "user_speaking": 2.244762497407177,
+     "turn_end": 2.0198412698412698,
+     "system_speaking": 2.8823529411764706,
+     "silence": 2.1192120746994116
+    }
+   },
+   "12": {
+    "frame_acc": 0.7862548828125,
+    "session_exact": 0.00390625,
+    "talk_over_rate": 0.0,
+    "n_responses": 714,
+    "response_exact": 0.3865546218487395,
+    "onset_on_time": 0.9775910364145658,
+    "onset_missed": 0.018207282913165267,
+    "onset_mean_abs_err": 0.007132667617689016,
+    "n_barge_ins": 252,
+    "barge_in_stop_rate": 0.9722222222222222,
+    "bc_recall": 0.9376528263092041,
+    "bc_precision": 0.7353787422180176,
+    "mean_loops": 2.34588623046875,
+    "mean_loops_by_category": {
+     "user_speaking": 2.3583465360795044,
+     "turn_end": 2.0886319845857417,
+     "system_speaking": 2.6626476377952755,
+     "silence": 2.090804332795575
+    }
+   },
+   "16": {
+    "frame_acc": 0.719287097454071,
+    "session_exact": 0.0,
+    "talk_over_rate": 0.0,
+    "n_responses": 702,
+    "response_exact": 0.2621082621082621,
+    "onset_on_time": 0.8618233618233618,
+    "onset_missed": 0.1168091168091168,
+    "onset_mean_abs_err": 0.07903225806451612,
+    "n_barge_ins": 278,
+    "barge_in_stop_rate": 0.9892086330935251,
+    "bc_recall": 0.8309232592582703,
+    "bc_precision": 0.5663381218910217,
+    "mean_loops": 2.379687547683716,
+    "mean_loops_by_category": {
+     "user_speaking": 2.4113889194845246,
+     "turn_end": 2.2177650429799427,
+     "system_speaking": 2.590299823633157,
+     "silence": 2.0994876174210075
+    }
+   }
+  }
+ },
+ "latency_bs1": {
+  "trained": {
+   "frame_ms_median": 1.4896220000082394,
+   "frame_ms_p99": 4.624581999905786,
+   "frames": 144,
+   "real_time_factor": 0.05780727499882232
+  },
+  "adaptive_confidence0.9": {
+   "frame_ms_median": 0.8185779997802456,
+   "frame_ms_p99": 2.144737999969948,
+   "frames": 144,
+   "real_time_factor": 0.026809224999624348
+  },
+  "adaptive_confidence0.99": {
+   "frame_ms_median": 0.6518350000987994,
+   "frame_ms_p99": 1.9471720002002257,
+   "frames": 144,
+   "real_time_factor": 0.024339650002502822
+  },
+  "adaptive_output0.01": {
+   "frame_ms_median": 1.0323710000648134,
+   "frame_ms_p99": 2.270689000170023,
+   "frames": 144,
+   "real_time_factor": 0.02838361250212529
+  }
+ },
+ "threads": 1
+}

@@ -1,0 +1,5 @@
+one stream, 750 cached frames, 40 frames/round, 5 interleaved rounds; ms/frame
+threads=1 d=1024 fp32: std_L8  50.13 [ 48.55- 53.86] | loop_1x8  39.46 [ 36.31- 53.19] | loop_1x8_kvin  40.44 [ 33.57- 47.28]
+threads=1 d=1024 bf16: std_L8  34.80 [ 31.84- 36.38] | loop_1x8  21.91 [ 21.40- 26.21] | loop_1x8_kvin  21.67 [ 19.15- 27.43]
+threads=4 d=1024 fp32: std_L8  21.68 [ 19.03- 25.44] | loop_1x8  15.87 [ 13.89- 18.24] | loop_1x8_kvin  14.59 [ 13.55- 14.96]
+threads=1 d=512 fp32: std_L8  21.04 [ 17.96- 22.41] | loop_1x8  15.17 [ 12.98- 16.50] | loop_1x8_kvin  14.12 [ 12.39- 14.35]

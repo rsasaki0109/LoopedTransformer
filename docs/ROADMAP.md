@@ -74,7 +74,7 @@ each stage can be measured on CPU before audio is involved.
 | 7.2 | Per-frame adaptive loops under a hard per-frame budget, KV sharing for skipped loops | ✅ `halting.adaptive_step` (unit-tested) |
 | 7.3 | Toy 2-channel duplex task: turn end, response, barge-in, backchannel; free-running streaming metrics | ✅ `duplex/`, `scripts/duplex_eval.py` |
 | 7.4 | Measured comparison std vs looped (accuracy, turn-taking, loops per frame type, per-frame latency vs 80 ms) | ✅ results in phase7_duplex.md |
-| 7.4b | Share K/V across loops to shrink the looped KV cache | ⬜ |
+| 7.4b | Share K/V across loops to shrink the looped KV cache | ✅ zero-shot fails; trained-in `kv_source: input` 1/loops memory, no accuracy loss (phase7_duplex.md §5) |
 | 7.5 | Real speech tokens: pre-tokenize audio with an existing neural codec (offline), 2-stream model à la dGSLM / Moshi | ⬜ |
 | 7.6 | Looped depth decoder for the codebooks within a frame (loop index = codebook level) | ⬜ |
 | 7.7 | Japanese duplex dialogue data (cf. J-Moshi) and evaluation (turn-taking timing, backchannel, latency) | ⬜ |
