@@ -27,10 +27,24 @@ def main() -> None:
     ap.add_argument("--out", required=True)
     ap.add_argument("--q", type=int, default=8)
     ap.add_argument("--threads", type=int, default=4)
+    ap.add_argument("--shard", default="0/1", help="i/n: encode every n-th file starting at i")
+    ap.add_argument("--merge", nargs="*", help="merge shard outputs into --out and exit")
     args = ap.parse_args()
+    if args.merge:
+        parts = [torch.load(f) for f in args.merge]
+        meta = dict(parts[0]["meta"])
+        meta.update(hours=sum(p["meta"]["hours"] for p in parts),
+                    utterances=sum(p["meta"]["utterances"] for p in parts),
+                    encode_wall_s=max(p["meta"]["encode_wall_s"] for p in parts),
+                    threads=sum(p["meta"]["threads"] for p in parts), shards=len(parts))
+        torch.save({"codes": {k: v for p in parts for k, v in p["codes"].items()},
+                    "speaker": {k: v for p in parts for k, v in p["speaker"].items()}, "meta": meta}, args.out)
+        print(meta)
+        return
     torch.set_num_threads(args.threads)
     model = MimiModel.from_pretrained(args.mimi).eval()
-    files = sorted((Path(args.libri) / "LibriSpeech" / args.subset).rglob("*.flac"))
+    i0, n = map(int, args.shard.split("/"))
+    files = sorted((Path(args.libri) / "LibriSpeech" / args.subset).rglob("*.flac"))[i0::n]
     codes, spk, secs, t0 = {}, {}, 0.0, time.time()
     for i, f in enumerate(files):
         wav, sr = sf.read(f, dtype="float32")
