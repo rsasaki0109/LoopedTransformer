@@ -443,6 +443,56 @@ the other 3 training jobs were running. They are not used here.
   - the cached comparison was measured on a different host from the training runs;
   - 2 seeds.
 
+## 7. Real codec tokens: Mimi tokens of LibriSpeech (ROADMAP 7.5, first part)
+
+**Data**
+- Audio: LibriSpeech (Panayotov et al. 2015, CC BY 4.0, openslr.org/12).
+- Codec: Kyutai's Mimi (`kyutai/mimi`, weights CC BY 4.0), run offline on CPU with
+  `scripts/tokenize_librispeech.py`. Audio is resampled 16 → 24 kHz. The codec gives
+  12.5 frames/s; the first Q=8 codebooks of 2048 codes are kept.
+- dev-clean: 5.39 h and 2703 utterances, encoded in 705 s on 4 threads of `b1c37d2713`
+  (27× faster than real time).
+- Neither audio nor tokens are committed to the repository.
+- Unigram entropy is 9.9–10.2 bits per level on the training split, so about 80 bits/frame
+  for a model that ignores all context.
+- This is single-speaker read speech, not dialogue. The 2-stream duplex part of 7.5
+  still needs two-channel conversational data (see the end of this section).
+
+**Model**
+- `FrameLM` with d=128, 4 heads and a 4-layer temporal Transformer.
+- Depth decoders: `parallel`, `std_d1`, `std_d2`, `loop_d1x2`, `recur`, all as in §6.
+- Temporal comparison, with a 1-block `std` depth decoder:
+  - `t_std_L1`: 1 temporal layer;
+  - `t_loop_1x4`: 1 shared temporal block applied 4× with input injection.
+- Training: crops of 64 frames (5.1 s), batch 16, 3000 steps, 2 seeds, 1 thread per job,
+  4 jobs in parallel. `scripts/train_codec.py`.
+
+### 7A. dev-clean only: the model overfits, so the comparison is not usable
+
+- Setup: train on 32 speakers of dev-clean (4.3 h, 195k frames); test on 426 windows from
+  the 8 other speakers.
+- With about 7M parameters, 4.2M of them in code embeddings and heads, every variant
+  overfits. Test NLL in bits/frame, mean of 2 seeds (`results/phase7_codec/devclean_only/`):
+
+| Variant | Step 500 | 1000 | 1500 | 2000 | 2500 | 3000 (last) | Train loss at 3000 (nats/code) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| parallel | 74.6 | 79.3 | 85.4 | 89.9 | 92.1 | 92.4 | 3.04 |
+| std_d1 | 71.0 | 74.4 | 80.9 | 85.6 | 87.6 | 88.0 | 2.44 |
+| std_d2 | 71.0 | 74.3 | 80.7 | 85.4 | 87.5 | 87.8 | 2.39 |
+| loop_d1x2 | 71.1 | 74.6 | 81.1 | 85.8 | 87.9 | 88.2 | 2.45 |
+| recur | 71.3 | 73.1 | 78.7 | 83.3 | 85.4 | 85.8 | 2.45 |
+| t_std_L1 | 71.4 | 75.8 | 82.7 | 87.5 | 89.5 | 89.8 | 2.37 |
+| t_loop_1x4 | 71.3 | 75.8 | 82.8 | 87.5 | 89.4 | 89.7 | 2.42 |
+
+- Test NLL is lowest at the first evaluation (step 500), then rises above the
+  no-context level of about 80 bits/frame while the training loss keeps falling.
+- The last-step numbers measure how fast each variant overfits, not how well it models
+  speech. They are kept only as a record.
+- At step 500 the variants with a depth decoder are within 0.4 bits of each other, and
+  `parallel` is 3.6 bits worse.
+- Fix (7B): train on train-clean-100, 100 h from 251 speakers disjoint from dev-clean.
+  Select the checkpoint on half of the dev-clean speakers and report on the other half.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:

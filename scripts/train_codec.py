@@ -4,7 +4,14 @@
     python scripts/train_codec.py --tokens <tokens.pt> --depth std --layers 1 --out <dir>
     python scripts/train_codec.py --tokens <tokens.pt> --sweep --jobs 4
 
-Split by speaker: every 5th speaker (sorted ids) is held out for evaluation.
+Two data modes:
+* ``--tokens`` only (first run, "devclean_only"): split by speaker, every 5th speaker
+  (sorted ids) held out as the test set; no validation set, last checkpoint reported.
+* ``--train_tokens T --tokens E``: train on all of T (e.g. train-clean-100); the speakers of
+  E (dev-clean, disjoint from T) are split alternately into validation and test. The
+  checkpoint with the best validation NLL (evaluated every ``eval_every`` steps) is
+  reported on the test set; the last checkpoint is reported too.
+
 Training: random crops of ``frames`` frames from training utterances.
 Evaluation: all non-overlapping ``frames``-frame windows of held-out utterances
 (teacher forced in time and level). Metrics: NLL bits/frame (sum over the Q codes),
@@ -48,6 +55,15 @@ def split(tok: dict, q: int) -> tuple[list[torch.Tensor], list[torch.Tensor]]:
     return tr, te
 
 
+def val_test(tok: dict, q: int) -> tuple[list[torch.Tensor], list[torch.Tensor]]:
+    spks = sorted(set(tok["speaker"].values()))
+    val = set(spks[::2])
+    va, te = [], []
+    for u, c in sorted(tok["codes"].items()):
+        (va if tok["speaker"][u] in val else te).append(c[:, :q].long())
+    return va, te
+
+
 def windows(utts: list[torch.Tensor], frames: int) -> torch.Tensor:
     return torch.stack([u[i : i + frames] for u in utts for i in range(0, len(u) - frames + 1, frames)])
 
@@ -85,10 +101,20 @@ def run(args) -> None:
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     tok = torch.load(args.tokens)
-    tr, te = split(tok, args.q)
+    if args.train_tokens:
+        ttok = torch.load(args.train_tokens)
+        tr = [c[:, : args.q].long() for _, c in sorted(ttok["codes"].items())]
+        va, te = val_test(tok, args.q)
+        val = windows(va, args.frames)
+        meta = {"train": ttok["meta"], "eval": tok["meta"]}
+        del ttok
+    else:
+        tr, te = split(tok, args.q)
+        val, meta = None, tok["meta"]
     tr = [u for u in tr if len(u) >= args.frames]
     test = windows(te, args.frames)
     K = tok["meta"]["codebook_size"]
+    best = (float("inf"), 0, None)
     model = FrameLM(levels=args.q, codes=K, d_model=args.d_model, n_heads=args.heads,
                     temporal_layers=args.tlayers, depth=args.depth, depth_layers=args.layers,
                     depth_loops=args.loops, temporal_loops=args.tloops)
@@ -106,11 +132,20 @@ def run(args) -> None:
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
             opt.step()
             sched.step()
-            if step % 500 == 0 or step == args.steps:
-                ev = evaluate(model, test)
-                log.append({"step": step, "train_loss": loss.item(), "eval_nll_bits": ev["nll_bits_per_frame"]})
+            if step % args.eval_every == 0 or step == args.steps:
+                ev = evaluate(model, val if val is not None else test)
+                key = "val_nll_bits" if val is not None else "eval_nll_bits"
+                log.append({"step": step, "train_loss": loss.item(), key: ev["nll_bits_per_frame"]})
                 print(json.dumps(log[-1]), flush=True)
-    res = {"name": out.name, "args": vars(args), "env": environment_info(), "tokens_meta": tok["meta"],
+                if val is not None and ev["nll_bits_per_frame"] < best[0]:
+                    best = (ev["nll_bits_per_frame"], step,
+                            {k: v.detach().clone() for k, v in model.state_dict().items()})
+    extra = {}
+    if val is not None:
+        extra = {"last": evaluate(model, test), "best_step": best[1], "best_val_nll_bits": best[0]}
+        model.load_state_dict(best[2])
+    res = {"name": out.name, "args": vars(args), "env": environment_info(), "tokens_meta": meta,
+           "eval_windows_val": 0 if val is None else len(val), **extra,
            "train_utts": len(tr), "params_total": model.num_params(), "params_depth": model.num_params("depth"),
            "params_temporal": model.num_params("temporal"),
            "train_time_s": mon.result.wall_s, "peak_rss_mb": mon.result.peak_rss_mb, "log": log,
@@ -125,11 +160,13 @@ def sweep(args) -> None:
     for seed in args.seeds:
         for name in args.variants or VARIANTS:
             v = VARIANTS[name]
-            jobs.append([sys.executable, __file__, "--tokens", args.tokens, "--seed", str(seed),
+            extra = ["--train_tokens", args.train_tokens] if args.train_tokens else []
+            jobs.append([sys.executable, __file__, "--tokens", args.tokens, *extra, "--seed", str(seed),
                          "--steps", str(args.steps), "--out", str(root / f"{name}__s{seed}"),
                          "--depth", v["depth"], "--layers", str(v.get("layers", 1)),
                          "--loops", str(v.get("loops", 2)), "--tlayers", str(v.get("tlayers", 4)),
-                         "--tloops", str(v.get("tloops", 1)), "--d_model", str(args.d_model)])
+                         "--tloops", str(v.get("tloops", 1)), "--d_model", str(args.d_model),
+                         "--eval_every", str(args.eval_every)])
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
     running: list[subprocess.Popen] = []
     for cmd in jobs:
@@ -147,6 +184,8 @@ def sweep(args) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--tokens", required=True)
+    ap.add_argument("--train_tokens", default="")
+    ap.add_argument("--eval_every", type=int, default=500)
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--variants", nargs="*")
     ap.add_argument("--root", default="results/phase7_codec")
