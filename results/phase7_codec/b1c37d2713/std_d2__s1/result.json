@@ -1,0 +1,206 @@
+{
+ "name": "std_d2__s1",
+ "args": {
+  "tokens": "/tmp/claude-0/s/084261899191/scratchpad/data/devclean_mimi_q8.pt",
+  "train_tokens": "/tmp/claude-0/s/084261899191/scratchpad/data/tc100_mimi_q8.pt",
+  "eval_every": 500,
+  "sweep": false,
+  "variants": null,
+  "root": "results/phase7_codec",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "depth": "std",
+  "layers": 2,
+  "loops": 2,
+  "tlayers": 4,
+  "tloops": 1,
+  "seed": 1,
+  "steps": 5000,
+  "batch": 16,
+  "frames": 64,
+  "lr": 0.001,
+  "q": 8,
+  "d_model": 128,
+  "heads": 4,
+  "threads": 1,
+  "out": "results/phase7_codec/b1c37d2713/std_d2__s1"
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "tokens_meta": {
+  "train": {
+   "subset": "train-clean-100",
+   "q": 8,
+   "codebook_size": 2048,
+   "frame_rate": 12.5,
+   "hours": 100.59088228009244,
+   "utterances": 28539,
+   "encode_wall_s": 21466.782189130783,
+   "threads": 4,
+   "shards": 4
+  },
+  "eval": {
+   "subset": "dev-clean",
+   "q": 8,
+   "codebook_size": 2048,
+   "frame_rate": 12.5,
+   "hours": 5.3878115856481505,
+   "utterances": 2703,
+   "encode_wall_s": 704.9690592288971,
+   "threads": 4
+  }
+ },
+ "eval_windows_val": 1249,
+ "last": {
+  "nll_bits_per_frame": 60.949214935302734,
+  "level_nll_bits": [
+   4.921146869659424,
+   6.204522132873535,
+   7.485271453857422,
+   7.913815498352051,
+   8.302321434020996,
+   8.534989356994629,
+   8.717421531677246,
+   8.869722366333008
+  ],
+  "level_acc": [
+   0.26796531677246094,
+   0.12417400628328323,
+   0.08431993424892426,
+   0.07818006724119186,
+   0.06592786312103271,
+   0.05675936117768288,
+   0.05039922893047333,
+   0.044231828302145004
+  ],
+  "eval_windows": 1135
+ },
+ "best_step": 5000,
+ "best_val_nll_bits": 61.10822296142578,
+ "train_utts": 26567,
+ "params_total": 7482752,
+ "params_depth": 4592128,
+ "params_temporal": 793088,
+ "train_time_s": 4830.320979279,
+ "peak_rss_mb": 1822.61328125,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 6.1621527671813965,
+   "val_nll_bits": 71.61714172363281
+  },
+  {
+   "step": 1000,
+   "train_loss": 5.797364234924316,
+   "val_nll_bits": 66.97007751464844
+  },
+  {
+   "step": 1500,
+   "train_loss": 5.51874303817749,
+   "val_nll_bits": 65.07085418701172
+  },
+  {
+   "step": 2000,
+   "train_loss": 5.217158794403076,
+   "val_nll_bits": 63.924163818359375
+  },
+  {
+   "step": 2500,
+   "train_loss": 5.353146553039551,
+   "val_nll_bits": 62.93154525756836
+  },
+  {
+   "step": 3000,
+   "train_loss": 5.2818145751953125,
+   "val_nll_bits": 62.23080825805664
+  },
+  {
+   "step": 3500,
+   "train_loss": 5.162816524505615,
+   "val_nll_bits": 61.68564224243164
+  },
+  {
+   "step": 4000,
+   "train_loss": 4.930813789367676,
+   "val_nll_bits": 61.31703567504883
+  },
+  {
+   "step": 4500,
+   "train_loss": 5.166001796722412,
+   "val_nll_bits": 61.146854400634766
+  },
+  {
+   "step": 5000,
+   "train_loss": 5.1324381828308105,
+   "val_nll_bits": 61.10822296142578
+  }
+ ],
+ "nll_bits_per_frame": 60.949214935302734,
+ "level_nll_bits": [
+  4.921146869659424,
+  6.204522132873535,
+  7.485271453857422,
+  7.913815498352051,
+  8.302321434020996,
+  8.534989356994629,
+  8.717421531677246,
+  8.869722366333008
+ ],
+ "level_acc": [
+  0.26796531677246094,
+  0.12417400628328323,
+  0.08431993424892426,
+  0.07818006724119186,
+  0.06592786312103271,
+  0.05675936117768288,
+  0.05039922893047333,
+  0.044231828302145004
+ ],
+ "eval_windows": 1135
+}

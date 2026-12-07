@@ -493,6 +493,76 @@ the other 3 training jobs were running. They are not used here.
 - Fix (7B): train on train-clean-100, 100 h from 251 speakers disjoint from dev-clean.
   Select the checkpoint on half of the dev-clean speakers and report on the other half.
 
+### 7B. train-clean-100: depth decoders on real codec tokens
+
+**Setup**
+- Training data: LibriSpeech train-clean-100, 100.6 h, 251 speakers disjoint from
+  dev-clean, 4.5M frames. Tokenised in 4 single-thread shards, about 21,000 s each.
+  26,567 utterances of at least 64 frames are used.
+- dev-clean speakers are split alternately:
+  - validation: 20 speakers, 1249 windows;
+  - test: 20 speakers, 1135 windows.
+- The checkpoint with the best validation NLL is reported on test, evaluated every 500
+  steps.
+- Training: 5000 steps, batch 16 × 64 frames, so 5.1M frames, about 1.1 epochs. Other
+  settings as in 7A. 2 seeds; 40–74 min per run on `b1c37d2713`.
+- The best validation step was 5000, the last step, for every run. No run had converged,
+  so all numbers are for this fixed budget.
+
+Results (`results/phase7_codec/b1c37d2713/*/result.json`, mean of 2 seeds; seeds in
+brackets). The no-context level is about 80 bits/frame.
+
+| Variant | Depth decoder | Temporal | Params | Test NLL bits/frame | Level 1 / 2 / 8 NLL bits | Acc. L1 / L2 / L8 |
+|---|---|---|---:|---:|---|---|
+| parallel | none | 4 layers | 7.09M | 67.78 (67.80 / 67.76) | 4.98 / 7.61 / 9.47 | 0.266 / 0.078 / 0.031 |
+| std_d1 | 1 block | 4 layers | 7.28M | 61.50 (61.48 / 61.53) | 4.92 / 6.25 / 8.94 | 0.269 / 0.123 / 0.042 |
+| std_d2 | 2 blocks | 4 layers | 7.48M | 60.99 (61.03 / 60.95) | 4.92 / 6.21 / 8.87 | 0.269 / 0.124 / 0.044 |
+| loop_d1x2 | 1 block × 2 | 4 layers | 7.28M | 61.23 (61.23 / 61.23) | 4.91 / 6.23 / 8.91 | 0.269 / 0.124 / 0.043 |
+| **recur** | 1 block, once per level | 4 layers | 7.28M | **60.73** (60.74 / 60.72) | 4.95 / 6.35 / **8.77** | 0.267 / 0.117 / **0.051** |
+| t_std_L1 | 1 block | 1 layer | 6.69M | 61.54 (61.54 / 61.54) | 4.92 / 6.26 / 8.95 | 0.266 / 0.122 / 0.040 |
+| t_loop_1x4 | 1 block | 1 shared layer × 4 | 6.69M | 61.47 (61.46 / 61.48) | 4.91 / 6.28 / 8.94 | 0.267 / 0.121 / 0.042 |
+
+Seed differences are at most 0.08 bits/frame. The gaps below are larger than that, but
+there are only 2 seeds per variant.
+
+**What this says**
+- Modelling the within-frame dependence of the 8 Mimi codebooks is worth about 6.3–7 bits
+  per frame: `parallel` 67.8 against 60.7–61.5 for every variant with a depth decoder.
+- **On real tokens `recur` (loop index = codebook level) is the best depth decoder.**
+  - It reaches 60.73 bits/frame: 0.77 below `std_d1`, which has the same parameters, and
+    0.26 below `std_d2`, which has 2 blocks and 2× the depth FLOPs.
+  - It is slightly worse on the first two levels and better on the fine levels (level 8:
+    8.77 vs 8.87–8.95 bits).
+  - Its validation curve is below all others from step 1500 on.
+  - §6 measured its latency as equal to a KV-cached 1-block depth Transformer. So on
+    real tokens it gives better NLL at the same cost.
+  - This reverses the synthetic result of §6, where it was the worst depth decoder by
+    0.08–0.22 bits. The synthetic RVQ data did not predict the real-token ranking.
+- Looping the depth block twice (`loop_d1x2`) recovers about half of the gain of a second
+  distinct block: 61.23 vs 61.50 (1 block) and 60.99 (2 blocks), at the parameters of
+  1 block.
+- The temporal side shows nothing at this scale.
+  - 1 layer (61.54), 4 distinct layers (61.50) and 1 shared layer looped 4× (61.47) are
+    within 0.07 bits.
+  - Temporal depth beyond one layer is not what limits this model after 5000 steps, so
+    the looped temporal backbone cannot be judged from this run.
+- Limits:
+  - read speech (single speaker per utterance);
+  - d=128 models;
+  - 1.1 epochs, not converged;
+  - 2 seeds;
+  - only teacher-forced NLL, with no audio-quality or listening evaluation of generated
+    tokens.
+
+**Still open for 7.5: two-stream dialogue.**
+- The 2-stream (dGSLM / Moshi-style) model needs two-channel conversational speech.
+- The freely downloadable candidates found are non-commercial (CC BY-NC 4.0) and/or gated
+  behind accepting terms with an account. Examples: the J-CHAT Japanese dialogue corpus
+  and recent English two-speaker full-duplex sets.
+- Fisher and Switchboard are LDC-licensed.
+- These need the repository owner's decision and account. Nothing has been downloaded
+  for them.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -516,7 +586,13 @@ the other 3 training jobs were running. They are not used here.
   - zero-shot KV sharing fails completely (§5A);
   - looping the depth decoder bought no accuracy over one block (§6);
   - "loop index = codebook level" (`recur`) was no faster than a KV-cached one-block
-    depth Transformer and 0.08 bits/frame worse (§6). Its apparent 3.5× speed-up came
-    from comparing against an uncached baseline.
+    depth Transformer (§6). Its apparent 3.5× speed-up came from comparing against an
+    uncached baseline.
+- On real Mimi tokens of 100 h of LibriSpeech (§7B), `recur` was the best depth decoder:
+  0.77 bits/frame better than a 1-block depth Transformer at the same parameters and
+  latency, and 0.26 bits better than 2 blocks. On synthetic RVQ data (§6) it had been
+  0.08 bits worse, so synthetic results did not transfer.
+- Temporal looping (1 shared layer × 4) was indistinguishable from 1 or 4 layers on real
+  tokens at this scale (§7B).
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
   prosody or real conversational timing (steps 7.5–7.7).
