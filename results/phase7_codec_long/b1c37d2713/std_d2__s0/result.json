@@ -1,0 +1,218 @@
+{
+ "name": "std_d2__s0",
+ "args": {
+  "tokens": "/tmp/claude-0/s/084261899191/scratchpad/data/devclean_mimi_q8.pt",
+  "train_tokens": "/tmp/claude-0/s/084261899191/scratchpad/data/tc100_mimi_q8.pt",
+  "eval_every": 1000,
+  "checkpoint": true,
+  "sweep": false,
+  "variants": null,
+  "root": "results/phase7_codec",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "depth": "std",
+  "layers": 2,
+  "loops": 2,
+  "tlayers": 4,
+  "tloops": 1,
+  "seed": 0,
+  "steps": 12000,
+  "batch": 16,
+  "frames": 64,
+  "lr": 0.001,
+  "q": 8,
+  "d_model": 128,
+  "heads": 4,
+  "threads": 1,
+  "out": "results/phase7_codec_long/b1c37d2713/std_d2__s0"
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1300-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "tokens_meta": {
+  "train": {
+   "subset": "train-clean-100",
+   "q": 8,
+   "codebook_size": 2048,
+   "frame_rate": 12.5,
+   "hours": 100.59088228009244,
+   "utterances": 28539,
+   "encode_wall_s": 21466.782189130783,
+   "threads": 4,
+   "shards": 4
+  },
+  "eval": {
+   "subset": "dev-clean",
+   "q": 8,
+   "codebook_size": 2048,
+   "frame_rate": 12.5,
+   "hours": 5.3878115856481505,
+   "utterances": 2703,
+   "encode_wall_s": 704.9690592288971,
+   "threads": 4
+  }
+ },
+ "eval_windows_val": 1249,
+ "last": {
+  "nll_bits_per_frame": 57.685787200927734,
+  "level_nll_bits": [
+   4.661749839782715,
+   5.949829578399658,
+   7.043440341949463,
+   7.371847629547119,
+   7.769761085510254,
+   8.070737838745117,
+   8.302698135375977,
+   8.515717506408691
+  ],
+  "level_acc": [
+   0.287059485912323,
+   0.1388215869665146,
+   0.10231277346611023,
+   0.09757709503173828,
+   0.08218612521886826,
+   0.07037445157766342,
+   0.06452368199825287,
+   0.05653909593820572
+  ],
+  "eval_windows": 1135
+ },
+ "best_step": 12000,
+ "best_val_nll_bits": 57.87422561645508,
+ "train_utts": 26567,
+ "params_total": 7482752,
+ "params_depth": 4592128,
+ "params_temporal": 793088,
+ "train_time_s": 10093.605768245001,
+ "resumed": 0,
+ "peak_rss_mb": 1817.0859375,
+ "log": [
+  {
+   "step": 1000,
+   "train_loss": 5.780001163482666,
+   "val_nll_bits": 67.65460205078125
+  },
+  {
+   "step": 2000,
+   "train_loss": 5.307382583618164,
+   "val_nll_bits": 64.09087371826172
+  },
+  {
+   "step": 3000,
+   "train_loss": 4.962772846221924,
+   "val_nll_bits": 62.32584762573242
+  },
+  {
+   "step": 4000,
+   "train_loss": 4.962128639221191,
+   "val_nll_bits": 61.20132827758789
+  },
+  {
+   "step": 5000,
+   "train_loss": 4.946939945220947,
+   "val_nll_bits": 60.280216217041016
+  },
+  {
+   "step": 6000,
+   "train_loss": 5.076672554016113,
+   "val_nll_bits": 59.58199691772461
+  },
+  {
+   "step": 7000,
+   "train_loss": 4.912369728088379,
+   "val_nll_bits": 59.048763275146484
+  },
+  {
+   "step": 8000,
+   "train_loss": 4.630198955535889,
+   "val_nll_bits": 58.57368850708008
+  },
+  {
+   "step": 9000,
+   "train_loss": 4.672206401824951,
+   "val_nll_bits": 58.25176239013672
+  },
+  {
+   "step": 10000,
+   "train_loss": 4.879026889801025,
+   "val_nll_bits": 58.013343811035156
+  },
+  {
+   "step": 11000,
+   "train_loss": 4.9793548583984375,
+   "val_nll_bits": 57.895877838134766
+  },
+  {
+   "step": 12000,
+   "train_loss": 4.757654190063477,
+   "val_nll_bits": 57.87422561645508
+  }
+ ],
+ "nll_bits_per_frame": 57.685787200927734,
+ "level_nll_bits": [
+  4.661749839782715,
+  5.949829578399658,
+  7.043440341949463,
+  7.371847629547119,
+  7.769761085510254,
+  8.070737838745117,
+  8.302698135375977,
+  8.515717506408691
+ ],
+ "level_acc": [
+  0.287059485912323,
+  0.1388215869665146,
+  0.10231277346611023,
+  0.09757709503173828,
+  0.08218612521886826,
+  0.07037445157766342,
+  0.06452368199825287,
+  0.05653909593820572
+ ],
+ "eval_windows": 1135
+}

@@ -528,7 +528,8 @@ there are only 2 seeds per variant.
 **What this says**
 - Modelling the within-frame dependence of the 8 Mimi codebooks is worth about 6.3–7 bits
   per frame: `parallel` 67.8 against 60.7–61.5 for every variant with a depth decoder.
-- **On real tokens `recur` (loop index = codebook level) is the best depth decoder.**
+- **At 5000 steps, `recur` (loop index = codebook level) is the best depth decoder on real
+  tokens.** With longer training `std_d2` overtakes it (§7C).
   - It reaches 60.73 bits/frame: 0.77 below `std_d1`, which has the same parameters, and
     0.26 below `std_d2`, which has 2 blocks and 2× the depth FLOPs.
   - It is slightly worse on the first two levels and better on the fine levels (level 8:
@@ -563,6 +564,55 @@ there are only 2 seeds per variant.
 - These need the repository owner's decision and account. Nothing has been downloaded
   for them.
 
+### 7C. Longer training (12000 steps): does `recur` stay ahead?
+
+**Setup**
+- Same data, split, model size (d=128) and batch as 7B.
+- Only `recur`, `std_d1` and `std_d2` were trained, for 12000 steps: 12.3M frames,
+  about 2.7 epochs.
+- The OneCycle schedule spans the 12000 steps, so validation values at step 5000 here are
+  not comparable to the 5000-step runs of 7B.
+- Validation every 1000 steps; the best validation checkpoint is reported on test.
+- 2 seeds; 2.3–2.9 h per run on `b1c37d2713`, 4 runs in parallel.
+- Two runs (`std_d1` s1, `std_d2` s1) were interrupted by a container restart and resumed
+  from their step checkpoints (`resumed: 1` in `result.json`). Interrupt + resume was
+  tested to give the same result as an uninterrupted run.
+- The best validation step was 12000, the last step, for every run.
+
+Results (`results/phase7_codec_long/b1c37d2713/*/result.json`, mean of 2 seeds; seeds in
+brackets):
+
+| Variant | Params | Test NLL bits/frame | 5000-step run (7B) | Level 1 / 2 / 8 NLL bits | Acc. L1 / L2 / L8 |
+|---|---:|---:|---:|---|---|
+| std_d1 | 7.28M | 58.14 (58.12 / 58.15) | 61.50 | 4.68 / 5.98 / 8.58 | 0.287 / 0.136 / 0.054 |
+| recur | 7.28M | 57.81 (57.85 / 57.76) | 60.73 | 4.71 / 6.04 / 8.48 | 0.284 / 0.134 / 0.060 |
+| **std_d2** | 7.48M | **57.62** (57.69 / 57.56) | 60.99 | 4.66 / 5.95 / 8.50 | 0.287 / 0.139 / 0.057 |
+
+Validation NLL during training (mean of 2 seeds, bits/frame):
+
+| Step | 2000 | 4000 | 6000 | 7000 | 8000 | 10000 | 12000 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| std_d1 | 64.49 | 61.75 | 60.03 | 59.48 | 59.03 | 58.49 | 58.36 |
+| recur | 64.03 | 61.07 | 59.53 | 59.05 | 58.65 | 58.13 | 58.00 |
+| std_d2 | 64.09 | 61.17 | 59.54 | 58.99 | 58.54 | 57.96 | 57.83 |
+| std_d2 − recur | +0.06 | +0.10 | +0.01 | −0.06 | −0.11 | −0.17 | −0.17 |
+
+**What this says**
+- **`recur` does not stay the best depth decoder with longer training.**
+  - `std_d2` (2 distinct blocks, 2× the depth FLOPs, +0.2M parameters) is ahead of `recur`
+    on validation from step 7000 on, and 0.19 bits/frame better on test at 12000 steps.
+  - The seeds do not overlap: `std_d2` 57.56–57.69 against `recur` 57.76–57.85.
+  - In 7B, after 5000 steps, `recur` had been 0.26 bits better than `std_d2`. That
+    advantage was an early-training effect.
+- **`recur` stays better than the 1-block depth Transformer at the same parameters and
+  latency:** 0.33 bits/frame (58.14 → 57.81), down from 0.77 at 5000 steps.
+  - Its gain is again on the fine levels (level 8: 8.48 vs 8.58 bits); it is slightly
+    worse on levels 1–2.
+- All three are still improving at step 12000 (best step = last step), so the final
+  ranking at convergence is not known. The `std_d2 − recur` gap stopped growing after
+  step 10000 (−0.17 at 10000, 11000 and 12000).
+- Limits as in 7B: d=128, 2 seeds, teacher-forced NLL only.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -588,10 +638,13 @@ there are only 2 seeds per variant.
   - "loop index = codebook level" (`recur`) was no faster than a KV-cached one-block
     depth Transformer (§6). Its apparent 3.5× speed-up came from comparing against an
     uncached baseline.
-- On real Mimi tokens of 100 h of LibriSpeech (§7B), `recur` was the best depth decoder:
-  0.77 bits/frame better than a 1-block depth Transformer at the same parameters and
-  latency, and 0.26 bits better than 2 blocks. On synthetic RVQ data (§6) it had been
-  0.08 bits worse, so synthetic results did not transfer.
+- On real Mimi tokens of 100 h of LibriSpeech, `recur` beats a 1-block depth Transformer
+  at the same parameters and latency: 0.77 bits/frame after 5000 steps (§7B), 0.33 after
+  12000 steps (§7C).
+  - Its lead over 2 distinct depth blocks was temporary: 0.26 bits better at 5000 steps,
+    0.19 bits worse at 12000 steps (§7C).
+  - On synthetic RVQ data (§6) it had been 0.08 bits worse than 1 block, so synthetic
+    results did not transfer.
 - Temporal looping (1 shared layer × 4) was indistinguishable from 1 or 4 layers on real
   tokens at this scale (§7B).
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
