@@ -121,9 +121,19 @@ def run(args) -> None:
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01, betas=(0.9, 0.98))
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.steps, pct_start=0.05)
     g = torch.Generator().manual_seed(args.seed * 9973 + 5)
-    log = []
+    log, start, prior_s, resumed = [], 1, 0.0, 0
+    ckpt = out / "checkpoint.pt"  # resume after an interrupted run (deleted when done)
+    if ckpt.exists():
+        st = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        g.set_state(st["g"])
+        log, best, start, prior_s, resumed = st["log"], st["best"], st["step"] + 1, st["time_s"], st["resumed"] + 1
+        print(f"resumed at step {start}", flush=True)
     with ResourceMonitor() as mon:
-        for step in range(1, args.steps + 1):
+        t0 = time.time()
+        for step in range(start, args.steps + 1):
             model.train()
             c = crops(tr, args.batch, args.frames, g)
             loss = F.cross_entropy(model(c).reshape(-1, K), c.reshape(-1))
@@ -140,6 +150,12 @@ def run(args) -> None:
                 if val is not None and ev["nll_bits_per_frame"] < best[0]:
                     best = (ev["nll_bits_per_frame"], step,
                             {k: v.detach().clone() for k, v in model.state_dict().items()})
+                if args.checkpoint:
+                    torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
+                                "sched": sched.state_dict(), "g": g.get_state(), "log": log, "best": best,
+                                "step": step, "time_s": prior_s + time.time() - t0, "resumed": resumed},
+                               ckpt.with_suffix(".tmp"))
+                    ckpt.with_suffix(".tmp").replace(ckpt)
     extra = {}
     if val is not None:
         extra = {"last": evaluate(model, test), "best_step": best[1], "best_val_nll_bits": best[0]}
@@ -148,9 +164,10 @@ def run(args) -> None:
            "eval_windows_val": 0 if val is None else len(val), **extra,
            "train_utts": len(tr), "params_total": model.num_params(), "params_depth": model.num_params("depth"),
            "params_temporal": model.num_params("temporal"),
-           "train_time_s": mon.result.wall_s, "peak_rss_mb": mon.result.peak_rss_mb, "log": log,
+           "train_time_s": prior_s + mon.result.wall_s, "resumed": resumed, "peak_rss_mb": mon.result.peak_rss_mb, "log": log,
            **evaluate(model, test)}
     (out / "result.json").write_text(json.dumps(res, indent=1))
+    ckpt.unlink(missing_ok=True)
     print(json.dumps({k: v for k, v in res.items() if k not in ("env", "args", "log", "tokens_meta")}, indent=1))
 
 
@@ -166,7 +183,7 @@ def sweep(args) -> None:
                          "--depth", v["depth"], "--layers", str(v.get("layers", 1)),
                          "--loops", str(v.get("loops", 2)), "--tlayers", str(v.get("tlayers", 4)),
                          "--tloops", str(v.get("tloops", 1)), "--d_model", str(args.d_model),
-                         "--eval_every", str(args.eval_every)])
+                         "--eval_every", str(args.eval_every), *(["--checkpoint"] if args.checkpoint else [])])
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
     running: list[subprocess.Popen] = []
     for cmd in jobs:
@@ -186,6 +203,7 @@ def main() -> None:
     ap.add_argument("--tokens", required=True)
     ap.add_argument("--train_tokens", default="")
     ap.add_argument("--eval_every", type=int, default=500)
+    ap.add_argument("--checkpoint", action="store_true", help="save a resumable checkpoint at every eval")
     ap.add_argument("--sweep", action="store_true")
     ap.add_argument("--variants", nargs="*")
     ap.add_argument("--root", default="results/phase7_codec")
