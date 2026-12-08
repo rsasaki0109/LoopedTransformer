@@ -158,7 +158,7 @@ def run(args) -> None:
                 if ev["agent_nll_bits_per_frame"] < best[0]:
                     best = (ev["agent_nll_bits_per_frame"], step,
                             {k: v.detach().clone() for k, v in model.state_dict().items()})
-                if args.checkpoint:
+            if args.checkpoint and (step % args.ckpt_every == 0 or step % args.eval_every == 0):
                     torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
                                 "sched": sched.state_dict(), "g": g.get_state(), "log": log, "best": best,
                                 "step": step, "time_s": prior_s + time.time() - t0, "resumed": resumed},
@@ -199,7 +199,7 @@ def sweep(args) -> None:
             time.sleep(1)
         o = Path(cmd[cmd.index("--out") + 1])
         o.parent.mkdir(parents=True, exist_ok=True)
-        running.append(subprocess.Popen(cmd, stdout=open(o.with_suffix(".log"), "w"), stderr=subprocess.STDOUT, env=env))
+        running.append(subprocess.Popen(cmd, stdout=open(o.with_suffix(".log"), "a"), stderr=subprocess.STDOUT, env=env))
     for p in running:
         p.wait()
     print(f"-> {root}")
@@ -229,6 +229,7 @@ def main() -> None:
     ap.add_argument("--threads", type=int, default=1)
     ap.add_argument("--eval_every", type=int, default=500)
     ap.add_argument("--checkpoint", action="store_true")
+    ap.add_argument("--ckpt_every", type=int, default=100, help="checkpoint interval (steps) with --checkpoint")
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     sweep(args) if args.sweep else run(args)
