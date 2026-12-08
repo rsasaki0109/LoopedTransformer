@@ -1,0 +1,301 @@
+{
+ "name": "mono_recur__s1",
+ "args": {
+  "train": "/tmp/claude-0/s/084261899191/scratchpad/dlg2/pause_cue.train.pt",
+  "val": "/tmp/claude-0/s/084261899191/scratchpad/dlg2/pause_cue.val.pt",
+  "test": "/tmp/claude-0/s/084261899191/scratchpad/dlg2/pause_cue.test.pt",
+  "sweep": false,
+  "variants": null,
+  "root": "results/phase7_duplex_codec",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "mode": "mono",
+  "depth": "recur",
+  "layers": 1,
+  "tlayers": 4,
+  "seed": 1,
+  "steps": 5000,
+  "batch": 4,
+  "frames": 256,
+  "lr": 0.001,
+  "d_model": 128,
+  "heads": 4,
+  "threads": 1,
+  "eval_every": 500,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase7_turn_cue/pause_cue/b1c37d2713/mono_recur__s1"
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "train": {
+   "subset": "train-clean-100",
+   "speakers": "all",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 0,
+   "hours": 17.066666666666666,
+   "encode_wall_s": 1247.961699962616,
+   "speaker_pool": 251,
+   "style": "pause_cue",
+   "noise": 0.001,
+   "turn_s": [
+    2.0,
+    7.0
+   ],
+   "gap_s": [
+    0.3,
+    1.0
+   ],
+   "pause_s": [
+    0.3,
+    1.0
+   ],
+   "p_pause": 0.5,
+   "dialogues": 1500,
+   "shards": 16
+  },
+  "val": {
+   "subset": "dev-clean",
+   "speakers": "even",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 1,
+   "hours": 2.8444444444444446,
+   "encode_wall_s": 191.89343190193176,
+   "speaker_pool": 20,
+   "style": "pause_cue",
+   "noise": 0.001,
+   "turn_s": [
+    2.0,
+    7.0
+   ],
+   "gap_s": [
+    0.3,
+    1.0
+   ],
+   "pause_s": [
+    0.3,
+    1.0
+   ],
+   "p_pause": 0.5,
+   "dialogues": 250,
+   "shards": 16
+  },
+  "test": {
+   "subset": "dev-clean",
+   "speakers": "odd",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 2,
+   "hours": 2.8444444444444446,
+   "encode_wall_s": 194.13152074813843,
+   "speaker_pool": 20,
+   "style": "pause_cue",
+   "noise": 0.001,
+   "turn_s": [
+    2.0,
+    7.0
+   ],
+   "gap_s": [
+    0.3,
+    1.0
+   ],
+   "pause_s": [
+    0.3,
+    1.0
+   ],
+   "p_pause": 0.5,
+   "dialogues": 250,
+   "shards": 16
+  }
+ },
+ "eval_windows_val": 1000,
+ "last": {
+  "agent_nll_bits_per_frame": 31.552186965942383,
+  "agent_by_type": {
+   "speech": 65.79074096679688,
+   "silence": 9.696451187133789,
+   "onset": 61.36315155029297,
+   "onset4": 65.47415924072266,
+   "pre_onset4": 11.402262687683105,
+   "resume": 58.73822784423828,
+   "user_pause": 8.754670143127441,
+   "gap": 11.140469551086426
+  },
+  "agent_level1_by_type": {
+   "speech": 5.942753314971924,
+   "silence": 0.813475489616394,
+   "onset": 9.526223182678223,
+   "onset4": 7.1601481437683105,
+   "pre_onset4": 1.2716329097747803,
+   "resume": 8.215012550354004,
+   "user_pause": 0.6551225781440735,
+   "gap": 1.127511739730835
+  },
+  "frames_by_type": {
+   "speech": 99744,
+   "silence": 156256,
+   "onset": 2490,
+   "onset4": 9901,
+   "pre_onset4": 9737,
+   "resume": 1045,
+   "user_pause": 8528,
+   "gap": 39456
+  },
+  "eval_windows": 1000
+ },
+ "best_step": 5000,
+ "best_val_agent_nll_bits": 32.042667388916016,
+ "train_dialogues": 1500,
+ "params_total": 7284480,
+ "params_depth": 4393856,
+ "params_temporal": 793088,
+ "train_time_s": 4097.691606048495,
+ "resumed": 2,
+ "peak_rss_mb": 2416.1796875,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 3.330570697784424,
+   "val_agent_nll_bits": 37.688148498535156,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.7567262649536133,
+   "val_agent_nll_bits": 34.899085998535156,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.953672409057617,
+   "val_agent_nll_bits": 33.7106819152832,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 2000,
+   "train_loss": 2.8372344970703125,
+   "val_agent_nll_bits": 33.023475646972656,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 2500,
+   "train_loss": 2.6928420066833496,
+   "val_agent_nll_bits": 32.71653366088867,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 3000,
+   "train_loss": 2.39044451713562,
+   "val_agent_nll_bits": 32.44577407836914,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 3500,
+   "train_loss": 2.435516119003296,
+   "val_agent_nll_bits": 32.26148986816406,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 4000,
+   "train_loss": 2.8862600326538086,
+   "val_agent_nll_bits": 32.14252471923828,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 4500,
+   "train_loss": 2.4885966777801514,
+   "val_agent_nll_bits": 32.06654357910156,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 5000,
+   "train_loss": 2.6855757236480713,
+   "val_agent_nll_bits": 32.042667388916016,
+   "val_user_nll_bits": null
+  }
+ ],
+ "agent_nll_bits_per_frame": 31.552186965942383,
+ "agent_by_type": {
+  "speech": 65.79074096679688,
+  "silence": 9.696451187133789,
+  "onset": 61.36315155029297,
+  "onset4": 65.47415924072266,
+  "pre_onset4": 11.402262687683105,
+  "resume": 58.73822784423828,
+  "user_pause": 8.754670143127441,
+  "gap": 11.140469551086426
+ },
+ "agent_level1_by_type": {
+  "speech": 5.942753314971924,
+  "silence": 0.813475489616394,
+  "onset": 9.526223182678223,
+  "onset4": 7.1601481437683105,
+  "pre_onset4": 1.2716329097747803,
+  "resume": 8.215012550354004,
+  "user_pause": 0.6551225781440735,
+  "gap": 1.127511739730835
+ },
+ "frames_by_type": {
+  "speech": 99744,
+  "silence": 156256,
+  "onset": 2490,
+  "onset4": 9901,
+  "pre_onset4": 9737,
+  "resume": 1045,
+  "user_pause": 8528,
+  "gap": 39456
+ },
+ "eval_windows": 1000
+}

@@ -706,6 +706,96 @@ Run notes:
 - Limits: pseudo-dialogue, d=128, 5000 steps (not converged), 2 seeds, teacher-forced
   NLL only, no generation or listening test.
 
+### 7E. Does a prosodic turn-end cue make listening pay off?
+
+§7D found that hearing the user helps only at the first frame of the agent's turn (1.41
+bits/frame), and noted that its data had no turn-taking cue. This section adds one and
+compares against a matched control.
+
+**Data** (`scripts/make_pseudo_dialogue.py --style pause_cue | pause_nocue`)
+- Each turn is 2–7 s of one speaker. It is the *end* of an utterance (the start is cut at
+  the quietest 20 ms in its first second), so every turn ends sentence-finally.
+- With probability 0.5 (turns ≥ 2.5 s) a turn is split into two parts by a **mid-turn
+  pause**. Pauses and gaps between turns are both uniform 0.3–1.0 s, so their length does
+  not tell them apart.
+- `pause_cue`: the two parts are one utterance split at the quietest 20 ms near a random
+  30–70 % point. The speech before a mid-turn pause ends **mid-sentence**, the speech
+  before a turn change ends **sentence-finally**. A listener can tell them apart by how
+  the speech ends.
+- `pause_nocue`: the two parts are the ends of two different utterances. Speech before a
+  pause and before a turn change both end sentence-finally, so there is no such cue.
+- Both styles use the same seeds, so speakers, turn lengths, pause/gap lengths and timing
+  match dialogue by dialogue; only the audio differs.
+  - Train: 1500 dialogues (17.1 h) from train-clean-100.
+  - Validation and test: 250 dialogues each, as in §7D.
+- The cue is whatever differs between a mid-utterance cut and an utterance end. That
+  includes prosody, but also anything else, e.g. the trimmed utterance end keeps a short
+  natural tail.
+
+**Models and frame types**
+- `mono_recur` and `listen_recur` as in §7D (d=128, 5000 steps, 2 seeds each, best
+  validation step = 5000 for every run).
+- Additional agent frame types:
+  - resume: first frame after the agent's own mid-turn pause;
+  - user_pause: the user is inside a mid-turn pause, the agent is silent;
+  - gap: nobody speaks and nobody is inside a mid-turn pause (after a turn has ended).
+- For the agent to start at the right time it has to tell `user_pause` from `gap`. The
+  cue is in the user's audio, so only `listen` can use it.
+
+Results (`results/phase7_turn_cue/{pause_cue,pause_nocue}/b1c37d2713/*/result.json`;
+test, mean of 2 seeds). Δ = listen − mono in bits/frame, negative = hearing the user
+helps; per-seed Δ in brackets.
+
+All 8 levels:
+
+| Frame type (cue / nocue frames) | cue: mono | cue: listen | **cue Δ** | nocue: mono | nocue: listen | **nocue Δ** |
+|---|---:|---:|---:|---:|---:|---:|
+| all frames | 31.55 | 31.85 | +0.31 | 31.52 | 31.83 | +0.31 |
+| onset (2490 / 2444) | 61.34 | 59.90 | **−1.44** (−1.46 / −1.41) | 61.08 | 59.74 | **−1.34** (−1.39 / −1.30) |
+| onset4 | 65.46 | 65.14 | −0.31 | 65.69 | 65.39 | −0.30 |
+| resume (1045 / 1022) | 58.64 | 58.50 | −0.14 (−0.00 / −0.28) | 59.77 | 59.19 | −0.58 (−0.45 / −0.71) |
+| user_pause (8528 / 8340) | 8.76 | 9.03 | +0.27 | 8.84 | 9.11 | +0.27 |
+| gap (39456 / 39042) | 11.16 | 11.28 | +0.12 | 11.16 | 11.28 | +0.12 |
+| silence | 9.70 | 10.18 | +0.48 | 9.66 | 10.13 | +0.47 |
+
+Level 1 only (the coarsest code, closest to "speech or not"):
+
+| Frame type | cue: mono | cue: listen | **cue Δ** | nocue: mono | nocue: listen | **nocue Δ** |
+|---|---:|---:|---:|---:|---:|---:|
+| onset | 9.55 | 8.04 | **−1.51** (−1.57 / −1.45) | 9.40 | 7.99 | **−1.42** (−1.44 / −1.40) |
+| onset4 | 7.18 | 6.77 | −0.40 | 7.16 | 6.77 | −0.40 |
+| resume | 8.23 | 7.94 | −0.29 | 8.81 | 8.17 | −0.65 |
+| user_pause | 0.66 | 0.73 | +0.07 | 0.68 | 0.78 | +0.10 |
+| gap | 1.13 | 1.14 | +0.01 | 1.14 | 1.14 | +0.00 |
+
+Run notes: all runs resumed from step checkpoints 1–3 times across container restarts,
+with `LT_MACHINE_ID` pinned; §7D showed the NLL does not depend on the machine.
+
+**What this says**
+- **The cue barely changes what listening buys.**
+  - At the turn onset, listening gains 1.44 bits with the cue and 1.34 without (level 1:
+    1.51 vs 1.42). The cue adds about 0.1 bit.
+  - The per-seed values of the two styles do not overlap, but 2 seeds are few and the
+    difference is small next to the onset frame's NLL (about 60 bits).
+- **In the silences that the cue should separate, listening does not help in either
+  style.**
+  - In `gap` frames Δ is +0.12 (level 1: +0.00 to +0.01).
+  - In `user_pause` frames Δ is +0.27 (level 1: +0.07 to +0.10).
+  - So within 5000 steps the listening model does not turn the user's turn ending into a
+    better "the agent starts now" prediction during the silence. The only gain stays at
+    the onset frame itself.
+- **At the agent's own resume, listening helps more without the cue** (−0.58 vs −0.14;
+  level 1: −0.65 vs −0.29).
+  - With the cue, `mono` already predicts the resume better (58.64 vs 59.77). The agent's
+    own mid-sentence stop tells it that it will continue, so hearing the user adds less.
+  - Without the cue, `mono` cannot tell its own pause from its own turn end. Hearing that
+    the user stays silent helps.
+  - This is the cue at work, but in the agent's own stream, which `mono` hears too.
+- Overall, listening costs 0.31 bits/frame in both styles, mostly on silence frames
+  (+0.47), as in §7D.
+- Limits: pseudo-dialogue, a cue defined by how the audio was cut, d=128, 5000 steps, 2
+  seeds, teacher-forced NLL only.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -743,6 +833,9 @@ Run notes:
   overall.
   - That data has no real turn-taking cues.
   - With 16 depth levels `recur` again sat between 1 and 2 distinct depth blocks.
+  - Adding a turn-end cue (mid-sentence pause vs sentence-final turn end, §7E) raised that
+    onset gain by only about 0.1 bit (1.44 vs 1.34). Listening did not help in the
+    silences before the agent starts in either case.
 - Temporal looping (1 shared layer × 4) was indistinguishable from 1 or 4 layers on real
   tokens at this scale (§7B).
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,
