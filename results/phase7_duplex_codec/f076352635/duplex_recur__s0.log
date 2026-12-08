@@ -1,0 +1,61 @@
+{"step": 500, "train_loss": 3.4246654510498047, "val_agent_nll_bits": 40.37123107910156, "val_user_nll_bits": 41.50160217285156}
+{"step": 1000, "train_loss": 3.135277509689331, "val_agent_nll_bits": 37.65372085571289, "val_user_nll_bits": 37.917457580566406}
+resumed at step 1001
+{"step": 1500, "train_loss": 2.9362070560455322, "val_agent_nll_bits": 35.70408248901367, "val_user_nll_bits": 36.18245315551758}
+{"step": 2000, "train_loss": 3.0423152446746826, "val_agent_nll_bits": 34.96603012084961, "val_user_nll_bits": 35.26331329345703}
+{"step": 2500, "train_loss": 2.879836082458496, "val_agent_nll_bits": 34.4754524230957, "val_user_nll_bits": 34.602962493896484}
+{"step": 3000, "train_loss": 2.7151925563812256, "val_agent_nll_bits": 34.10586929321289, "val_user_nll_bits": 34.341068267822266}
+{"step": 3500, "train_loss": 2.801367998123169, "val_agent_nll_bits": 33.844139099121094, "val_user_nll_bits": 34.07093811035156}
+{"step": 4000, "train_loss": 2.787013292312622, "val_agent_nll_bits": 33.653785705566406, "val_user_nll_bits": 33.88795471191406}
+{"step": 4500, "train_loss": 2.7131145000457764, "val_agent_nll_bits": 33.5584716796875, "val_user_nll_bits": 33.801876068115234}
+{"step": 5000, "train_loss": 2.6781809329986572, "val_agent_nll_bits": 33.5342903137207, "val_user_nll_bits": 33.78077697753906}
+{
+ "name": "duplex_recur__s0",
+ "eval_windows_val": 1000,
+ "last": {
+  "agent_nll_bits_per_frame": 33.23802185058594,
+  "agent_by_type": {
+   "speech": 66.2231216430664,
+   "silence": 10.164000511169434,
+   "onset": 58.773193359375,
+   "onset4": 62.669654846191406,
+   "pre_onset4": 11.564702033996582
+  },
+  "frames_by_type": {
+   "speech": 105370,
+   "silence": 150630,
+   "onset": 3047,
+   "onset4": 12129,
+   "pre_onset4": 11963
+  },
+  "eval_windows": 1000,
+  "user_nll_bits_per_frame": 33.46433639526367
+ },
+ "best_step": 5000,
+ "best_val_agent_nll_bits": 33.5342903137207,
+ "train_dialogues": 2000,
+ "params_total": 13576960,
+ "params_depth": 8589184,
+ "params_temporal": 793088,
+ "train_time_s": 6541.287602917222,
+ "resumed": 1,
+ "peak_rss_mb": 4187.05859375,
+ "agent_nll_bits_per_frame": 33.23802185058594,
+ "agent_by_type": {
+  "speech": 66.2231216430664,
+  "silence": 10.164000511169434,
+  "onset": 58.773193359375,
+  "onset4": 62.669654846191406,
+  "pre_onset4": 11.564702033996582
+ },
+ "frames_by_type": {
+  "speech": 105370,
+  "silence": 150630,
+  "onset": 3047,
+  "onset4": 12129,
+  "pre_onset4": 11963
+ },
+ "eval_windows": 1000,
+ "user_nll_bits_per_frame": 33.46433639526367
+}
+skip results/phase7_duplex_codec/f076352635/duplex_recur__s0

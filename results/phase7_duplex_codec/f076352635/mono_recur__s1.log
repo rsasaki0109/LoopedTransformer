@@ -1,0 +1,58 @@
+{"step": 500, "train_loss": 3.081172466278076, "val_agent_nll_bits": 39.0888786315918, "val_user_nll_bits": null}
+{"step": 1000, "train_loss": 2.946141004562378, "val_agent_nll_bits": 35.95359802246094, "val_user_nll_bits": null}
+{"step": 1500, "train_loss": 3.1529808044433594, "val_agent_nll_bits": 34.877071380615234, "val_user_nll_bits": null}
+{"step": 2000, "train_loss": 2.684612512588501, "val_agent_nll_bits": 34.11223602294922, "val_user_nll_bits": null}
+{"step": 2500, "train_loss": 2.7366490364074707, "val_agent_nll_bits": 33.70814514160156, "val_user_nll_bits": null}
+{"step": 3000, "train_loss": 2.6271636486053467, "val_agent_nll_bits": 33.39432907104492, "val_user_nll_bits": null}
+{"step": 3500, "train_loss": 2.4378621578216553, "val_agent_nll_bits": 33.17568588256836, "val_user_nll_bits": null}
+{"step": 4000, "train_loss": 2.3886358737945557, "val_agent_nll_bits": 33.00141906738281, "val_user_nll_bits": null}
+{"step": 4500, "train_loss": 2.9256985187530518, "val_agent_nll_bits": 32.89487075805664, "val_user_nll_bits": null}
+{"step": 5000, "train_loss": 2.8694493770599365, "val_agent_nll_bits": 32.873451232910156, "val_user_nll_bits": null}
+{
+ "name": "mono_recur__s1",
+ "eval_windows_val": 1000,
+ "last": {
+  "agent_nll_bits_per_frame": 32.578487396240234,
+  "agent_by_type": {
+   "speech": 65.2694091796875,
+   "silence": 9.710249900817871,
+   "onset": 59.53382873535156,
+   "onset4": 62.04236602783203,
+   "pre_onset4": 11.152948379516602
+  },
+  "frames_by_type": {
+   "speech": 105370,
+   "silence": 150630,
+   "onset": 3047,
+   "onset4": 12129,
+   "pre_onset4": 11963
+  },
+  "eval_windows": 1000
+ },
+ "best_step": 5000,
+ "best_val_agent_nll_bits": 32.873451232910156,
+ "train_dialogues": 2000,
+ "params_total": 7284480,
+ "params_depth": 4393856,
+ "params_temporal": 793088,
+ "train_time_s": 3123.2404328189996,
+ "resumed": 0,
+ "peak_rss_mb": 2257.09375,
+ "agent_nll_bits_per_frame": 32.578487396240234,
+ "agent_by_type": {
+  "speech": 65.2694091796875,
+  "silence": 9.710249900817871,
+  "onset": 59.53382873535156,
+  "onset4": 62.04236602783203,
+  "pre_onset4": 11.152948379516602
+ },
+ "frames_by_type": {
+  "speech": 105370,
+  "silence": 150630,
+  "onset": 3047,
+  "onset4": 12129,
+  "pre_onset4": 11963
+ },
+ "eval_windows": 1000
+}
+skip results/phase7_duplex_codec/f076352635/mono_recur__s1

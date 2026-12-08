@@ -1,0 +1,251 @@
+{
+ "name": "mono_recur__s0",
+ "args": {
+  "train": "/tmp/claude-0/s/084261899191/scratchpad/dlg/train.pt",
+  "val": "/tmp/claude-0/s/084261899191/scratchpad/dlg/val.pt",
+  "test": "/tmp/claude-0/s/084261899191/scratchpad/dlg/test.pt",
+  "sweep": false,
+  "variants": null,
+  "root": "results/phase7_duplex_codec",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "mode": "mono",
+  "depth": "recur",
+  "layers": 1,
+  "tlayers": 4,
+  "seed": 0,
+  "steps": 5000,
+  "batch": 4,
+  "frames": 256,
+  "lr": 0.001,
+  "d_model": 128,
+  "heads": 4,
+  "threads": 1,
+  "eval_every": 500,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase7_duplex_codec/f076352635/mono_recur__s0"
+ },
+ "env": {
+  "machine_id": "f076352635",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1362-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "train": {
+   "subset": "train-clean-100",
+   "speakers": "all",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 0,
+   "hours": 22.755555555555556,
+   "encode_wall_s": 6733.71465587616,
+   "speaker_pool": 251,
+   "turn_s": [
+    1.5,
+    6.0
+   ],
+   "gap_s": [
+    0.2,
+    1.0
+   ],
+   "noise": 0.001,
+   "dialogues": 2000,
+   "shards": 4
+  },
+  "val": {
+   "subset": "dev-clean",
+   "speakers": "even",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 1,
+   "hours": 2.844444444444444,
+   "encode_wall_s": 945.9709758758545,
+   "speaker_pool": 20,
+   "turn_s": [
+    1.5,
+    6.0
+   ],
+   "gap_s": [
+    0.2,
+    1.0
+   ],
+   "noise": 0.001,
+   "dialogues": 250,
+   "shards": 4
+  },
+  "test": {
+   "subset": "dev-clean",
+   "speakers": "odd",
+   "q": 8,
+   "frames": 512,
+   "frame_rate": 12.5,
+   "seed": 2,
+   "hours": 2.844444444444444,
+   "encode_wall_s": 866.9749000072479,
+   "speaker_pool": 20,
+   "turn_s": [
+    1.5,
+    6.0
+   ],
+   "gap_s": [
+    0.2,
+    1.0
+   ],
+   "noise": 0.001,
+   "dialogues": 250,
+   "shards": 4
+  }
+ },
+ "eval_windows_val": 1000,
+ "last": {
+  "agent_nll_bits_per_frame": 32.65742111206055,
+  "agent_by_type": {
+   "speech": 65.37501525878906,
+   "silence": 9.770528793334961,
+   "onset": 59.67066955566406,
+   "onset4": 62.23042297363281,
+   "pre_onset4": 11.277631759643555
+  },
+  "frames_by_type": {
+   "speech": 105370,
+   "silence": 150630,
+   "onset": 3047,
+   "onset4": 12129,
+   "pre_onset4": 11963
+  },
+  "eval_windows": 1000
+ },
+ "best_step": 5000,
+ "best_val_agent_nll_bits": 32.94742965698242,
+ "train_dialogues": 2000,
+ "params_total": 7284480,
+ "params_depth": 4393856,
+ "params_temporal": 793088,
+ "train_time_s": 3527.8433522610885,
+ "resumed": 1,
+ "peak_rss_mb": 2341.54296875,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 3.195647716522217,
+   "val_agent_nll_bits": 39.57814407348633,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 1000,
+   "train_loss": 3.0699081420898438,
+   "val_agent_nll_bits": 36.2521858215332,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.614079713821411,
+   "val_agent_nll_bits": 34.82155990600586,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 2000,
+   "train_loss": 2.7603836059570312,
+   "val_agent_nll_bits": 34.271827697753906,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 2500,
+   "train_loss": 2.9818735122680664,
+   "val_agent_nll_bits": 33.84726333618164,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 3000,
+   "train_loss": 2.929029941558838,
+   "val_agent_nll_bits": 33.539066314697266,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 3500,
+   "train_loss": 3.122729778289795,
+   "val_agent_nll_bits": 33.272377014160156,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 4000,
+   "train_loss": 2.808779001235962,
+   "val_agent_nll_bits": 33.08442306518555,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 4500,
+   "train_loss": 2.3293533325195312,
+   "val_agent_nll_bits": 32.96908950805664,
+   "val_user_nll_bits": null
+  },
+  {
+   "step": 5000,
+   "train_loss": 2.3263683319091797,
+   "val_agent_nll_bits": 32.94742965698242,
+   "val_user_nll_bits": null
+  }
+ ],
+ "agent_nll_bits_per_frame": 32.65742111206055,
+ "agent_by_type": {
+  "speech": 65.37501525878906,
+  "silence": 9.770528793334961,
+  "onset": 59.67066955566406,
+  "onset4": 62.23042297363281,
+  "pre_onset4": 11.277631759643555
+ },
+ "frames_by_type": {
+  "speech": 105370,
+  "silence": 150630,
+  "onset": 3047,
+  "onset4": 12129,
+  "pre_onset4": 11963
+ },
+ "eval_windows": 1000
+}

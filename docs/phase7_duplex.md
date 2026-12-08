@@ -613,6 +613,99 @@ Validation NLL during training (mean of 2 seeds, bits/frame):
   step 10000 (−0.17 at 10000, 11000 and 12000).
 - Limits as in 7B: d=128, 2 seeds, teacher-forced NLL only.
 
+### 7D. Two streams: pseudo-dialogues from LibriSpeech (ROADMAP 7.5, second part)
+
+The 2-stream model (§7B, "still open") needs two-channel conversational speech, and the
+free candidates are non-commercial or gated. In their place this section builds
+**pseudo-dialogues** from LibriSpeech (CC BY 4.0) with `scripts/make_pseudo_dialogue.py`.
+
+**Data**
+- Two speakers per dialogue, one per channel, 512 frames (41 s) per dialogue.
+- Turns alternate and who starts is random. A turn is one utterance with its leading and
+  trailing silence trimmed by energy. If it is longer than a random 1.5–6 s, it is cut at
+  the quietest 20 ms in the last second before that length.
+- Gaps between turns are uniform 0.2–1.0 s. There is no overlap and there are no
+  backchannels.
+- Noise at 1e-3 (about −60 dBFS) is added to both channels, and each channel is encoded
+  with Mimi (Q=8). The dialogue is mixed as audio, not spliced as tokens: Mimi codes
+  digital silence as an almost constant code, which spliced silence would turn into a
+  trivial shortcut.
+- 2000 training dialogues (22.8 h) from train-clean-100. Validation and test have 250
+  dialogues each (2.8 h each), from the two halves of the dev-clean speakers used in 7B.
+- Encoding took 6734 s of wall time for training, in 4 single-thread processes.
+- **This is not conversation.** The two speakers' content is unrelated and turn timing is
+  random. Only "who speaks when" is a dialogue property.
+
+**Models** (d=128, 4 temporal layers, 5000 steps, batch 4 × 256 frames)
+- In every window one channel is the *agent* and the other the *user*. Training draws the
+  role at random; evaluation uses both roles of every window, 1000 test windows.
+- The reported number is always the agent NLL: the sum of the agent's 8 codes, in bits per
+  frame.
+
+| Model | Hears the user | Predicts the user | Params |
+|---|---|---|---:|
+| `mono_recur` | no | no | 7.28M |
+| `listen_recur` | yes (both streams summed into the temporal input) | no (loss on agent codes only) | 13.58M |
+| `duplex_*` | yes | yes: 16 levels per frame, agent's 8 then user's 8 (Moshi order) | 13.58M (std_d2: 13.78M) |
+
+The extra parameters of `listen` / `duplex` are almost all the user-level embeddings and
+heads (2048 codes × 8 levels).
+
+Results (`results/phase7_duplex_codec/f076352635/*/result.json`; test, best validation
+checkpoint, mean of 2 seeds, seeds in brackets). Frame types are for the agent:
+- speech: inside an agent turn, 105,370 frames;
+- silence: not in a turn, 150,630 frames;
+- onset: first frame of an agent turn, 3047 frames;
+- onset4: first 4 frames of a turn;
+- pre-onset4: the 4 silent frames before a turn.
+
+| Model | Agent NLL, all frames | speech | silence | onset | onset4 | pre-onset4 | User NLL |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| mono_recur | **32.62** (32.66 / 32.58) | **65.32** | **9.74** | 59.60 | 62.14 | **11.22** | — |
+| listen_recur | 32.85 (32.89 / 32.80) | 65.43 | 10.05 | **58.19** | **61.91** | 11.33 | — |
+| duplex_std_d1 | 33.74 (33.74 / 33.73) | 67.06 | 10.43 | 59.81 | 63.52 | 11.94 | 34.16 |
+| duplex_recur | 33.19 (33.24 / 33.15) | 66.16 | 10.13 | 58.69 | 62.60 | 11.49 | 33.37 |
+| duplex_std_d2 | 33.10 (33.10 / 33.10) | 65.95 | 10.11 | 58.56 | 62.45 | 11.54 | 33.28 |
+
+The best validation step was 5000, the last step, for every run.
+
+Run notes:
+- The sweep ran through several container restarts and moved between machines
+  `b1c37d2713` and `f076352635`. It resumed from step checkpoints (`resumed` in
+  `result.json`), and one run (`listen_recur` s0) briefly ran as two identical copies from
+  the same checkpoint.
+- The validation NLL at step 500 was identical on both machines (39.599 for
+  `duplex_std_d2` s0), so the numbers do not depend on the machine.
+- `train_time_s` mixes machines and contention, so it is not a clean timing.
+
+**What this says**
+- **Hearing the other speaker helps only where the agent's turn starts.**
+  - At the first frame of an agent turn, `listen` is 1.41 bits/frame better than `mono`
+    (58.19 vs 59.60) and `duplex_recur` 0.91 bits better. Both seeds agree.
+  - Over the first 4 frames of a turn the gain shrinks to 0.23 bits.
+- **Everywhere else, hearing the user costs.**
+  - On silence frames `listen` is 0.31 bits worse than `mono`, and on speech frames 0.11
+    bits worse.
+  - Overall `listen` is 0.23 bits/frame worse and `duplex_recur` 0.57 bits worse.
+  - The user stream here carries no information about the agent's content: it is
+    unrelated speech. A model of the same width that has to read it pays for that within
+    5000 steps.
+- **Predicting the user as well costs another 0.34 bits** on the agent stream
+  (`duplex_recur` 33.19 vs `listen_recur` 32.85), at the same parameters and width.
+- **The turn-onset gain is small compared with the onset frame's NLL** (about 59 bits).
+  - Most of it is the content of the new turn, which neither model can know.
+  - The random 0.2–1.0 s gap limits how well even a listening model can time the onset.
+  - A real turn-taking signal (prosody, questions, short gaps) is absent from this data
+    by construction.
+- **Depth decoders with 16 levels rank as in §7C:** `std_d2` (33.10) < `recur` (33.19) <
+  `std_d1` (33.74).
+  - `recur`, one shared block applied 16 times, is 0.55 bits better than one distinct
+    block at the same parameters.
+  - It is 0.09 bits behind 2 distinct blocks, which cost 2× the depth FLOPs per level.
+  - The user stream follows the same order: 33.28 / 33.37 / 34.16.
+- Limits: pseudo-dialogue, d=128, 5000 steps (not converged), 2 seeds, teacher-forced
+  NLL only, no generation or listening test.
+
 ### What this stage says, and what it does not
 
 - The streaming machinery works and is tested:
@@ -645,6 +738,11 @@ Validation NLL during training (mean of 2 seeds, bits/frame):
     0.19 bits worse at 12000 steps (§7C).
   - On synthetic RVQ data (§6) it had been 0.08 bits worse than 1 block, so synthetic
     results did not transfer.
+- On two-stream pseudo-dialogues (§7D), hearing the other speaker helped only at the
+  first frame of the agent's own turn: 1.4 bits/frame. It cost 0.2–0.6 bits/frame
+  overall.
+  - That data has no real turn-taking cues.
+  - With 16 depth levels `recur` again sat between 1 and 2 distinct depth blocks.
 - Temporal looping (1 shared layer × 4) was indistinguishable from 1 or 4 layers on real
   tokens at this scale (§7B).
 - This is a synthetic token task with a scripted user. It says nothing yet about audio,

@@ -1,0 +1,57 @@
+{"step": 500, "train_loss": 3.138394355773926, "val_agent_nll_bits": 39.47105026245117, "val_user_nll_bits": null}
+{"step": 1000, "train_loss": 2.973627805709839, "val_agent_nll_bits": 36.295387268066406, "val_user_nll_bits": null}
+{"step": 1500, "train_loss": 3.167908191680908, "val_agent_nll_bits": 34.97252655029297, "val_user_nll_bits": null}
+{"step": 2000, "train_loss": 2.6780123710632324, "val_agent_nll_bits": 34.287803649902344, "val_user_nll_bits": null}
+{"step": 2500, "train_loss": 2.74234676361084, "val_agent_nll_bits": 33.86820983886719, "val_user_nll_bits": null}
+{"step": 3000, "train_loss": 2.627450942993164, "val_agent_nll_bits": 33.55942153930664, "val_user_nll_bits": null}
+{"step": 3500, "train_loss": 2.432572841644287, "val_agent_nll_bits": 33.38698196411133, "val_user_nll_bits": null}
+{"step": 4000, "train_loss": 2.3891570568084717, "val_agent_nll_bits": 33.1898193359375, "val_user_nll_bits": null}
+{"step": 4500, "train_loss": 2.9247801303863525, "val_agent_nll_bits": 33.110233306884766, "val_user_nll_bits": null}
+{"step": 5000, "train_loss": 2.841928482055664, "val_agent_nll_bits": 33.091453552246094, "val_user_nll_bits": null}
+{
+ "name": "listen_recur__s1",
+ "eval_windows_val": 1000,
+ "last": {
+  "agent_nll_bits_per_frame": 32.79853057861328,
+  "agent_by_type": {
+   "speech": 65.34589385986328,
+   "silence": 10.030725479125977,
+   "onset": 58.10449981689453,
+   "onset4": 61.81846237182617,
+   "pre_onset4": 11.313472747802734
+  },
+  "frames_by_type": {
+   "speech": 105370,
+   "silence": 150630,
+   "onset": 3047,
+   "onset4": 12129,
+   "pre_onset4": 11963
+  },
+  "eval_windows": 1000
+ },
+ "best_step": 5000,
+ "best_val_agent_nll_bits": 33.091453552246094,
+ "train_dialogues": 2000,
+ "params_total": 13576960,
+ "params_depth": 8589184,
+ "params_temporal": 793088,
+ "train_time_s": 6321.989264733,
+ "resumed": 0,
+ "peak_rss_mb": 4190.7265625,
+ "agent_nll_bits_per_frame": 32.79853057861328,
+ "agent_by_type": {
+  "speech": 65.34589385986328,
+  "silence": 10.030725479125977,
+  "onset": 58.10449981689453,
+  "onset4": 61.81846237182617,
+  "pre_onset4": 11.313472747802734
+ },
+ "frames_by_type": {
+  "speech": 105370,
+  "silence": 150630,
+  "onset": 3047,
+  "onset4": 12129,
+  "pre_onset4": 11963
+ },
+ "eval_windows": 1000
+}
