@@ -63,24 +63,42 @@ def view(codes: torch.Tensor, role: torch.Tensor, mode: str) -> torch.Tensor:
     return agent if mode == "mono" else torch.cat([agent, user], -1)
 
 
-def frame_masks(active: torch.Tensor, onset: torch.Tensor, role: torch.Tensor) -> dict[str, torch.Tensor]:
-    """active / onset [B, T, 2], role [B] -> agent frame-type masks [B, T]."""
+def frame_masks(active: torch.Tensor, onset: torch.Tensor, role: torch.Tensor,
+                pause: torch.Tensor | None = None, resume: torch.Tensor | None = None) -> dict[str, torch.Tensor]:
+    """active / onset / pause / resume [B, T, 2], role [B] -> agent frame-type masks [B, T].
+
+    With mid-turn pauses (``pause`` given) also:
+    * resume     - first frame after one of the agent's own mid-turn pauses
+    * user_pause - the user is inside a mid-turn pause (and will continue); the agent is silent
+    * gap        - nobody speaks and nobody is inside a mid-turn pause: after a turn has ended,
+                   before the next one starts (or before the first turn)
+    """
     idx = torch.arange(len(active))
     act, on = active[idx, :, role], onset[idx, :, role].float()
     k = torch.ones(1, 1, 4)
     # onset4: onset in frames t-3..t ; pre_onset4: onset in frames t+1..t+4
     on4 = F.conv1d(F.pad(on[:, None], (3, 0)), k)[:, 0] > 0
     pre4 = F.conv1d(F.pad(on[:, None], (0, 4))[:, :, 1:], k)[:, 0] > 0
-    return {"speech": act, "silence": ~act, "onset": on > 0, "onset4": on4, "pre_onset4": pre4 & ~act}
+    m = {"speech": act, "silence": ~act, "onset": on > 0, "onset4": on4, "pre_onset4": pre4 & ~act}
+    if pause is not None:
+        u_act, a_pause, u_pause = active[idx, :, 1 - role], pause[idx, :, role], pause[idx, :, 1 - role]
+        m["resume"] = resume[idx, :, role]
+        m["user_pause"] = u_pause & ~act
+        m["gap"] = ~act & ~u_act & ~a_pause & ~u_pause
+    return m
+
+
+EXTRA = ("pause", "resume")
 
 
 def eval_windows(d: dict, frames: int) -> dict[str, torch.Tensor]:
     """Non-overlapping windows x both roles."""
     T = d["codes"].shape[1]
-    out = {k: [] for k in ("codes", "active", "onset", "role")}
+    keys = ["codes", "active", "onset"] + [k for k in EXTRA if k in d]
+    out = {k: [] for k in keys + ["role"]}
     for s in range(0, T - frames + 1, frames):
         for r in (0, 1):
-            for k in ("codes", "active", "onset"):
+            for k in keys:
                 out[k].append(d[k][:, s : s + frames])
             out["role"].append(torch.full((len(d["codes"]),), r))
     return {k: torch.cat(v) for k, v in out.items()}
@@ -89,20 +107,23 @@ def eval_windows(d: dict, frames: int) -> dict[str, torch.Tensor]:
 @torch.no_grad()
 def evaluate(model: FrameLM, ev: dict, mode: str, q: int, bs: int = 32) -> dict:
     model.eval()
-    agent, user, masks = [], [], []
+    agent, agent1, user, masks = [], [], [], []
     for i in range(0, len(ev["codes"]), bs):
         role = ev["role"][i : i + bs]
         x = view(ev["codes"][i : i + bs].long(), role, mode)
         lg = model(x)
         nll = F.cross_entropy(lg.reshape(-1, model.K), x.reshape(-1), reduction="none").reshape(x.shape) / LN2
         agent.append(nll[..., :q].sum(-1))
+        agent1.append(nll[..., 0])
         if mode == "duplex":
             user.append(nll[..., q:].sum(-1))
-        masks.append(frame_masks(ev["active"][i : i + bs], ev["onset"][i : i + bs], role))
-    agent = torch.cat(agent)
+        extra = {k: ev[k][i : i + bs] for k in EXTRA if k in ev}
+        masks.append(frame_masks(ev["active"][i : i + bs], ev["onset"][i : i + bs], role, **extra))
+    agent, agent1 = torch.cat(agent), torch.cat(agent1)
     m = {k: torch.cat([x[k] for x in masks]) for k in masks[0]}
     res = {"agent_nll_bits_per_frame": float(agent.mean()),
            "agent_by_type": {k: float(agent[v].mean()) for k, v in m.items()},
+           "agent_level1_by_type": {k: float(agent1[v].mean()) for k, v in m.items()},
            "frames_by_type": {k: int(v.sum()) for k, v in m.items()}, "eval_windows": len(agent)}
     if user:
         res["user_nll_bits_per_frame"] = float(torch.cat(user).mean())

@@ -48,3 +48,23 @@ def test_duplex_agent_prediction_ignores_current_user_frame():
             a, b = m(x), m(y)
         assert torch.allclose(a[0, :5, :q], b[0, :5, :q], atol=1e-6)
         assert not torch.allclose(a[0, 5], b[0, 5])
+
+
+def test_frame_masks_with_pauses():
+    T = 12
+    act = torch.zeros(1, T, 2, dtype=torch.bool)
+    on = torch.zeros(1, T, 2, dtype=torch.bool)
+    pause = torch.zeros(1, T, 2, dtype=torch.bool)
+    res = torch.zeros(1, T, 2, dtype=torch.bool)
+    act[0, 0:3, 1] = True  # user speaks, pauses (3-4), resumes (5-6), turn ends
+    pause[0, 3:5, 1] = True
+    act[0, 5:7, 1] = True
+    res[0, 5, 1] = True
+    act[0, 9:12, 0] = True  # agent turn after the gap 7-8
+    on[0, 9, 0] = True
+    m = tdc.frame_masks(act, on, torch.tensor([0]), pause=pause, resume=res)
+    assert m["user_pause"][0].nonzero().flatten().tolist() == [3, 4]
+    assert m["gap"][0].nonzero().flatten().tolist() == [7, 8]
+    assert not m["resume"].any()  # the resume belongs to the user
+    m1 = tdc.frame_masks(act, on, torch.tensor([1]), pause=pause, resume=res)
+    assert m1["resume"][0].nonzero().flatten().tolist() == [5]
