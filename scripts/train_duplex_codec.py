@@ -10,6 +10,8 @@ window.
 
 Models:
 * ``mono_*``   - FrameLM over the agent stream only (Q levels): it cannot hear the user.
+* ``listen_*`` - input as ``duplex``, but the loss covers only the agent's Q codes: the model
+  hears the user but does not have to predict the user.
 * ``duplex_*`` - FrameLM over [agent Q codes, user Q codes] = 2Q levels per frame
   (Moshi-style ordering: the agent's codes of frame t are predicted before the user's).
   The temporal input of frame t sums the embeddings of both streams, so the agent
@@ -49,6 +51,7 @@ VARIANTS = {
     "duplex_std_d1": dict(mode="duplex", depth="std", layers=1),
     "duplex_std_d2": dict(mode="duplex", depth="std", layers=2),
     "duplex_recur": dict(mode="duplex", depth="recur"),
+    "listen_recur": dict(mode="listen", depth="recur"),
 }
 LN2 = float(torch.log(torch.tensor(2.0)))
 
@@ -143,7 +146,10 @@ def run(args) -> None:
             role = torch.randint(2, (args.batch,), generator=g)
             c = torch.stack([trc[a, b : b + args.frames] for a, b in zip(i.tolist(), s.tolist())]).long()
             x = view(c, role, args.mode)
-            loss = F.cross_entropy(model(x).reshape(-1, K), x.reshape(-1))
+            lg = model(x)
+            if args.mode == "listen":  # input both streams, loss on the agent's codes only
+                lg, x = lg[..., :q, :], x[..., :q]
+            loss = F.cross_entropy(lg.reshape(-1, K), x.reshape(-1))
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -215,7 +221,7 @@ def main() -> None:
     ap.add_argument("--root", default="results/phase7_duplex_codec")
     ap.add_argument("--jobs", type=int, default=4)
     ap.add_argument("--seeds", type=int, nargs="+", default=[0, 1])
-    ap.add_argument("--mode", default="duplex", choices=["mono", "duplex"])
+    ap.add_argument("--mode", default="duplex", choices=["mono", "duplex", "listen"])
     ap.add_argument("--depth", default="std")
     ap.add_argument("--layers", type=int, default=1)
     ap.add_argument("--tlayers", type=int, default=4)
