@@ -11,6 +11,10 @@ Variants (d=128, 4 heads, 4x4 patches = 64 tokens, mean-pool classifier):
 * ``loop_rand``  - the same model trained with a random loop count T ~ U{1..7} per batch
                    (mean 4, so the same mean training FLOPs), so that it can be run with
                    any T at test time and stop early per image.
+* ``loop_sup``   - T=4, loss averaged over the classifier outputs after every loop
+                   (deep supervision; each loop's output goes through the coda and head).
+* ``loop_rand_ft`` - random T as ``loop_rand`` for the first 80 % of steps, then T=4.
+* ``loop_mix``   - per batch T=4 with probability 0.5, otherwise T ~ U{1..7}.
 
 Data: the 50k training images are split 45k train / 5k validation (fixed permutation);
 the 10k test images are only used for the reported numbers. Augmentation: random crop
@@ -46,7 +50,14 @@ VARIANTS = {
     "std_L3": dict(arch="standard", n_layers=3),
     "loop_T4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4),
     "loop_rand": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, rand_loops=(1, 7)),
+    # closing the gap between loop_T4 (best at T=4) and loop_rand (usable at any T):
+    "loop_sup": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup=True),
+    "loop_rand_ft": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, rand_loops=(1, 7),
+                         rand_until=0.8),
+    "loop_mix": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, rand_loops=(1, 7),
+                     p_fixed=0.5),
 }
+TRAIN_KEYS = ("rand_loops", "rand_until", "p_fixed", "deep_sup")
 MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(1, 3, 1, 1)
 STD = torch.tensor([0.2470, 0.2435, 0.2616]).view(1, 3, 1, 1)
 TAUS = (0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.99)
@@ -118,13 +129,25 @@ def early_exit(cor: torch.Tensor, conf: torch.Tensor, tau: float) -> dict[str, f
     return {"tau": tau, "acc": acc, "mean_loops": (stop + 1).float().mean().item()}
 
 
+def train_loops(tk: dict, step: int, steps: int, fixed: int, g: torch.Generator) -> int | None:
+    """Loop count for one training batch (None = the model's default)."""
+    rand = tk.get("rand_loops")
+    if rand is None:
+        return None
+    if "rand_until" in tk and step > tk["rand_until"] * steps:
+        return fixed
+    if "p_fixed" in tk and float(torch.rand(1, generator=g)) < tk["p_fixed"]:
+        return fixed
+    return int(torch.randint(rand[0], rand[1] + 1, (1,), generator=g))
+
+
 def run(args) -> None:
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     torch.set_num_threads(args.threads)
     torch.manual_seed(args.seed)
     v = dict(VARIANTS[args.variant])
-    rand = v.pop("rand_loops", None)
+    tk = {k: v.pop(k) for k in TRAIN_KEYS if k in v}
     cfg = ModelConfig(vocab_size=10, d_model=args.d_model, n_heads=args.heads, **v)
     model = build_vit(cfg, image_size=32, patch=args.patch)
     data = load_cifar10(args.data)
@@ -150,9 +173,14 @@ def run(args) -> None:
             i = torch.randint(len(xtr), (args.batch,), generator=g)
             xb = normalize(augment(xtr[i], g))
             kw = {}
-            if rand is not None:
-                kw["num_loops"] = int(torch.randint(rand[0], rand[1] + 1, (1,), generator=g))
-            loss = F.cross_entropy(model(xb, **kw).logits, ytr[i], label_smoothing=args.label_smoothing)
+            T = train_loops(tk, step, args.steps, cfg.num_loops, g)
+            if T is not None:
+                kw["num_loops"] = T
+            if tk.get("deep_sup"):
+                lgs = model(xb, return_all=True, **kw).all_logits
+                loss = sum(F.cross_entropy(lg, ytr[i], label_smoothing=args.label_smoothing) for lg in lgs) / len(lgs)
+            else:
+                loss = F.cross_entropy(model(xb, **kw).logits, ytr[i], label_smoothing=args.label_smoothing)
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)

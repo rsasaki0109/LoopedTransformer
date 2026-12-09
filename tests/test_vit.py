@@ -57,3 +57,22 @@ def test_augment_keeps_shape_and_dtype():
     x = torch.randint(0, 256, (6, 3, 32, 32), dtype=torch.uint8)
     y = tv.augment(x, torch.Generator().manual_seed(0))
     assert y.shape == x.shape and y.dtype == torch.uint8
+
+
+def test_train_loops_schedules():
+    g = torch.Generator().manual_seed(0)
+    assert tv.train_loops({}, 1, 100, 4, g) is None
+    assert tv.train_loops({"deep_sup": True}, 1, 100, 4, g) is None
+    r = [tv.train_loops({"rand_loops": (1, 7)}, s, 100, 4, g) for s in range(1, 200)]
+    assert set(r) == set(range(1, 8))
+    ft = {"rand_loops": (1, 7), "rand_until": 0.8}
+    assert all(tv.train_loops(ft, s, 100, 4, g) == 4 for s in range(81, 101))
+    assert len({tv.train_loops(ft, s, 100, 4, g) for s in range(1, 81)}) > 1
+    mix = [tv.train_loops({"rand_loops": (1, 7), "p_fixed": 0.5}, 1, 100, 4, g) for _ in range(2000)]
+    assert 0.5 < sum(t == 4 for t in mix) / len(mix) < 0.65  # 0.5 + 0.5/7
+
+
+def test_variants_build():
+    for name, v in tv.VARIANTS.items():
+        v = {k: x for k, x in v.items() if k not in tv.TRAIN_KEYS}
+        build_vit(ModelConfig(vocab_size=10, d_model=32, n_heads=4, **v), 8, 4)
