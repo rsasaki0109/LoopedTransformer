@@ -78,3 +78,15 @@ each stage can be measured on CPU before audio is involved.
 | 7.5 | Real speech tokens: pre-tokenize audio with an existing neural codec (offline), 2-stream model à la dGSLM / Moshi | 🟡 single-stream done: Mimi tokens of LibriSpeech 100 h, depth/temporal comparison incl. 12000-step confirmation ([§7](phase7_duplex.md#7-real-codec-tokens-mimi-tokens-of-librispeech-roadmap-75-first-part)); 2-stream on pseudo-dialogues mixed from LibriSpeech ([§7D](phase7_duplex.md#7d-two-streams-pseudo-dialogues-from-librispeech-roadmap-75-second-part)), with a turn-end cue control ([§7E](phase7_duplex.md#7e-does-a-prosodic-turn-end-cue-make-listening-pay-off)); real conversational 2-channel data needs a licensed corpus |
 | 7.6 | Looped depth decoder for the codebooks within a frame (loop index = codebook level) | ✅ synthetic RVQ, incl. KV-cached baselines ([§6](phase7_duplex.md#6-depth-decoder-for-multi-codebook-frames-roadmap-76)) |
 | 7.7 | Japanese duplex dialogue data (cf. J-Moshi) and evaluation (turn-taking timing, backchannel, latency) | ⬜ |
+
+## Phase 8 — Looped Vision Transformer
+
+Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
+
+| Item | Status |
+|---|---|
+| ViT ends (patch embedding, mean-pool classifier) on the standard / looped cores | ✅ `vision/` |
+| CIFAR-10 on CPU: same-FLOPs / same-params comparison, 2 seeds | ✅ looped 75.5 % vs 74.5 % (2× params) / 74.2 % (same params), 20 epochs |
+| Test-time loop count, random-depth training | ✅ fixed-T model only good near T; random-T flat but −2.7 points |
+| Per-image early exit (confidence) incl. real batch-1 CPU timing | ✅ works only with random-T training; no measured wall-clock gain |
+| Longer training, learned halting, per-token depth, ImageNet scale | ⬜ |
