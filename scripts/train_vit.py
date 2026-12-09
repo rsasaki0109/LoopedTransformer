@@ -169,7 +169,7 @@ def run(args) -> None:
                             "time_s": prior_s + time.time() - t0, "resumed": resumed}, ckpt.with_suffix(".tmp"))
                 ckpt.with_suffix(".tmp").replace(ckpt)
         train_s = prior_s + time.time() - t0
-    L = args.max_test_loops if model.is_looped else 1
+    L = max(args.max_test_loops, cfg.num_loops) if model.is_looped else 1
     cor, conf = per_loop_logits(model, data["x_test"], data["y_test"], L)
     res = {"name": out.name, "variant": args.variant, "args": vars(args), "config": cfg.to_dict(),
            "env": environment_info(), "params_total": model.num_params(),
