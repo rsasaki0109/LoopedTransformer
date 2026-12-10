@@ -88,5 +88,6 @@ Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
 | ViT ends (patch embedding, mean-pool classifier) on the standard / looped cores | ✅ `vision/` |
 | CIFAR-10 on CPU: same-FLOPs / same-params comparison, 2 seeds | ✅ looped 75.5 % vs 74.5 % (2× params) / 74.2 % (same params), 20 epochs |
 | Test-time loop count, random-depth training | ✅ fixed-T model only good near T; random-T flat but −2.7 points |
-| Per-image early exit (confidence) incl. real batch-1 CPU timing | ✅ works only with random-T training; no measured wall-clock gain |
+| Per-image early exit (confidence) incl. real batch-1 CPU timing | ✅ needs random-T or deep-supervision training; with deep supervision slightly ahead of a 3-block ViT on accuracy per block; no measured wall-clock gain at batch 1 (random-T model) |
+| Closing the fixed-T / anytime gap: deep supervision, random-then-fixed, mixed T | ✅ deep supervision best anytime (−0.9 points at T=4, +2.5 at T=1 vs random-T) |
 | Longer training, learned halting, per-token depth, ImageNet scale | ⬜ |

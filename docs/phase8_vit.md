@@ -151,6 +151,62 @@ Results in `results/phase8_vit/b1c37d2713/inference_s0.json`, from
 - **This timing is noisy:** the two "fixed T=4" rows are the same architecture and differ
   by 0.7 ms. Differences below about 1 ms in this table are not resolved.
 
+### 5. Closing the gap: deep supervision and mixed loop counts
+
+§2–3 left a trade-off:
+- `loop_T4` is the most accurate model, but works only at T≈4.
+- `loop_rand` works at any T and can exit early, but loses 2.7 points.
+
+Three more training schedules, all for the same model (prelude 1 + shared 1 + coda 1,
+0.61M params), 2 seeds each, otherwise as §1:
+- `loop_sup`: T=4. The loss is the mean of the classification losses after loops 1, 2,
+  3 and 4; every loop's state goes through the coda and head (deep supervision).
+- `loop_rand_ft`: T ~ U{1..7} for the first 80 % of steps, then T=4.
+- `loop_mix`: per batch, T=4 with probability 0.5, otherwise T ~ U{1..7}.
+
+Test accuracy (%) by loop count, mean of 2 seeds; T=4 per seed in brackets:
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=6 | T=8 | T=12 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `loop_T4` (§2) | 43.35 | 69.89 | 74.52 | **75.52** (75.82 / 75.22) | 74.67 | 72.48 | 67.67 |
+| `loop_rand` (§2) | 71.29 | 72.76 | 72.85 | 72.82 (72.52 / 73.12) | 72.78 | 72.58 | 72.22 |
+| `loop_sup` | **73.81** | 74.77 | 74.80 | 74.59 (74.76 / 74.42) | 74.08 | 73.52 | 72.48 |
+| `loop_rand_ft` | 70.54 | 72.64 | 72.96 | 73.04 (72.64 / 73.44) | 72.86 | 72.76 | 72.16 |
+| `loop_mix` | 70.49 | 73.31 | 73.66 | 73.87 (74.21 / 73.53) | 73.63 | 73.25 | 72.59 |
+
+Early exit (max 4 loops), accuracy % / mean loops:
+
+| τ | `loop_rand` | `loop_sup` | `loop_rand_ft` | `loop_mix` |
+|---|---|---|---|---|
+| 0.5 | 72.38 / 1.52 | **74.61 / 1.44** | 72.10 / 1.51 | 72.78 / 1.48 |
+| 0.6 | 72.73 / 1.87 | 74.77 / 1.75 | 72.73 / 1.87 | 73.43 / 1.81 |
+| 0.7 | 72.78 / 2.22 | 74.70 / 2.08 | 72.97 / 2.22 | 73.75 / 2.15 |
+| 0.9 | 72.81 / 3.10 | 74.60 / 2.96 | 73.04 / 3.10 | 73.88 / 3.03 |
+
+- **Deep supervision gives the best anytime model.**
+  - `loop_sup` is 1.8 points above `loop_rand` at T=4 and 2.5 points above it at T=1.
+  - It is 0.9 points below `loop_T4` at T=4, and peaks at T=2–3 rather than at its
+    training T.
+- **With `loop_sup`, early exit finally beats the plain small model on accuracy for
+  compute, by a little.**
+  - At τ=0.5 it uses 1.44 loops, i.e. 1 + 1.44 + 1 = 3.44 blocks on average, for 74.61 %
+    (74.8 / 74.4).
+  - `std_L3` uses 3 blocks for 74.15 % (74.19 / 74.12); both seeds of `loop_sup` are
+    above both seeds of `std_L3`.
+  - At exactly 3 blocks (T=1) `loop_sup` is 0.34 points below `std_L3`, at the same
+    parameters.
+  - So the gain is +0.46 points for 15 % more mean compute, from spending the extra loops
+    only on the images that need them. As §4 measured, at batch 1 on CPU the per-loop
+    decoding overhead can eat such a saving in wall-clock time; this table counts blocks,
+    not milliseconds.
+- **Mixing in fixed-T batches helps less:**
+  - `loop_mix` recovers 1.05 of the 2.7 points.
+  - Switching to T=4 for the last 20 % (`loop_rand_ft`) recovers 0.22.
+- **Cost:** deep supervision decodes after every training loop. Its runs took 2.6 h
+  instead of about 1.9 h for `loop_T4` under the same 4-process load, i.e. about +35 %.
+  Different numbers of processes shared the CPU during parts of these runs, so this is
+  approximate.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter, and also per FLOP, in this setting.**
@@ -165,17 +221,22 @@ Results in `results/phase8_vit/b1c37d2713/inference_s0.json`, from
   - Trained at a random T, it is usable at any T, from 71.3 % at T=1, but it loses 2.7
     points at its best.
   - Neither gains from more loops than trained.
-- **Per-image early exit works only with random-depth training.** Even then it is
-  dominated by a plain 3-block ViT on accuracy for compute, and at batch 1 on CPU the
-  saved loops did not show up as measured time.
+- **Per-image early exit needs a model trained for it.**
+  - With random-depth training, early exit is dominated by a plain 3-block ViT on
+    accuracy for compute, and at batch 1 on CPU the saved loops did not show up as
+    measured time.
+  - With deep supervision (§5) it is slightly ahead of that ViT: 74.6 % at 3.44 blocks
+    on average, against 74.2 % at 3 blocks. The best fixed-T accuracy then drops by 0.9
+    points.
 - **On CPU, the looped ViT runs at the speed of the standard ViT with the same FLOPs.**
   The gain is in parameters and memory, not speed.
 
 ## Not done yet
 
 - Longer training (100+ epochs) and larger width.
-- Random depth only in part of training, or intermediate supervision, to close the
-  2.7-point gap.
+- Deep supervision with random T, or with lower weight on early loops, to also recover the
+  0.9 points at T=4.
+- Batch-1 wall-clock timing of `loop_sup` early exit.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.
