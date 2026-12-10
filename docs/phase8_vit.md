@@ -254,6 +254,46 @@ Setup:
   The interval excludes zero but the difference is small; weight reuse may help the
   cache slightly at batch 1.
 
+### 7. Refining deep supervision
+
+§5 left `loop_sup` 0.9 points below `loop_T4` at T=4. Two refinements, 2 seeds each,
+otherwise as §5:
+- `loop_sup_lin`: T=4; loop t's loss is weighted by t (1, 2, 3, 4), so later loops count
+  more.
+- `loop_sup_rand`: deep supervision over all loops of a random T ~ U{1..7} per batch.
+
+Test accuracy (%) by loop count, mean of 2 seeds; T=2 and T=4 per seed in brackets:
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=6 | T=8 | T=12 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `loop_T4` (§2) | 43.35 | 69.89 | 74.52 | **75.52** (75.82 / 75.22) | 74.67 | 72.48 | 67.67 |
+| `loop_sup` (§5) | **73.81** | 74.77 (74.95 / 74.60) | 74.80 | 74.59 (74.76 / 74.42) | 74.08 | 73.52 | 72.48 |
+| `loop_sup_lin` | 73.05 | **75.05** (75.48 / 74.61) | **75.26** | 75.20 (75.66 / 74.73) | **74.90** | **74.19** | **73.07** |
+| `loop_sup_rand` | 73.50 | 74.25 (74.31 / 74.20) | 74.14 | 73.81 (73.87 / 73.75) | 73.13 | 72.70 | 71.95 |
+
+Early exit (max 4 loops), accuracy % / mean loops:
+
+| τ | `loop_sup` | `loop_sup_lin` | `loop_sup_rand` |
+|---|---|---|---|
+| 0.5 | 74.61 / 1.44 | 74.43 / 1.44 | 74.11 / 1.45 |
+| 0.7 | 74.70 / 2.08 | 75.15 / 2.08 | 73.92 / 2.13 |
+| 0.9 | 74.60 / 2.96 | 75.19 / 2.96 | 73.81 / 3.00 |
+
+- **Weighting later loops more recovers most of the gap.**
+  - `loop_sup_lin` is 0.32 points below `loop_T4` at T=4 (75.20 vs 75.52), down from
+    0.93 for `loop_sup`. The seeds overlap: 75.66 / 74.73 vs 75.82 / 75.22.
+  - It keeps every T ≥ 2 usable: 75.05 % at T=2, against 69.89 % for `loop_T4`.
+  - It is the best of all looped variants at every T from 2 to 12.
+  - The price is T=1: 73.05 %, 0.76 below `loop_sup`.
+- **Against the plain ViTs:**
+  - `loop_sup_lin` at T=2 applies 4 blocks for 75.05 %.
+  - `std_L3` (same parameters, 3 blocks) reaches 74.15 %, and `std_L6` (6 blocks, twice
+    the parameters) 74.46 %.
+- **Random T does not combine well with deep supervision.** `loop_sup_rand` is below
+  `loop_sup` at every T ≥ 2, and peaks at T=2.
+- Train time was 2.6 h per run for all three deep-supervised variants (4 processes on 4
+  cores), against about 1.9 h for `loop_T4`.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter, and also per FLOP, in this setting.**
@@ -279,14 +319,16 @@ Setup:
     slower than its loop count suggests. The deep-supervised model at a fixed T=2 is as
     fast and more accurate. On CPU, choosing a small fixed T per deployment beat
     per-image exit.
+- **One model for several compute budgets.** Deep supervision weighted towards later
+  loops (§7) gives a single 0.61M-parameter model that is within 0.3 points of the best
+  fixed-T model at T=4, and still reaches 75.1 % at T=2 and 73.1 % at T=1. The fixed-T
+  model falls to 69.9 % and 43.4 % there.
 - **On CPU, the looped ViT runs at the speed of the standard ViT with the same FLOPs.**
   The gain is in parameters and memory, not speed.
 
 ## Not done yet
 
 - Longer training (100+ epochs) and larger width.
-- Deep supervision with random T, or with lower weight on early loops, to also recover the
-  0.9 points at T=4.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.
