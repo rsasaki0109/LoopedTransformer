@@ -76,3 +76,15 @@ def test_variants_build():
     for name, v in tv.VARIANTS.items():
         v = {k: x for k, x in v.items() if k not in tv.TRAIN_KEYS}
         build_vit(ModelConfig(vocab_size=10, d_model=32, n_heads=4, **v), 8, 4)
+
+
+def test_deep_sup_loss_weights():
+    y = torch.tensor([0, 1])
+    good = torch.tensor([[9.0, 0.0], [0.0, 9.0]])
+    bad = -good
+    lg = [bad, good]  # loop 1 wrong, loop 2 right
+    eq = tv.deep_sup_loss(lg, y, True, 0.0)
+    lin = tv.deep_sup_loss(lg, y, "linear", 0.0)
+    ce = lambda x: torch.nn.functional.cross_entropy(x, y)  # noqa: E731
+    torch.testing.assert_close(eq, (ce(bad) + ce(good)) / 2)
+    torch.testing.assert_close(lin, (ce(bad) + 2 * ce(good)) / 3)

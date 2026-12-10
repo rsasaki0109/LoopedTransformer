@@ -250,7 +250,7 @@ Setup:
   - Against `std_L3`, the same parameters, it is 0.94 points more accurate for 0.24 ms
     more (+15 %).
   - On the 2-seed, full-test numbers of §5 the same comparison is 74.77 % vs 74.15 %.
-- The looped models at T=4 are about 0.1–0.3 ms faster than `std_L6` at the same FLOPs.
+- The looped models at T=4 are 0.15–0.34 ms faster than `std_L6` at the same FLOPs.
   The interval excludes zero but the difference is small; weight reuse may help the
   cache slightly at batch 1.
 

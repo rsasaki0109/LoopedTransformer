@@ -15,6 +15,8 @@ Variants (d=128, 4 heads, 4x4 patches = 64 tokens, mean-pool classifier):
                    (deep supervision; each loop's output goes through the coda and head).
 * ``loop_rand_ft`` - random T as ``loop_rand`` for the first 80 % of steps, then T=4.
 * ``loop_mix``   - per batch T=4 with probability 0.5, otherwise T ~ U{1..7}.
+* ``loop_sup_lin`` - as ``loop_sup``, but loop t's loss weighted by t (later loops count more).
+* ``loop_sup_rand`` - deep supervision over all loops of a random T ~ U{1..7}.
 
 Data: the 50k training images are split 45k train / 5k validation (fixed permutation);
 the 10k test images are only used for the reported numbers. Augmentation: random crop
@@ -56,6 +58,10 @@ VARIANTS = {
                          rand_until=0.8),
     "loop_mix": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, rand_loops=(1, 7),
                      p_fixed=0.5),
+    # deep supervision, refined:
+    "loop_sup_lin": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="linear"),
+    "loop_sup_rand": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup=True,
+                          rand_loops=(1, 7)),
 }
 TRAIN_KEYS = ("rand_loops", "rand_until", "p_fixed", "deep_sup")
 MEAN = torch.tensor([0.4914, 0.4822, 0.4465]).view(1, 3, 1, 1)
@@ -129,6 +135,12 @@ def early_exit(cor: torch.Tensor, conf: torch.Tensor, tau: float) -> dict[str, f
     return {"tau": tau, "acc": acc, "mean_loops": (stop + 1).float().mean().item()}
 
 
+def deep_sup_loss(lgs: list[torch.Tensor], y: torch.Tensor, mode, label_smoothing: float) -> torch.Tensor:
+    """Weighted mean of the per-loop losses: equal weights, or weight t for loop t ("linear")."""
+    w = [float(t + 1) if mode == "linear" else 1.0 for t in range(len(lgs))]
+    return sum(wt * F.cross_entropy(lg, y, label_smoothing=label_smoothing) for wt, lg in zip(w, lgs)) / sum(w)
+
+
 def train_loops(tk: dict, step: int, steps: int, fixed: int, g: torch.Generator) -> int | None:
     """Loop count for one training batch (None = the model's default)."""
     rand = tk.get("rand_loops")
@@ -178,7 +190,7 @@ def run(args) -> None:
                 kw["num_loops"] = T
             if tk.get("deep_sup"):
                 lgs = model(xb, return_all=True, **kw).all_logits
-                loss = sum(F.cross_entropy(lg, ytr[i], label_smoothing=args.label_smoothing) for lg in lgs) / len(lgs)
+                loss = deep_sup_loss(lgs, ytr[i], tk["deep_sup"], args.label_smoothing)
             else:
                 loss = F.cross_entropy(model(xb, **kw).logits, ytr[i], label_smoothing=args.label_smoothing)
             opt.zero_grad(set_to_none=True)
