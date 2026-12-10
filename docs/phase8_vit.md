@@ -294,6 +294,62 @@ Early exit (max 4 loops), accuracy % / mean loops:
 - Train time was 2.6 h per run for all three deep-supervised variants (4 processes on 4
   cores), against about 1.9 h for `loop_T4`.
 
+### 8. Longer training: 60 epochs
+
+All results above come from 7000 steps (about 20 epochs). To check whether the ranking
+holds with longer training, four variants were trained for 21000 steps (about 60
+epochs), with `--eval_every 1500` and otherwise the same settings.
+- One seed (seed 0) only, so the comparison is with the seed-0 runs at 20 epochs.
+- Results in `results/phase8_vit_long/b1c37d2713/*/result.json`.
+- Each run resumed 2–7 times across container restarts. Train time: 2.8 h for `std_L3`,
+  5.0–5.2 h for `std_L6` / `loop_T4`, 7.6 h for `loop_sup_lin`, mostly with 4 processes
+  sharing 4 cores.
+
+Test accuracy (%), seed 0:
+
+| Variant | Params | Blocks applied | 20 epochs | **60 epochs** |
+|---|---:|---:|---:|---:|
+| `std_L3` | 0.61M | 3 | 74.19 | 80.22 |
+| `std_L6` | 1.21M | 6 | 74.35 | 80.93 |
+| `loop_T4` | 0.61M | 6 | 75.82 | 80.97 |
+| `loop_sup_lin` (T=4) | 0.61M | 6 | 75.66 | **81.88** |
+
+By loop count at 60 epochs (%):
+
+| T | 1 | 2 | 3 | 4 | 6 | 8 | 12 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| `loop_T4` | 46.53 | 72.63 | 79.47 | **80.97** | 80.33 | 78.34 | 72.54 |
+| `loop_sup_lin` | 78.50 | 81.14 | 81.73 | **81.88** | 81.56 | 80.82 | 79.45 |
+
+Early exit at 60 epochs (max 4 loops), accuracy % / mean loops:
+
+| τ | `loop_T4` | `loop_sup_lin` |
+|---|---|---|
+| 0.5 | 57.59 / 1.30 | 80.18 / 1.17 |
+| 0.7 | 67.29 / 1.74 | 81.10 / 1.57 |
+| 0.9 | 77.64 / 2.69 | 81.93 / 2.29 |
+
+- **The lead of fixed-T looping over the same-FLOPs ViT disappears with longer
+  training.**
+  - `loop_T4` vs `std_L6`: +1.47 points at 20 epochs, +0.04 at 60 epochs.
+  - It stays 0.75 points above `std_L3`, which has the same parameters.
+- **Deep supervision weighted towards later loops becomes the best model.**
+  - At 20 epochs `loop_sup_lin` was 0.16 points below `loop_T4` (seed 0).
+  - At 60 epochs it is 0.91 points above `loop_T4` and 0.95 above `std_L6`, which has
+    twice the parameters.
+  - With this one seed, deep supervision looks like a regulariser that pays off with
+    longer training.
+- **The anytime property stays and becomes stronger.**
+  - `loop_sup_lin` at T=2 (4 blocks) reaches 81.14 %, above `std_L6` at 6 blocks
+    (80.93 %).
+  - At T=1 (3 blocks) it reaches 78.50 %, 1.7 points below `std_L3` at 3 blocks.
+  - With early exit at τ=0.9 it uses 2.29 loops on average for 81.93 %. §6 showed that
+    on CPU at batch 1 a small fixed T is the better way to cash in such savings.
+- `loop_T4` still works only near its trained T: 46.5 % at T=1, 72.5 % at T=12.
+- **Limit: one seed.** The seed-to-seed spread at 20 epochs was up to 0.9 points
+  (`loop_sup_lin` 75.66 / 74.73). The 0.9-point lead of `loop_sup_lin` at 60 epochs
+  needs more seeds to be confirmed.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter, and also per FLOP, in this setting.**
@@ -301,8 +357,11 @@ Early exit (max 4 loops), accuracy % / mean loops:
     6-block ViT with twice the parameters and the same FLOPs, and 74.2 % for a 3-block
     ViT with the same parameters.
   - Seeds agree.
-  - Limits: 20 epochs (not converged), d=128, 2 seeds. Longer training may change the
-    ranking, as it did for the depth decoders in §7C of Phase 7.
+  - Limits: 20 epochs (not converged), d=128, 2 seeds.
+  - **At 60 epochs (§8, one seed) the fixed-T looped ViT only ties the same-FLOPs ViT**
+    (80.97 % vs 80.93 %). It stays ahead of the same-parameters ViT (80.22 %).
+  - At 60 epochs the deep-supervised looped ViT (§7–8) is the best model: 81.88 % at T=4
+    and 81.14 % at T=2, with half the parameters of `std_L6`.
 - **The test-time loop count is not free.**
   - Trained at a fixed T, the model is good only near that T.
   - Trained at a random T, it is usable at any T, from 71.3 % at T=1, but it loses 2.7
@@ -328,7 +387,7 @@ Early exit (max 4 loops), accuracy % / mean loops:
 
 ## Not done yet
 
-- Longer training (100+ epochs) and larger width.
+- More seeds at 60+ epochs, and larger width.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.

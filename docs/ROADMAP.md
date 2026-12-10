@@ -91,4 +91,5 @@ Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
 | Per-image early exit (confidence) incl. real batch-1 CPU timing | ✅ needs random-T or deep-supervision training; with deep supervision slightly ahead of a 3-block ViT on accuracy per block; no measured wall-clock gain at batch 1 (random-T model) |
 | Closing the fixed-T / anytime gap: deep supervision (equal / linear weights / random T), random-then-fixed, mixed T | ✅ linearly weighted deep supervision: −0.3 points at T=4 vs fixed-T, 75.1 % at T=2 |
 | Paired batch-1 timing of early exit vs fixed T | ✅ per-loop decoding makes exit slower than a small fixed T at equal accuracy |
-| Longer training, learned halting, per-token depth, ImageNet scale | ⬜ |
+| 60-epoch check (1 seed) | ✅ fixed-T lead over same-FLOPs ViT vanishes (+0.04); linearly weighted deep supervision best (81.9 % vs 80.9 %) |
+| More seeds at 60+ epochs, learned halting, per-token depth, ImageNet scale | ⬜ |
