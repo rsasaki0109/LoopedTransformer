@@ -207,6 +207,53 @@ Early exit (max 4 loops), accuracy % / mean loops:
   Different numbers of processes shared the CPU during parts of these runs, so this is
   approximate.
 
+### 6. Batch-1 wall-clock of early exit, paired
+
+§4 could not resolve differences below about 1 ms, because each setting was timed in its
+own pass. Here every configuration runs on every image in a fresh random order, so the
+timings are paired.
+
+Setup:
+- Seed-0 models, 1 thread, the first 5000 test images, on the idle machine.
+- Results in `results/phase8_vit/b1c37d2713/inference_paired_s0.json`, from
+  `benchmarks/vit_inference.py --paired`.
+- Δ is the mean per-image time difference to `std_L3` with its 95 % interval.
+- Accuracy here is on those 5000 images for seed 0 only, so it differs from the 2-seed,
+  10k-image numbers above.
+
+| Configuration | Blocks (mean) | Acc | Mean ms | Median ms | Δ vs `std_L3` [ms] |
+|---|---:|---:|---:|---:|---:|
+| `std_L3` | 3 | 74.32 % | 1.562 | 1.507 | 0 |
+| `std_L6` | 6 | 73.86 % | 2.956 | 2.854 | +1.394 ± 0.008 |
+| `loop_T4`, T=4 | 6 | 76.06 % | 2.807 | 2.689 | +1.245 ± 0.006 |
+| `loop_rand`, T=4 | 6 | 73.04 % | 2.684 | 2.555 | +1.122 ± 0.007 |
+| `loop_rand`, τ=0.7 | 4.23 | 72.96 % | 2.568 | 1.779 | +1.006 ± 0.036 |
+| `loop_sup`, T=1 | 3 | 74.10 % | 1.393 | 1.321 | −0.169 ± 0.006 |
+| `loop_sup`, T=2 | 4 | 75.26 % | 1.801 | 1.716 | +0.240 ± 0.007 |
+| `loop_sup`, T=4 | 6 | 74.82 % | 2.619 | 2.490 | +1.057 ± 0.010 |
+| `loop_sup`, τ=0.5 | 3.43 | 74.80 % | 1.778 | 1.350 | +0.216 ± 0.025 |
+| `loop_sup`, τ=0.6 | 3.73 | 75.00 % | 2.051 | 1.389 | +0.489 ± 0.032 |
+| `loop_sup`, τ=0.7 | 4.08 | 74.90 % | 2.355 | 1.587 | +0.793 ± 0.036 |
+
+- **Each loop costs about 0.41 ms at batch 1** (`loop_sup` T=1 → T=4: +1.23 ms for 3
+  loops).
+- **Early exit costs more time than the loops it runs.**
+  - `loop_sup` at τ=0.5 runs 1.43 loops on average. At 0.41 ms per loop that predicts
+    about 1.57 ms; it took 1.78 ms.
+  - The extra 0.2 ms is the decode (coda + head) after each loop and the per-loop
+    confidence check.
+  - `loop_rand` at τ=0.7 ran 44 % fewer loops than at T=4 and saved only 0.12 ms
+    on average.
+- **A fixed small loop count beats confidence-based exit here.**
+  - `loop_sup` at fixed T=2 takes the same time as at τ=0.5 (1.80 vs 1.78 ms) and is
+    more accurate (75.26 % vs 74.80 %).
+  - Against `std_L3`, the same parameters, it is 0.94 points more accurate for 0.24 ms
+    more (+15 %).
+  - On the 2-seed, full-test numbers of §5 the same comparison is 74.77 % vs 74.15 %.
+- The looped models at T=4 are about 0.1–0.3 ms faster than `std_L6` at the same FLOPs.
+  The interval excludes zero but the difference is small; weight reuse may help the
+  cache slightly at batch 1.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter, and also per FLOP, in this setting.**
@@ -228,6 +275,10 @@ Early exit (max 4 loops), accuracy % / mean loops:
   - With deep supervision (§5) it is slightly ahead of that ViT: 74.6 % at 3.44 blocks
     on average, against 74.2 % at 3 blocks. The best fixed-T accuracy then drops by 0.9
     points.
+  - Measured at batch 1 on CPU (§6), per-loop decoding makes confidence-based exit
+    slower than its loop count suggests. The deep-supervised model at a fixed T=2 is as
+    fast and more accurate. On CPU, choosing a small fixed T per deployment beat
+    per-image exit.
 - **On CPU, the looped ViT runs at the speed of the standard ViT with the same FLOPs.**
   The gain is in parameters and memory, not speed.
 
@@ -236,7 +287,6 @@ Early exit (max 4 loops), accuracy % / mean loops:
 - Longer training (100+ epochs) and larger width.
 - Deep supervision with random T, or with lower weight on early loops, to also recover the
   0.9 points at T=4.
-- Batch-1 wall-clock timing of `loop_sup` early exit.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.

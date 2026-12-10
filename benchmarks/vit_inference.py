@@ -9,6 +9,12 @@
    loop (coda + head), stop when softmax confidence >= tau. Reports test accuracy, mean
    loops and measured mean latency per image on ``--n_exit`` test images, against the
    same model at a fixed loop count.
+3. ``--paired CFG ...``: the same, but every configuration (``model@T<k>`` fixed loops,
+   ``model@tau<x>`` early exit with at most the trained loop count, or a plain model name)
+   runs on every image in a fresh random order, so the per-image timings are paired and
+   drift of the machine affects all configurations alike. Reported per configuration:
+   accuracy, mean loops, mean / median ms, and the mean of the per-image difference to the
+   first configuration with a 95 % interval (normal approximation).
 """
 from __future__ import annotations
 
@@ -63,6 +69,49 @@ def exit_forward(m, x: torch.Tensor, tau: float, max_loops: int) -> tuple[torch.
     raise AssertionError
 
 
+@torch.no_grad()
+def run_cfg(models, cfg: str, x: torch.Tensor) -> tuple[torch.Tensor, int]:
+    name, _, mode = cfg.partition("@")
+    m = models[name][0]
+    if not mode:
+        return m(x).logits, 0
+    if mode.startswith("T"):
+        t = int(mode[1:])
+        return m(x, num_loops=t).logits, t
+    return exit_forward(m, x, float(mode[3:]), m.cfg.num_loops)
+
+
+def paired(models, data, cfgs: list[str], n: int) -> dict:
+    torch.set_num_threads(1)
+    xs, ys = data["x_test"][:n], data["y_test"][:n]
+    ms = {c: [] for c in cfgs}
+    cor = {c: 0 for c in cfgs}
+    loops = {c: 0 for c in cfgs}
+    for c in cfgs:  # warm-up
+        run_cfg(models, c, normalize(xs[:1]))
+    for i in range(len(xs)):
+        xi = normalize(xs[i : i + 1])
+        order = cfgs[:]
+        random.shuffle(order)
+        for c in order:
+            t0 = time.perf_counter()
+            lg, used = run_cfg(models, c, xi)
+            ms[c].append((time.perf_counter() - t0) * 1e3)
+            cor[c] += int(lg.argmax(-1).item() == ys[i].item())
+            loops[c] += used
+    out, ref = {}, ms[cfgs[0]]
+    for c in cfgs:
+        d = [a - b for a, b in zip(ms[c], ref)]
+        md, sd = st.mean(d), st.pstdev(d)
+        out[c] = {"acc": cor[c] / len(xs), "mean_loops": loops[c] / len(xs), "mean_ms": st.mean(ms[c]),
+                  "median_ms": st.median(ms[c]), "diff_ms_vs_first": md,
+                  "diff_ms_ci95": 1.96 * sd / len(d) ** 0.5}
+        print(f"{c:18s} acc {out[c]['acc']:.4f} loops {out[c]['mean_loops']:.2f} mean {out[c]['mean_ms']:.3f} ms "
+              f"median {out[c]['median_ms']:.3f}  vs {cfgs[0]}: {md:+.3f} +- {out[c]['diff_ms_ci95']:.3f} ms",
+              flush=True)
+    return {"n_images": len(xs), "threads": 1, "configs": out}
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--runs", required=True)
@@ -73,6 +122,8 @@ def main() -> None:
     ap.add_argument("--reps", type=int, default=30)
     ap.add_argument("--n_exit", type=int, default=1000)
     ap.add_argument("--taus", type=float, nargs="+", default=[0.7, 0.8, 0.9])
+    ap.add_argument("--paired", nargs="*", default=None)
+    ap.add_argument("--n_paired", type=int, default=2000)
     ap.add_argument("--out", default="")
     args = ap.parse_args()
     runs = Path(args.runs)
@@ -80,6 +131,11 @@ def main() -> None:
               if (p / "result.json").exists()}
     data = load_cifar10(args.data)
     res = {"env": environment_info(), "seed": args.seed, "latency": {}, "early_exit": {}}
+    if args.paired:
+        res["paired"] = paired(models, data, args.paired, args.n_paired)
+        if args.out:
+            Path(args.out).write_text(json.dumps(res, indent=1))
+        return
 
     # 1. latency / throughput
     cases = []
