@@ -92,5 +92,5 @@ Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
 | Closing the fixed-T / anytime gap: deep supervision (equal / linear weights / random T), random-then-fixed, mixed T | ✅ linearly weighted deep supervision: −0.3 points at T=4 vs fixed-T, 75.1 % at T=2 |
 | Paired batch-1 timing of early exit vs fixed T | ✅ per-loop decoding makes exit slower than a small fixed T at equal accuracy |
 | 60-epoch check (1 seed) | ✅ fixed-T lead over same-FLOPs ViT vanishes (+0.04); linearly weighted deep supervision best (81.9 % vs 80.9 %) |
-| 60 epochs, 3 seeds (`std_L6` vs `loop_sup_lin`) | ✅ loop_sup_lin 81.60 ± 0.24 vs 81.01 ± 0.22 (+0.59, ahead on every seed); T=2 ties std_L6 |
-| More seeds for other variants, longer training, learned halting, per-token depth, ImageNet scale | ⬜ |
+| 60 epochs, 3 seeds, 4 variants | ✅ loop_T4 ties same-FLOPs std_L6 (80.93 vs 81.01), +0.75 over same-params std_L3 (80.19); loop_sup_lin best on every seed (81.60, +0.59 over std_L6) |
+| Longer training, larger width, learned halting, per-token depth, ImageNet scale | ⬜ |

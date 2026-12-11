@@ -349,50 +349,79 @@ Early exit at 60 epochs (max 4 loops), accuracy % / mean loops:
 - **Limit: one seed.** The seed-to-seed spread at 20 epochs was up to 0.9 points
   (`loop_sup_lin` 75.66 / 74.73). The 3-seed check below revises the size of the lead.
 
-#### 8b. Three seeds at 60 epochs: `std_L6` vs `loop_sup_lin`
+#### 8b. Three seeds at 60 epochs, all four variants
 
-Seeds 1 and 2 were added for the two strongest models, with the same settings (21000
-steps). Each run resumed 5 (`std_L6`) or 7 (`loop_sup_lin`) times; train time 5.0 h and
-7.3 h with 4 processes sharing 4 cores.
+Seeds 1 and 2 were added for all four 60-epoch variants, with the same settings (21000
+steps). Each run resumed 2–7 times across container restarts. Train time per run:
+2.4–2.7 h (`std_L3`), 4.4–5.1 h (`std_L6`, `loop_T4`), 7.3–7.6 h (`loop_sup_lin`), mostly
+with 4 processes sharing 4 cores. Results in
+`results/phase8_vit_long/b1c37d2713/<variant>__s{0,1,2}/result.json`.
 
-Test accuracy (%) at 60 epochs, `loop_sup_lin` at T=4:
+Test accuracy (%) at 60 epochs (looped models at their trained T=4):
 
-| Variant | Params | seed 0 | seed 1 | seed 2 | **mean ± SD** |
-|---|---:|---:|---:|---:|---:|
-| `std_L6` | 1.21M | 80.93 | 80.84 | 81.25 | **81.01 ± 0.22** |
-| `loop_sup_lin` | 0.61M | 81.88 | 81.51 | 81.42 | **81.60 ± 0.24** |
-| difference | | +0.95 | +0.67 | +0.17 | **+0.59** |
+| Variant | Params | Blocks applied | seed 0 | seed 1 | seed 2 | **mean ± SD** |
+|---|---:|---:|---:|---:|---:|---:|
+| `std_L3` | 0.61M | 3 | 80.22 | 80.23 | 80.11 | **80.19 ± 0.07** |
+| `std_L6` | 1.21M | 6 | 80.93 | 80.84 | 81.25 | **81.01 ± 0.22** |
+| `loop_T4` | 0.61M | 6 | 80.97 | 80.91 | 80.92 | **80.93 ± 0.03** |
+| `loop_sup_lin` | 0.61M | 6 | 81.88 | 81.51 | 81.42 | **81.60 ± 0.24** |
 
-`loop_sup_lin` by loop count, 3-seed mean (%):
+Paired differences per seed (points):
+
+| Comparison | seed 0 | seed 1 | seed 2 | **mean** |
+|---|---:|---:|---:|---:|
+| `loop_T4` − `std_L6` (same FLOPs) | +0.04 | +0.07 | −0.33 | **−0.07** |
+| `loop_T4` − `std_L3` (same params) | +0.75 | +0.68 | +0.81 | **+0.75** |
+| `std_L6` − `std_L3` | +0.71 | +0.61 | +1.14 | **+0.82** |
+| `loop_sup_lin` − `std_L6` | +0.95 | +0.67 | +0.17 | **+0.59** |
+| `loop_sup_lin` − `loop_T4` | +0.91 | +0.60 | +0.50 | **+0.67** |
+
+By loop count, 3-seed mean (%):
 
 | T | 1 | 2 | 3 | 4 | 6 | 8 | 12 |
 |---|---:|---:|---:|---:|---:|---:|---:|
+| `loop_T4` | 41.18 | 72.38 | 79.66 | **80.93** | 80.08 | 77.71 | 72.12 |
 | `loop_sup_lin` | 78.62 | 81.02 | 81.52 | **81.60** | 81.22 | 80.57 | 79.29 |
 
-Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops: τ=0.5 80.14 / 1.17,
-τ=0.7 81.09 / 1.55, τ=0.9 81.62 / 2.25, τ=0.99 81.60 / 3.99.
+`loop_T4` at T=1 varies a lot between seeds (46.53 / 36.90 / 40.10).
 
-- **The lead holds on every seed but is smaller than seed 0 suggested:** +0.59 points
-  on average (seed 0 alone: +0.95), and only +0.17 on seed 2. It is about 2.5× the
-  seed SD of either model, with half the parameters and the same FLOPs.
-- **The anytime claim at T=2 shrinks to a tie:** 81.02 % at T=2 (4 blocks) against
-  81.01 % for `std_L6` at 6 blocks. T=3 (5 blocks) is 81.52 %.
-- Early exit at τ=0.9 matches the T=4 accuracy (81.62 %) at 2.25 loops on average.
-- Still 3 seeds and one width (d=128); `loop_T4` and `std_L3` were not re-run.
+Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops:
+
+| τ | `loop_T4` | `loop_sup_lin` |
+|---|---|---|
+| 0.5 | 49.74 / 1.23 | 80.14 / 1.17 |
+| 0.7 | 59.96 / 1.60 | 81.09 / 1.55 |
+| 0.9 | 73.22 / 2.46 | 81.62 / 2.25 |
+| 0.99 | 80.93 / 3.99 | 81.60 / 3.99 |
+
+- **Fixed-T looping ties the same-FLOPs ViT at 60 epochs:** `loop_T4` is 0.07 points
+  below `std_L6` on average (two seeds slightly above, one 0.33 below). The 20-epoch
+  lead (+1.47 on seed 0) does not survive longer training.
+- **Per parameter it keeps a clear lead:** +0.75 over `std_L3` (same 0.61M parameters),
+  on every seed (+0.68 to +0.81). That is almost as much as doubling the parameters
+  (`std_L6` − `std_L3` = +0.82).
+- **Linearly weighted deep supervision is the best model on every seed:** +0.59 over
+  `std_L6` (twice the parameters, same FLOPs) and +0.67 over `loop_T4`. The lead over
+  `std_L6` is smaller than seed 0 suggested (+0.95) and only +0.17 on seed 2.
+- **Anytime use:** `loop_sup_lin` at T=2 (4 blocks) ties `std_L6` at 6 blocks (81.02 vs
+  81.01 %), and at T=1 (3 blocks) is 1.6 points below `std_L3`. Early exit at τ=0.9
+  matches its T=4 accuracy at 2.25 loops. `loop_T4` is usable only at T=3–6.
+- Limits: 3 seeds, one width (d=128), 60 epochs, CIFAR-10 only.
 
 ## What this says
 
-- **A looped ViT is more accurate per parameter, and also per FLOP, in this setting.**
+- **A looped ViT is more accurate per parameter; per FLOP only with short training or deep supervision.**
   - Prelude + 1 shared block × 4 + coda reaches 75.5 % on CIFAR-10, against 74.5 % for a
     6-block ViT with twice the parameters and the same FLOPs, and 74.2 % for a 3-block
     ViT with the same parameters.
   - Seeds agree.
   - Limits: 20 epochs (not converged), d=128, 2 seeds.
-  - **At 60 epochs (§8, one seed) the fixed-T looped ViT only ties the same-FLOPs ViT**
-    (80.97 % vs 80.93 %). It stays ahead of the same-parameters ViT (80.22 %).
-  - At 60 epochs the deep-supervised looped ViT (§7–8) is the best model. Over 3 seeds
-    (§8b) it reaches 81.60 % at T=4 against 81.01 % for `std_L6`, which has twice the
-    parameters (+0.59, ahead on all 3 seeds), and ties `std_L6` at T=2 (81.02 %).
+  - **At 60 epochs (§8b, 3 seeds) the per-FLOP advantage is gone:** the fixed-T looped
+    ViT ties the same-FLOPs ViT (80.93 % vs 81.01 %). The per-parameter advantage
+    stays: +0.75 over the same-parameters ViT (80.19 %) on every seed.
+  - At 60 epochs the deep-supervised looped ViT (§7–8) is the best model on every
+    seed: 81.60 % at T=4, +0.59 over `std_L6` (twice the parameters) and +0.67 over
+    `loop_T4`. It ties `std_L6` at T=2 (81.02 %).
 - **The test-time loop count is not free.**
   - Trained at a fixed T, the model is good only near that T.
   - Trained at a random T, it is usable at any T, from 71.3 % at T=1, but it loses 2.7
@@ -418,7 +447,7 @@ Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops: τ=0.5 80.14 / 1
 
 ## Not done yet
 
-- More seeds at 60+ epochs for `loop_T4` / `std_L3`, longer training, and larger width.
+- Longer training (beyond 60 epochs) and larger width.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.
