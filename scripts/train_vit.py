@@ -240,6 +240,7 @@ def sweep(args) -> None:
                 continue
             jobs.append([sys.executable, __file__, "--data", args.data, "--variant", name, "--seed", str(seed),
                          "--steps", str(args.steps), "--batch", str(args.batch), "--d_model", str(args.d_model),
+                         "--heads", str(args.heads),
                          "--eval_every", str(args.eval_every), "--max_test_loops", str(args.max_test_loops),
                          "--out", str(o), *(["--checkpoint"] if args.checkpoint else [])])
     env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
