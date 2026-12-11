@@ -32,6 +32,21 @@ One 4-core Xeon, ≤1.6 M parameters, minutes of training per run, 1–6 seeds.
 | CPU latency | No fp32 latency gain from weight sharing at equal FLOPs on this large-L3 CPU |
 | Negative | Parity, pointer chasing, associative recall, graph reachability unlearned by every model, even with 4× steps |
 
+## Phase 8 headline results (measured; details in [docs/phase8_vit.md](docs/phase8_vit.md))
+
+A looped ViT on CIFAR-10, trained on the same 4-core Xeon: d=128 (d=192 in the last
+row), 60 epochs, 3 seeds unless noted. "Looped" means prelude + 1 shared block × 4 +
+coda: 0.61M parameters, the FLOPs of a 6-block ViT.
+
+| | Measured (test accuracy) |
+|---|---|
+| Same params | Looped 80.93 % vs 3-block ViT 80.19 % (+0.75 on every seed, close to the +0.82 from doubling the parameters) |
+| Same FLOPs | Ties the 6-block ViT, which has 2× the params (80.93 vs 81.01 %); the +1.1 lead at 20 epochs was a short-training effect |
+| Deep supervision, later loops weighted more | Best at d=128 on every seed: 81.60 %, +0.59 over the 6-block ViT; at d=192 (2 seeds) only +0.16, within noise |
+| One model, several budgets | With that deep supervision: 78.6 / 81.0 / 81.6 % at T=1/2/4; trained at fixed T=4 instead: 41 % at T=1 |
+| Per-image early exit | Softmax confidence: 81.5 % at 2.0 loops on average vs 81.0 % at fixed T=2. A learned halting head adds nothing here. Not faster at batch 1 on CPU, because of per-loop decoding |
+| CPU speed | Same as the standard ViT with equal FLOPs; the gain is parameters and memory |
+
 ## Install
 
 ```bash
@@ -118,10 +133,12 @@ src/looped_transformer/
   inference/     latency benchmark helper
   quantization/  dynamic INT8, INT8/INT4 weight fake-quant
   utils/         env fingerprint, RSS/CPU monitor, FLOPs (measured + analytic)
+  vision/        ViT ends (patch embedding, pooled classifier) on the same cores (Phase 8)
+  duplex/        toy full-duplex task and streaming evaluation (Phase 7)
   jepa/          (Phase 5, placeholder)
 configs/         base, tasks/, sweeps/
-scripts/         train, run_sweep, aggregate, plot_inference
-benchmarks/      cpu_inference, quantization_accuracy, profile_forward
+scripts/         train, run_sweep, aggregate, plot_inference, train_vit, halting_vit, …
+benchmarks/      cpu_inference, quantization_accuracy, profile_forward, vit_inference, …
 results/         measured results (JSON/CSV/plots; checkpoints are git-ignored)
 docs/            report, roadmap, related work, reproducibility
 ```
@@ -131,7 +148,8 @@ docs/            report, roadmap, related work, reproducibility
 * Language modelling (TinyStories / WikiText-2 / Japanese)
 * Looped JEPA world models
 * Looped MoE
-* Learned halting (ACT / PonderNet)
+* Learned halting trained jointly with the model (ACT / PonderNet); a post-hoc halting
+  head was tried for the ViT (Phase 8 §10)
 * Training at 5–50M parameters
 * A C++ / ONNX backend
 * Energy and cache-miss counters, which were not available on the measurement machine

@@ -6,6 +6,9 @@ over from sequences to images? And does it give the same things there:
 - a loop count that can change at test time;
 - per-image early exit.
 
+The conclusions are in [What this says](#what-this-says). Sections 1–7 use 20-epoch
+training, §8–9 use 60 epochs, and §10 adds a learned halting head on the 60-epoch models.
+
 All numbers below were measured on CPU. Each model was trained in one process with 1
 thread, 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machine `b1c37d2713`).
 
@@ -517,43 +520,49 @@ softmax 0.659 / 0.788 / 0.837 / 0.853, head_full 0.778 / 0.821 / 0.840 / 0.841.
 
 ## What this says
 
-- **A looped ViT is more accurate per parameter; per FLOP only with short training or deep supervision.**
-  - Prelude + 1 shared block × 4 + coda reaches 75.5 % on CIFAR-10, against 74.5 % for a
-    6-block ViT with twice the parameters and the same FLOPs, and 74.2 % for a 3-block
-    ViT with the same parameters.
-  - Seeds agree.
-  - Limits: 20 epochs (not converged), d=128, 2 seeds.
-  - **At 60 epochs (§8b, 3 seeds) the per-FLOP advantage is gone:** the fixed-T looped
-    ViT ties the same-FLOPs ViT (80.93 % vs 81.01 %). The per-parameter advantage
-    stays: +0.75 over the same-parameters ViT (80.19 %) on every seed.
-  - At 60 epochs the deep-supervised looped ViT (§7–8) is the best model on every
-    seed: 81.60 % at T=4, +0.59 over `std_L6` (twice the parameters) and +0.67 over
-    `loop_T4`. It ties `std_L6` at T=2 (81.02 %).
-  - **At d=192 (§9, 2 seeds) that lead shrinks to +0.16 and is within seed noise.**
-    Widening helped the standard ViT (+0.70) but hardly the looped one (+0.05); the
-    d=128 looped model (0.61M) is level with the d=192 standard ViT (2.69M).
-- **The test-time loop count is not free.**
-  - Trained at a fixed T, the model is good only near that T.
-  - Trained at a random T, it is usable at any T, from 71.3 % at T=1, but it loses 2.7
-    points at its best.
-  - Neither gains from more loops than trained.
-- **Per-image early exit needs a model trained for it.**
-  - With random-depth training, early exit is dominated by a plain 3-block ViT on
-    accuracy for compute, and at batch 1 on CPU the saved loops did not show up as
-    measured time.
-  - With deep supervision (§5) it is slightly ahead of that ViT: 74.6 % at 3.44 blocks
-    on average, against 74.2 % at 3 blocks. The best fixed-T accuracy then drops by 0.9
-    points.
-  - Measured at batch 1 on CPU (§6), per-loop decoding makes confidence-based exit
-    slower than its loop count suggests. The deep-supervised model at a fixed T=2 is as
-    fast and more accurate. On CPU, choosing a small fixed T per deployment beat
-    per-image exit.
-- **One model for several compute budgets.** Deep supervision weighted towards later
-  loops (§7) gives a single 0.61M-parameter model that is within 0.3 points of the best
-  fixed-T model at T=4, and still reaches 75.1 % at T=2 and 73.1 % at T=1. The fixed-T
-  model falls to 69.9 % and 43.4 % there.
-- **On CPU, the looped ViT runs at the speed of the standard ViT with the same FLOPs.**
-  The gain is in parameters and memory, not speed.
+The most trustworthy numbers are the 60-epoch runs (§8b: 3 seeds; §9: 2 seeds at
+d=192). The 20-epoch results (§§1–7) are from short, unconverged training. Where they
+disagree, the 60-epoch runs are the ones to go by.
+
+- **Per parameter, the looped ViT wins; per FLOP, only with deep supervision, and the
+  edge shrinks with width.**
+  - Fixed T=4 (prelude + 1 shared block × 4 + coda, 0.61M) at 60 epochs:
+    - +0.75 points over the 3-block ViT with the same parameters (80.93 vs 80.19 %), on
+      every seed. That is almost what doubling the parameters gives (+0.82).
+    - Ties the 6-block ViT with the same FLOPs (80.93 vs 81.01 %).
+    - At 20 epochs it led that ViT by 1.1 points (2 seeds), so short training
+      overstated the per-FLOP gain.
+  - With deep supervision weighted towards later loops (`loop_sup_lin`, §7), it is the
+    best model at d=128 on every seed: 81.60 %, +0.59 over the 6-block ViT with twice
+    the parameters.
+  - At d=192 (§9) that lead is +0.16 and within seed noise. Widening helped the
+    standard ViT (+0.70) but hardly the looped one (+0.05). The d=128 looped model
+    (0.61M) is level with the d=192 standard ViT (2.69M).
+- **One trained model can serve several compute budgets, but only if it is trained for
+  that.**
+  - Trained at a fixed T, the model is usable only near that T (60 epochs: 41 % at T=1,
+    72 % at T=12, 80.9 % at T=4).
+  - Random-T training makes every T usable but costs 2.7 points at the best T (20
+    epochs).
+  - Deep supervision weighted towards later loops keeps the best-T accuracy and makes
+    smaller T usable. At 60 epochs: 78.6 % at T=1 and 81.0 % at T=2, which ties the
+    6-block ViT, against 81.6 % at T=4.
+  - No model gains from more loops than it was trained with.
+- **Per-image early exit: the score is not the bottleneck, the CPU cost of exiting is.**
+  - For the deep-supervised model, softmax confidence is already a good exit score.
+    - 60 epochs: 81.5 % at 2.0 loops on average, against 81.0 % at a fixed T=2.
+    - A learned halting head (§10) did not improve on it.
+    - The head helps a model trained without deep supervision a lot (+5 to +6 points
+      at equal loops), but that model stays far behind.
+  - Measured at batch 1 on CPU (§6), decoding after every loop costs more than the
+    saved loops. So a small fixed T per deployment was faster than per-image exit at
+    equal accuracy.
+- **On CPU the looped ViT runs at the speed of the standard ViT with the same FLOPs.**
+  - The gain is in parameters and memory, not speed.
+  - Deep supervision costs training time, from decoding every loop:
+    - about +35 % at 20 epochs;
+    - +52 to +66 % in the 60-epoch runs, whose machine load varied, so this range is
+      only rough.
 
 ## Not done yet
 
@@ -563,3 +572,5 @@ softmax 0.659 / 0.788 / 0.837 / 0.853, head_full 0.778 / 0.821 / 0.840 / 0.841.
 - Loop embeddings.
 - ImageNet-scale data.
 - Per-token (rather than per-image) adaptive depth.
+- Batch-1 timing that avoids decoding after every loop (e.g. deciding the exit from the
+  core state), which §6 identified as the cost that cancels the saved loops.

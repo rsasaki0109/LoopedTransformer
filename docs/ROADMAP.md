@@ -81,7 +81,7 @@ each stage can be measured on CPU before audio is involved.
 
 ## Phase 8 — Looped Vision Transformer
 
-Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
+Details and measured results: [docs/phase8_vit.md](phase8_vit.md); conclusions in its "What this says" section and the README headline table.
 
 | Item | Status |
 |---|---|
