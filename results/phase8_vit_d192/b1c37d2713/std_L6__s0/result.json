@@ -1,0 +1,193 @@
+{
+ "name": "std_L6__s0",
+ "variant": "std_L6",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/cifar/cifar-10-batches-py",
+  "sweep": false,
+  "variants": null,
+  "variant": "std_L6",
+  "root": "results/phase8_vit",
+  "jobs": 4,
+  "seeds": [
+   0,
+   1
+  ],
+  "seed": 0,
+  "steps": 21000,
+  "batch": 128,
+  "lr": 0.001,
+  "wd": 0.05,
+  "label_smoothing": 0.1,
+  "d_model": 192,
+  "heads": 6,
+  "patch": 4,
+  "threads": 1,
+  "eval_every": 1500,
+  "max_test_loops": 12,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase8_vit_d192/b1c37d2713/std_L6__s0"
+ },
+ "config": {
+  "arch": "standard",
+  "vocab_size": 10,
+  "d_model": 192,
+  "n_heads": 6,
+  "d_ff": 768,
+  "dropout": 0.0,
+  "max_seq_len": 1024,
+  "pos_encoding": "rope",
+  "causal": false,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": false,
+  "n_layers": 6,
+  "n_prelude": 0,
+  "n_shared": 1,
+  "n_coda": 0,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "params_total": 2693184,
+ "effective_depth": 6,
+ "train_time_s": 29988.059826612473,
+ "resumed": 8,
+ "peak_rss_mb": 1352.19921875,
+ "log": [
+  {
+   "step": 1500,
+   "train_loss": 1.4516446590423584,
+   "val_acc": 0.5275999903678894,
+   "time_s": 2084.7239961624146
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.201282262802124,
+   "val_acc": 0.6525999903678894,
+   "time_s": 4233.426030874252
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.164261817932129,
+   "val_acc": 0.7021999955177307,
+   "time_s": 6389.510718822479
+  },
+  {
+   "step": 6000,
+   "train_loss": 1.240919589996338,
+   "val_acc": 0.7436000108718872,
+   "time_s": 8539.648537158966
+  },
+  {
+   "step": 7500,
+   "train_loss": 1.021715760231018,
+   "val_acc": 0.7541999816894531,
+   "time_s": 10752.617743968964
+  },
+  {
+   "step": 9000,
+   "train_loss": 0.8118058443069458,
+   "val_acc": 0.7616000175476074,
+   "time_s": 12876.501741170883
+  },
+  {
+   "step": 10500,
+   "train_loss": 0.8784648776054382,
+   "val_acc": 0.7900000214576721,
+   "time_s": 15004.025881528854
+  },
+  {
+   "step": 12000,
+   "train_loss": 0.8013968467712402,
+   "val_acc": 0.7861999869346619,
+   "time_s": 17146.58801817894
+  },
+  {
+   "step": 13500,
+   "train_loss": 0.8335371613502502,
+   "val_acc": 0.7936000227928162,
+   "time_s": 19305.215549707413
+  },
+  {
+   "step": 15000,
+   "train_loss": 0.6800521612167358,
+   "val_acc": 0.801800012588501,
+   "time_s": 21439.389760255814
+  },
+  {
+   "step": 16500,
+   "train_loss": 0.644279956817627,
+   "val_acc": 0.8001999855041504,
+   "time_s": 23574.27545452118
+  },
+  {
+   "step": 18000,
+   "train_loss": 0.626562237739563,
+   "val_acc": 0.8109999895095825,
+   "time_s": 25715.523198843002
+  },
+  {
+   "step": 19500,
+   "train_loss": 0.6471881866455078,
+   "val_acc": 0.8041999936103821,
+   "time_s": 27879.96920633316
+  },
+  {
+   "step": 21000,
+   "train_loss": 0.6418052315711975,
+   "val_acc": 0.8050000071525574,
+   "time_s": 29987.99869799614
+  }
+ ],
+ "test_acc": 0.8133000135421753
+}

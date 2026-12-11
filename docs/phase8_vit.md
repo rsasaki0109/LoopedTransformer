@@ -408,6 +408,48 @@ Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops:
   matches its T=4 accuracy at 2.25 loops. `loop_T4` is usable only at T=3–6.
 - Limits: 3 seeds, one width (d=128), 60 epochs, CIFAR-10 only.
 
+### 9. Wider model: d=192 (60 epochs)
+
+To check whether the lead of `loop_sup_lin` over `std_L6` holds for a wider model, both
+were trained at d=192 with 6 heads (head size 32 as before), 21000 steps, seeds 0 and 1,
+otherwise the same settings. Results in `results/phase8_vit_d192/b1c37d2713/`. Each run
+resumed 8 (`std_L6`) or 13 (`loop_sup_lin`) times; train time 8.3 h and 12.6 h, mostly
+with 4 processes sharing 4 cores. (`--heads` is now passed on by `--sweep`; all earlier
+runs used the default of 4 heads.)
+
+Test accuracy (%) at 60 epochs, seeds 0 and 1 (d=128 rows are the same seeds from §8b):
+
+| Width | Variant | Params | seed 0 | seed 1 | **mean** |
+|---|---|---:|---:|---:|---:|
+| d=128 | `std_L6` | 1.21M | 80.93 | 80.84 | **80.88** |
+| d=128 | `loop_sup_lin` (T=4) | 0.61M | 81.88 | 81.51 | **81.69** |
+| d=192 | `std_L6` | 2.69M | 81.33 | 81.83 | **81.58** |
+| d=192 | `loop_sup_lin` (T=4) | 1.36M | 81.86 | 81.63 | **81.74** |
+
+`loop_sup_lin` − `std_L6`: +0.95 / +0.67 (mean +0.81) at d=128, +0.53 / −0.20 (mean
++0.16) at d=192.
+
+`loop_sup_lin` at d=192 by loop count, mean of 2 seeds (%):
+
+| T | 1 | 2 | 3 | 4 | 6 | 8 | 12 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| d=192 | 79.30 | 81.32 | 81.65 | **81.74** | 81.53 | 81.01 | 79.74 |
+| d=128 (same seeds) | 78.75 | 81.10 | 81.68 | **81.69** | 81.27 | 80.52 | 79.24 |
+
+Early exit at d=192 (max 4 loops), mean of 2 seeds, accuracy % / mean loops: τ=0.5
+80.32 / 1.13, τ=0.7 81.44 / 1.45, τ=0.9 81.75 / 2.10.
+
+- **The lead over the same-FLOPs ViT shrinks with width:** from +0.81 to +0.16 points,
+  and on seed 1 `std_L6` is ahead (−0.20). At d=192 the two are within seed noise.
+- **Widening helps `std_L6` (+0.70) but hardly `loop_sup_lin` (+0.05).** The
+  d=128 `loop_sup_lin` (0.61M parameters) is level with the d=192 `std_L6` (2.69M):
+  81.69 vs 81.58 on the same seeds. With this training budget the looped model seems to
+  reach the accuracy limit of the setup at a smaller size, so its edge is clearest in
+  accuracy per parameter, not at the top end.
+- At d=192 `loop_sup_lin` at T=2 (4 blocks) gives 81.32 %, slightly below `std_L6` at 6
+  blocks (81.58 %); early exit at τ=0.9 matches its T=4 accuracy at 2.10 loops.
+- Limits: 2 seeds, 60 epochs, CIFAR-10; d=192 `std_L3` / `loop_T4` were not run.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter; per FLOP only with short training or deep supervision.**
@@ -422,6 +464,9 @@ Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops:
   - At 60 epochs the deep-supervised looped ViT (§7–8) is the best model on every
     seed: 81.60 % at T=4, +0.59 over `std_L6` (twice the parameters) and +0.67 over
     `loop_T4`. It ties `std_L6` at T=2 (81.02 %).
+  - **At d=192 (§9, 2 seeds) that lead shrinks to +0.16 and is within seed noise.**
+    Widening helped the standard ViT (+0.70) but hardly the looped one (+0.05); the
+    d=128 looped model (0.61M) is level with the d=192 standard ViT (2.69M).
 - **The test-time loop count is not free.**
   - Trained at a fixed T, the model is good only near that T.
   - Trained at a random T, it is usable at any T, from 71.3 % at T=1, but it loses 2.7
@@ -447,7 +492,7 @@ Early exit (max 4 loops), 3-seed mean, accuracy % / mean loops:
 
 ## Not done yet
 
-- Longer training (beyond 60 epochs) and larger width.
+- Longer training (beyond 60 epochs), more seeds at d=192, and widths above 192.
 - A learned halting head instead of softmax confidence.
 - Loop embeddings.
 - ImageNet-scale data.
