@@ -94,4 +94,5 @@ Details and measured results: [docs/phase8_vit.md](phase8_vit.md).
 | 60-epoch check (1 seed) | ✅ fixed-T lead over same-FLOPs ViT vanishes (+0.04); linearly weighted deep supervision best (81.9 % vs 80.9 %) |
 | 60 epochs, 3 seeds, 4 variants | ✅ loop_T4 ties same-FLOPs std_L6 (80.93 vs 81.01), +0.75 over same-params std_L3 (80.19); loop_sup_lin best on every seed (81.60, +0.59 over std_L6) |
 | Width d=192, 60 epochs, 2 seeds (`std_L6` vs `loop_sup_lin`) | ✅ lead shrinks from +0.81 to +0.16 (81.74 vs 81.58, one seed reversed); d=128 loop_sup_lin (0.61M) ≈ d=192 std_L6 (2.69M) |
-| Longer training, wider than 192, learned halting, per-token depth, ImageNet scale | ⬜ |
+| Learned halting head (frozen models, trained on val) | ✅ no gain over softmax for loop_sup_lin (−0.01…−0.15); +3…+6 points for loop_T4 but still far below loop_sup_lin |
+| Longer training, wider than 192, jointly trained halting, per-token depth, ImageNet scale | ⬜ |

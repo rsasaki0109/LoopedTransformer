@@ -450,6 +450,71 @@ Early exit at d=192 (max 4 loops), mean of 2 seeds, accuracy % / mean loops: τ=
   blocks (81.58 %); early exit at τ=0.9 matches its T=4 accuracy at 2.10 loops.
 - Limits: 2 seeds, 60 epochs, CIFAR-10; d=192 `std_L3` / `loop_T4` were not run.
 
+### 10. A learned halting head (`scripts/halting_vit.py`)
+
+§§4–9 stop an image at the first loop whose softmax confidence reaches τ. Here a small
+learned halting head replaces that score, on the frozen 60-epoch models (d=128: 3 seeds
+of `loop_sup_lin` and `loop_T4`; d=192: 2 seeds of `loop_sup_lin`).
+- After every loop t = 1..4 the coda and head are run, as in real early exit, and the
+  pooled feature z_t and logits are recorded for the validation split (5k, never used in
+  training) and the test split (10k).
+- The head is an MLP (one hidden layer of 64) trained with BCE on the validation split
+  to predict "loop t is correct" (4000 images train it, 1000 pick the epoch).
+  - `head_stats` (705 parameters): max softmax, top-1 − top-2 margin, entropy, whether
+    the argmax equals the previous loop's, cosine change of z_t, one-hot of t.
+  - `head_full` (8.9k parameters at d=128): the same plus z_t itself.
+- Each rule stops at the first loop with score ≥ τ (else loop 4). A dense τ sweep gives
+  an accuracy / mean-loops curve, read off at fixed mean loop counts by linear
+  interpolation. The head's cost (≤ 9k multiply-adds) is negligible next to a loop; batch-1
+  timing was not measured here.
+- Results in `results/phase8_halting/b1c37d2713/halting.json` (test split, means over
+  seeds).
+
+Test accuracy (%) at a given mean number of loops:
+
+| Model | Rule | 1.25 | 1.5 | 1.75 | 2.0 | 2.5 | 3.0 |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `loop_sup_lin` d=128 | softmax | **80.47** | **81.02** | **81.41** | **81.53** | **81.59** | 81.60 |
+| | head_stats | 80.32 | 80.96 | 81.37 | 81.50 | 81.58 | 81.60 |
+| | head_full | 80.06 | 80.84 | 81.26 | 81.46 | 81.60 | 81.59 |
+| `loop_sup_lin` d=192 | softmax | **80.96** | **81.48** | 81.61 | **81.77** | 81.69 | 81.73 |
+| | head_stats | 80.75 | 81.45 | **81.62** | 81.72 | 81.69 | 81.73 |
+| | head_full | 80.61 | 81.26 | 81.55 | 81.62 | **81.74** | 81.73 |
+| `loop_T4` d=128 | softmax | 50.66 | 57.77 | 63.32 | 67.77 | 74.17 | 77.92 |
+| | head_stats | 51.52 | 60.25 | 66.89 | 71.72 | 78.20 | 80.54 |
+| | head_full | **53.76** | **62.97** | **69.34** | **73.81** | **79.01** | **80.64** |
+
+For reference, fixed loop counts: `loop_sup_lin` d=128 T=1/2/3/4 = 78.62 / 81.02 / 81.52 /
+81.60; `loop_T4` = 41.18 / 72.38 / 79.66 / 80.93.
+
+Other rules (mean of seeds), accuracy % / mean loops:
+- `agree` (stop once the argmax repeats): `loop_sup_lin` d=128 81.14 / 2.10, d=192
+  81.45 / 2.10, `loop_T4` 77.01 / 2.62. Always below the softmax curve at the same
+  loops for `loop_sup_lin`.
+- `oracle` (stop at the first correct loop; not a usable rule): 85.60 / 1.10 (d=128),
+  85.89 / 1.09 (d=192), 87.24 / 1.59 (`loop_T4`).
+
+AUROC of the score for "loop t is correct", loops 1–4: `loop_sup_lin` d=128 softmax
+0.829 / 0.842 / 0.849 / 0.852, head_stats 0.829 / 0.847 / 0.852 / 0.854; `loop_T4`
+softmax 0.659 / 0.788 / 0.837 / 0.853, head_full 0.778 / 0.821 / 0.840 / 0.841.
+
+- **For the deep-supervised model a learned head does not help.** Softmax confidence is
+  as good or better at every budget. Per seed, `head_stats` − softmax is −0.10 to −0.01
+  at 1.5 loops and −0.07 to −0.01 at 2.0. Deep supervision already makes every loop's
+  softmax a calibrated exit score; a 5k-image head finds nothing to add.
+- **For the fixed-T model it helps a lot, but does not rescue it.** `head_full` beats
+  softmax on every seed and budget: +5.2 to +6.0 points at 1.5–2.0 loops on average
+  (per seed +2.3 to +8.0), mostly through a much better score at loop 1 (AUROC 0.78 vs
+  0.66). Still, `loop_T4` with the head stays
+  far below `loop_sup_lin` with plain softmax (73.8 % vs 81.5 % at 2 loops).
+- **Per-image exit uses loops better than a fixed T for the deep-supervised model:**
+  81.53 % at 2.0 loops on average against 81.02 % at a fixed T=2 (d=128). §6 showed that
+  on CPU at batch 1 this did not turn into measured time, because decoding after every
+  loop costs time; that is unchanged here.
+- The oracle (85.6 % at 1.1 loops) shows that most of the gap is not in the stopping rule
+  but in images that no loop gets right with a confident score. With 5k labelled images,
+  neither head closes it.
+
 ## What this says
 
 - **A looped ViT is more accurate per parameter; per FLOP only with short training or deep supervision.**
@@ -493,7 +558,8 @@ Early exit at d=192 (max 4 loops), mean of 2 seeds, accuracy % / mean loops: τ=
 ## Not done yet
 
 - Longer training (beyond 60 epochs), more seeds at d=192, and widths above 192.
-- A learned halting head instead of softmax confidence.
+- A halting head trained on more data (here only the 5k validation split), or trained
+  jointly with the model.
 - Loop embeddings.
 - ImageNet-scale data.
 - Per-token (rather than per-image) adaptive depth.

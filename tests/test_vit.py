@@ -88,3 +88,37 @@ def test_deep_sup_loss_weights():
     ce = lambda x: torch.nn.functional.cross_entropy(x, y)  # noqa: E731
     torch.testing.assert_close(eq, (ce(bad) + ce(good)) / 2)
     torch.testing.assert_close(lin, (ce(bad) + 2 * ce(good)) / 3)
+
+
+def _halting():
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).parents[1] / "scripts"))
+    s = importlib.util.spec_from_file_location("halting_vit", Path(__file__).parents[1] / "scripts" / "halting_vit.py")
+    hv = importlib.util.module_from_spec(s)
+    s.loader.exec_module(hv)
+    return hv
+
+
+def test_halting_per_loop_matches_forward_and_features():
+    hv = _halting()
+    torch.manual_seed(0)
+    cfg = ModelConfig(vocab_size=10, d_model=32, n_heads=4, arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=3)
+    m = build_vit(cfg, 32, 4).eval()
+    x = torch.randint(0, 256, (5, 3, 32, 32), dtype=torch.uint8)
+    z, lg = hv.per_loop(m, x, 3)
+    with torch.no_grad():
+        ref = torch.stack(m(tv.normalize(x), num_loops=3, return_all=True).all_logits)
+    torch.testing.assert_close(lg, ref)
+    f = hv.features(z, lg, with_z=True)
+    assert f.shape == (3, 5, 32 + 5 + 3)
+    assert hv.features(z, lg, with_z=False).shape == (3, 5, 8)
+
+
+def test_halting_exit_and_auroc():
+    hv = _halting()
+    score = torch.tensor([[0.9, 0.1, 0.1], [0.2, 0.8, 0.1], [0.0, 0.0, 0.0]])
+    assert hv.exit_at(score, 0.5).tolist() == [0, 1, 2]  # last loop always stops
+    assert hv.auroc(torch.tensor([0.1, 0.2, 0.8, 0.9]), torch.tensor([0, 0, 1, 1])) == 1.0
+    assert hv.at([(1.0, 0.5), (2.0, 0.7)], 1.5) == 0.6
+    assert hv.at([(1.0, 0.5), (2.0, 0.7)], 2.5) is None

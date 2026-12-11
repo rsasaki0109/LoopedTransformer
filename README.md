@@ -36,7 +36,7 @@ One 4-core Xeon, ≤1.6 M parameters, minutes of training per run, 1–6 seeds.
 
 ```bash
 pip install -e ".[dev]"      # torch (CPU build is fine), numpy, pyyaml, psutil; + pytest, matplotlib, pandas
-pytest -q                    # 130 tests, a few seconds on CPU
+pytest -q                    # 132 tests, a few seconds on CPU
 ```
 
 ## Quickstart
