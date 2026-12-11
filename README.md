@@ -51,7 +51,7 @@ coda: 0.61M parameters, the FLOPs of a 6-block ViT.
 
 ```bash
 pip install -e ".[dev]"      # torch (CPU build is fine), numpy, pyyaml, psutil; + pytest, matplotlib, pandas
-pytest -q                    # 132 tests, a few seconds on CPU
+pytest -q                    # 138 tests, a few seconds on CPU
 ```
 
 ## Quickstart

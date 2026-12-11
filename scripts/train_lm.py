@@ -1,0 +1,245 @@
+#!/usr/bin/env python
+"""Phase 9: looped vs standard causal language models on TinyStories (CPU).
+
+    python scripts/train_lm.py --data <dir from prepare_tinystories.py> --variant loop_T4 --out <dir>
+    python scripts/train_lm.py --data <dir> --sweep --variants std_L6 loop_T4 --seeds 0 1 --jobs 4
+
+Data: uint16 token files (byte-level BPE, 4096 entries, stories joined by <|endoftext|>).
+Training samples random windows of ``--seq`` + 1 tokens from ``train.bin``. Evaluation uses
+``--n_eval`` fixed windows of ``valid.bin`` (the same for every model and seed).
+
+Variants (d=256, 4 heads, RoPE, tied embeddings):
+
+* ``std_L6`` / ``std_L3`` - 6 / 3 distinct blocks;
+* ``loop_T4`` - prelude 1 + shared 1 x 4 + coda 1: the FLOPs of ``std_L6``, the block
+  parameters of ``std_L3``;
+* ``loop_sup_lin`` - as ``loop_T4``, plus a next-token loss after every loop (coda + head),
+  loop t weighted by t (deep supervision, the best ViT recipe of Phase 8).
+
+Reported (valid, last step, no checkpoint selection): loss / perplexity at the trained loop
+count and, for looped models, for every loop count 1..``--max_test_loops``; train time;
+a few greedy samples from fixed prompts.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+import torch
+import torch.nn.functional as F
+
+from looped_transformer.models import build_model
+from looped_transformer.models.config import ModelConfig
+from looped_transformer.utils.env import environment_info, machine_id
+from looped_transformer.utils.monitor import ResourceMonitor
+
+VARIANTS = {
+    "std_L6": dict(arch="standard", n_layers=6),
+    "std_L3": dict(arch="standard", n_layers=3),
+    "loop_T4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4),
+    "loop_sup_lin": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="linear"),
+}
+TRAIN_KEYS = ("deep_sup",)
+PROMPTS = ["Once upon a time, there was a little", "Tom and his mom went to the", "The cat was sad because"]
+
+
+def load_tokens(path: Path) -> np.ndarray:
+    return np.memmap(path, dtype=np.uint16, mode="r")
+
+
+def batch(data: np.ndarray, starts: torch.Tensor, seq: int) -> tuple[torch.Tensor, torch.Tensor]:
+    w = torch.from_numpy(np.stack([data[s : s + seq + 1].astype(np.int64) for s in starts.tolist()]))
+    return w[:, :-1], w[:, 1:]
+
+
+def eval_starts(n_tokens: int, n: int, seq: int) -> torch.Tensor:
+    """Fixed, evenly spaced validation windows."""
+    return torch.linspace(0, n_tokens - seq - 2, n).long()
+
+
+@torch.no_grad()
+def eval_loss(model, data, starts, seq: int, loops: int | None, bs: int = 16) -> list[float]:
+    """Mean next-token loss on the fixed windows: [loss at T=1..loops] for a looped model
+    (``loops`` given), else [loss]."""
+    model.eval()
+    tot = None
+    for i in range(0, len(starts), bs):
+        x, y = batch(data, starts[i : i + bs], seq)
+        if loops is not None:
+            lgs = model(x, num_loops=loops, return_all=True).all_logits
+        else:
+            lgs = [model(x).logits]
+        ls = torch.stack([F.cross_entropy(lg.flatten(0, 1), y.flatten(), reduction="sum") for lg in lgs])
+        tot = ls if tot is None else tot + ls
+    return (tot / (len(starts) * seq)).tolist()
+
+
+def deep_sup_loss(lgs: list[torch.Tensor], y: torch.Tensor) -> torch.Tensor:
+    w = [float(t + 1) for t in range(len(lgs))]
+    return sum(wt * F.cross_entropy(lg.flatten(0, 1), y.flatten()) for wt, lg in zip(w, lgs)) / sum(w)
+
+
+@torch.no_grad()
+def greedy(model, tok, prompt: str, n: int, num_loops: int | None = None) -> str:
+    model.eval()
+    ids = torch.tensor([tok.encode(prompt).ids])
+    for _ in range(n):
+        kw = {"num_loops": num_loops} if num_loops else {}
+        nxt = model(ids[:, -model.cfg.max_seq_len :], **kw).logits[0, -1].argmax()
+        if nxt.item() == 0:
+            break
+        ids = torch.cat([ids, nxt.view(1, 1)], 1)
+    return tok.decode(ids[0].tolist())
+
+
+def run(args) -> None:
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    torch.set_num_threads(args.threads)
+    torch.manual_seed(args.seed)
+    v = dict(VARIANTS[args.variant])
+    tk = {k: v.pop(k) for k in TRAIN_KEYS if k in v}
+    meta = json.loads((Path(args.data) / "meta.json").read_text())
+    cfg = ModelConfig(vocab_size=meta["vocab"], d_model=args.d_model, n_heads=args.heads, causal=True,
+                      pos_encoding="rope", tie_embeddings=True, max_seq_len=args.seq, **v)
+    model = build_model(cfg)
+    tr, va = load_tokens(Path(args.data) / "train.bin"), load_tokens(Path(args.data) / "valid.bin")
+    ev = eval_starts(len(va), args.n_eval, args.seq)
+    ev_small = ev[:: max(1, len(ev) // 64)]
+    decay = [p for n, p in model.named_parameters() if p.dim() >= 2]
+    no_decay = [p for n, p in model.named_parameters() if p.dim() < 2]
+    opt = torch.optim.AdamW([{"params": decay, "weight_decay": args.wd}, {"params": no_decay, "weight_decay": 0.0}],
+                            lr=args.lr, betas=(0.9, 0.95))
+    sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.steps, pct_start=0.05,
+                                                anneal_strategy="cos", div_factor=25, final_div_factor=10)
+    g = torch.Generator().manual_seed(args.seed * 7919 + 3)
+    log, start, prior_s, resumed = [], 1, 0.0, 0
+    ckpt = out / "checkpoint.pt"
+    if ckpt.exists():
+        st = torch.load(ckpt, weights_only=False)
+        model.load_state_dict(st["model"])
+        opt.load_state_dict(st["opt"])
+        sched.load_state_dict(st["sched"])
+        g.set_state(st["g"])
+        log, start, prior_s, resumed = st["log"], st["step"] + 1, st["time_s"], st["resumed"] + 1
+        print(f"resumed at step {start}", flush=True)
+    T = cfg.num_loops if model.is_looped else None
+    with ResourceMonitor() as mon:
+        t0 = time.time()
+        for step in range(start, args.steps + 1):
+            model.train()
+            x, y = batch(tr, torch.randint(len(tr) - args.seq - 2, (args.batch,), generator=g), args.seq)
+            if tk.get("deep_sup"):
+                loss = deep_sup_loss(model(x, return_all=True).all_logits, y)
+            else:
+                loss = F.cross_entropy(model(x).logits.flatten(0, 1), y.flatten())
+            opt.zero_grad(set_to_none=True)
+            loss.backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
+            opt.step()
+            sched.step()
+            if step % args.eval_every == 0 or step == args.steps:
+                vl = eval_loss(model, va, ev_small, args.seq, T)[-1]
+                log.append({"step": step, "train_loss": loss.item(), "val_loss": vl,
+                            "time_s": prior_s + time.time() - t0})
+                print(json.dumps(log[-1]), flush=True)
+            if args.checkpoint and (step % args.ckpt_every == 0 or step % args.eval_every == 0):
+                torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
+                            "g": g.get_state(), "log": log, "step": step,
+                            "time_s": prior_s + time.time() - t0, "resumed": resumed}, ckpt.with_suffix(".tmp"))
+                ckpt.with_suffix(".tmp").replace(ckpt)
+        train_s = prior_s + time.time() - t0
+    from tokenizers import Tokenizer
+
+    tok = Tokenizer.from_file(str(Path(args.data) / "tokenizer.json"))
+    res = {"name": out.name, "variant": args.variant, "args": vars(args), "config": cfg.to_dict(),
+           "env": environment_info(), "data_meta": meta, "params_total": model.num_params(),
+           "effective_depth": cfg.effective_depth, "train_time_s": train_s, "resumed": resumed,
+           "tokens_seen": args.steps * args.batch * args.seq, "peak_rss_mb": mon.result.peak_rss_mb, "log": log}
+    if model.is_looped:
+        L = max(args.max_test_loops, cfg.num_loops)
+        ls = eval_loss(model, va, ev, args.seq, L)
+        res["val_loss"] = ls[cfg.num_loops - 1]
+        res["val_loss_by_loops"] = {t + 1: x for t, x in enumerate(ls)}
+        res["samples"] = {f"T{t}": [greedy(model, tok, p, 40, t) for p in PROMPTS] for t in (1, 2, cfg.num_loops)}
+    else:
+        res["val_loss"] = eval_loss(model, va, ev, args.seq, None)[0]
+        res["samples"] = {"T": [greedy(model, tok, p, 40) for p in PROMPTS]}
+    res["val_ppl"] = math.exp(res["val_loss"])
+    (out / "result.json").write_text(json.dumps(res, indent=1))
+    ckpt.unlink(missing_ok=True)
+    torch.save(model.state_dict(), out / "model.pt")
+    print(json.dumps({k: v for k, v in res.items() if k not in ("env", "args", "log", "config", "data_meta")},
+                     indent=1))
+
+
+def sweep(args) -> None:
+    root = Path(args.root) / os.environ.get("LT_MACHINE_ID", machine_id())
+    jobs = []
+    for seed in args.seeds:
+        for name in args.variants or VARIANTS:
+            o = root / f"{name}__s{seed}"
+            if (o / "result.json").exists():
+                print(f"skip {o}")
+                continue
+            jobs.append([sys.executable, __file__, "--data", args.data, "--variant", name, "--seed", str(seed),
+                         "--steps", str(args.steps), "--batch", str(args.batch), "--seq", str(args.seq),
+                         "--lr", str(args.lr), "--wd", str(args.wd), "--d_model", str(args.d_model),
+                         "--heads", str(args.heads), "--n_eval", str(args.n_eval),
+                         "--eval_every", str(args.eval_every), "--max_test_loops", str(args.max_test_loops),
+                         "--out", str(o), *(["--checkpoint"] if args.checkpoint else [])])
+    env = {**os.environ, "OMP_NUM_THREADS": "1", "MKL_NUM_THREADS": "1"}
+    running: list[subprocess.Popen] = []
+    for cmd in jobs:
+        while len(running) >= args.jobs:
+            running = [p for p in running if p.poll() is None]
+            time.sleep(1)
+        o = Path(cmd[cmd.index("--out") + 1])
+        o.parent.mkdir(parents=True, exist_ok=True)
+        running.append(subprocess.Popen(cmd, stdout=open(o.with_suffix(".log"), "a"), stderr=subprocess.STDOUT,
+                                        env=env))
+    for p in running:
+        p.wait()
+    print(f"-> {root}")
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--data", required=True)
+    ap.add_argument("--sweep", action="store_true")
+    ap.add_argument("--variants", nargs="*")
+    ap.add_argument("--variant", default="loop_T4", choices=list(VARIANTS))
+    ap.add_argument("--root", default="results/phase9_lm")
+    ap.add_argument("--jobs", type=int, default=4)
+    ap.add_argument("--seeds", type=int, nargs="+", default=[0])
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--steps", type=int, default=6000)
+    ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--seq", type=int, default=256)
+    ap.add_argument("--lr", type=float, default=1e-3)
+    ap.add_argument("--wd", type=float, default=0.1)
+    ap.add_argument("--d_model", type=int, default=256)
+    ap.add_argument("--heads", type=int, default=4)
+    ap.add_argument("--threads", type=int, default=1)
+    ap.add_argument("--n_eval", type=int, default=512)
+    ap.add_argument("--eval_every", type=int, default=500)
+    ap.add_argument("--max_test_loops", type=int, default=8)
+    ap.add_argument("--checkpoint", action="store_true")
+    ap.add_argument("--ckpt_every", type=int, default=100)
+    ap.add_argument("--out", default="results/phase9_lm/single")
+    args = ap.parse_args()
+    if args.sweep:
+        sweep(args)
+    else:
+        run(args)
+
+
+if __name__ == "__main__":
+    main()
