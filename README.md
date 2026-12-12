@@ -60,12 +60,13 @@ validation loss (lower is better). "Looped" means prelude + 1 shared block × 4 
 | Same FLOPs | Clearly behind the 6-block model (1.689): +0.066 / +0.067; unlike CIFAR-10, no tie |
 | Test-time loops | Trained at fixed T=4: 3.11 at T=1, 1.92 at T=8; only usable near T=4 |
 | Deep supervision, later loops weighted more | Usable at every T (1.84 / 1.77 / 1.76 / 1.77 at T=1–4) but 0.013 worse at T=4, and 2× training time (the 4096-way output projection runs after every loop) |
+| Per-token adaptive loops at generation time (KV cache) | No gain: confidence / KL / state-change halting match or trail a fixed T, and at batch 1 on CPU the decoding rules are slower than fixed T=4 (e.g. KL at 2.15 loops: 3.21 vs 2.92 ms per token) |
 
 ## Install
 
 ```bash
 pip install -e ".[dev]"      # torch (CPU build is fine), numpy, pyyaml, psutil; + pytest, matplotlib, pandas
-pytest -q                    # 138 tests, a few seconds on CPU
+pytest -q                    # 140 tests, a few seconds on CPU
 ```
 
 ## Quickstart

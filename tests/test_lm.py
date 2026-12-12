@@ -71,3 +71,35 @@ def test_prepare_stories_drops_cut_off_story(tmp_path):
     assert prep.stories(p) == ["a b", "c d"]
     p.write_text("a b\n<|endoftext|>\nc d\n<|endoftext|>\n")
     assert prep.stories(p) == ["a b", "c d"]
+
+
+def _tiny_sup_lm():
+    torch.manual_seed(0)
+    v = {k: x for k, x in lm.VARIANTS["loop_sup_lin"].items() if k not in lm.TRAIN_KEYS}
+    cfg = ModelConfig(vocab_size=50, d_model=32, n_heads=4, causal=True, tie_embeddings=True, max_seq_len=12, **v)
+    return build_model(cfg).eval()
+
+
+def test_adaptive_eval_stream_fixed_matches_forward():
+    ae = _load("lm_adaptive_eval")
+    m = _tiny_sup_lm()
+    x = torch.randint(0, 50, (2, 12))
+    y = torch.randint(0, 50, (2, 12))
+    for T in (1, 2, 4):
+        loss, loops = ae.stream_loss(m, x, y, "fixed", None, T)
+        with torch.no_grad():
+            ref = torch.nn.functional.cross_entropy(m(x, num_loops=T).logits.flatten(0, 1), y.flatten())
+        assert abs(loss - ref.item()) < 1e-4
+        assert loops == T
+
+
+def test_adaptive_eval_rules_stay_within_loop_range():
+    ae = _load("lm_adaptive_eval")
+    m = _tiny_sup_lm()
+    x = torch.randint(0, 50, (2, 12))
+    y = torch.randint(0, 50, (2, 12))
+    for rule, thr in (("confidence", 0.0), ("confidence", 1.1), ("output", 0.1), ("hidden", 0.4)):
+        loss, loops = ae.stream_loss(m, x, y, rule, thr, 4)
+        assert 1 <= loops <= 4 and loss > 0
+    assert ae.stream_loss(m, x, y, "confidence", 0.0, 4)[1] == 1  # always confident -> 1 loop
+    assert ae.stream_loss(m, x, y, "confidence", 1.1, 4)[1] == 4  # never confident -> all loops

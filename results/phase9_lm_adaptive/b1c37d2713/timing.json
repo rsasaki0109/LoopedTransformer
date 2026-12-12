@@ -1,0 +1,204 @@
+{
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "args": {
+  "mode": "timing",
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "runs": [
+   "results/phase9_lm/b1c37d2713/std_L3__s0",
+   "results/phase9_lm/b1c37d2713/std_L6__s0",
+   "results/phase9_lm/b1c37d2713/loop_sup_lin__s0"
+  ],
+  "n_windows": 64,
+  "seq": 256,
+  "threads": 4,
+  "gen": 64,
+  "rounds": 5,
+  "adaptive": [
+   [
+    "output",
+    0.1
+   ],
+   [
+    "hidden",
+    0.45
+   ],
+   [
+    "confidence",
+    0.9
+   ]
+  ],
+  "out": "results/phase9_lm_adaptive/b1c37d2713/timing.json"
+ },
+ "configs": [
+  {
+   "model": "std_L3",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.4827910623662368,
+   "ms_median": 1.4654045000099813,
+   "mean_loops": null,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her yard. She was very happy and wanted to eat it all by herself.\nLily went to her friend Tom's house to play. Tom said, \"Lily, let's play",
+    "The cat was sad because": "The cat was sad because it was too small. The cat wanted to help the cat.\nThe cat tried to climb the tree. But the cat was too small. The cat was sad and did not know what to do. The cat tried to climb the tree, but it was too high. The cat was sad and could not get the",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing. He ran to the swing and climbed up. He was very happy.\nBut then, something unexpected happened. The swing started to move! Tom and his mom were surprised. They did not know what to do. They looked"
+   }
+  },
+  {
+   "model": "std_L6",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 2.5379102698937177,
+   "ms_median": 2.529254000023684,
+   "mean_loops": null,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her room. She was very happy and wanted to eat it all by herself.\nLily took the apple to her mom and said, \"Mom, can I have this apple, please",
+    "The cat was sad because": "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, the cat had an idea. The cat found a big stick and used it to poke the cat's home. The cat was so happy! The cat and the cat became best friends",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing. He asked his mom, \"Can I swing on the swing?\" His mom said, \"Yes, but be careful.\"\nTom went to the swing and started to swing. He was having fun. But then, something unexpected"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.5983263806457604,
+   "ms_median": 1.5856075000044711,
+   "mean_loops": 1,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but he was scared. He thought, \"I will climb the swing and get on the swing.\"\nTom climbed up the swing and started to swing. He was very happy. He played on the swing all day. When",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play outside with her friends. One day, she found a big, red ball. She wanted to play with it.\nLily ran to her mom and said, \"Mom, can I play with the ball?\" Her mom said, \"Yes, but be careful.\" Lily played with",
+    "The cat was sad because": "The cat was sad because the cat was not nice. The cat said, \"I am sorry, cat. I will be your friend.\" The cat was happy. The cat and the dog played together. They had lots of fun. The cat was not lonely anymore.Once upon a time, there was a little girl named Lily. She"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 2,
+   "ms_mean": 2.028882224730631,
+   "ms_median": 2.0068725000044196,
+   "mean_loops": 2,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but he was scared. He thought, \"I will be careful, Tom.\"\nTom climbed the swing and started to swing. He was very happy. But then, something unexpected happened. The swing started to move! Tom",
+    "The cat was sad because": "The cat was sad because the cat was gone. The cat said, \"I am sorry, cat. I will not play with you.\" The cat said, \"I will be your friend.\" The cat was happy. The cat and the cat played together. They had fun. The cat was not sad anymore.Once upon a time,",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her room. She was very happy and wanted to eat it.\nLily's mom saw her and said, \"Lily, you need to eat your food. It is not good for"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 3,
+   "ms_mean": 2.3552905817197254,
+   "ms_median": 2.411851000005072,
+   "mean_loops": 3,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat was sad and did not know what to do.\nThen, a kind bird saw the cat and wanted to help. The bird flew up to the cat and said, \"I can help you, cat.\" The cat used its beak to push the ball out of the",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but he was scared. He thought, \"I will be careful, Tom.\"\nTom climbed the swing and started to swing. He was having so much fun. But then, something unexpected happened. A big wind came and",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the floor. She picked it up and started to eat it.\nLily's mom saw her and said, \"Lily, you need to eat your apple. It is not good for"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 4,
+   "ms_mean": 2.9232492946225377,
+   "ms_median": 2.905434000012974,
+   "mean_loops": 4,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat was sad and did not know what to do.\nThen, a big dog came to the park. The dog saw the cat and the cat. The dog wanted to play with the ball. The cat and the dog played together. They had fun and became good friends",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the floor. She picked it up and started to eat it.\nLily's mom saw her and said, \"Lily, you need to eat your apple. It is not good for",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but he was scared. He thought it would be fun to swing on the swing.\nTom climbed up the swing and started to swing. He was having so much fun. But then, he saw a big dog. The"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "output",
+   "thr": 0.1,
+   "max_loops": 4,
+   "ms_mean": 3.210111413979529,
+   "ms_median": 2.8261215000213724,
+   "mean_loops": 2.150537634408602,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but he was scared. He thought of a plan.\nTom went to the swing and tried to swing on it. He tried to swing high, but he could not reach it. Tom was sad. He wanted to swing",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She had a big, red ball. One day, she saw a small, sad bird on the ground. The bird was sad because it could not fly.\nLily wanted to help the bird. She thought of a plan. She would ask her friend, the bird, to help her. The",
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat was sad and did not know what to do.\nThen, a kind bird saw the cat and said, \"Why are you sad, cat?\" The cat said, \"I lost my ball. I can't find it.\" The bird wanted to help the cat."
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "hidden",
+   "thr": 0.45,
+   "max_loops": 4,
+   "ms_mean": 2.610603949462422,
+   "ms_median": 2.6482199999975364,
+   "mean_loops": 2.924731182795699,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her room. She was very happy and wanted to eat it.\nLily's mom saw her and said, \"Lily, you need to eat your lunch. It is not good for",
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat was sad and did not know what to do.\nThen, a kind bird saw the cat and wanted to help. The bird flew up to the cat and said, \"I can help you, cat.\" The cat used its beak to push the ball out of the",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a lot of leaves. Tom wanted to climb the tree, but he was too small. He felt sad.\nTom's mom saw him and said, \"Tom, you need to be careful. You can't climb the tree.\" Tom listened to his mom and started to climb"
+   }
+  },
+  {
+   "model": "loop_sup_lin",
+   "rule": "confidence",
+   "thr": 0.9,
+   "max_loops": 4,
+   "ms_mean": 4.875014268816419,
+   "ms_median": 5.622389499990277,
+   "mean_loops": 3.236559139784946,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing. He ran to the swing and started to swing. He was very happy.\nTom saw a little girl named Sue. Sue was sad because she lost her toy. Tom wanted to help Sue. He said, \"Don't",
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat was sad and did not know what to do.\nThen, a big bird came and saw the cat. The bird said, \"I can help you find your ball.\" The cat and the bird looked for the ball together. They found it near a big tree.",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the ground. She picked it up and started to eat it.\nLily's mom saw her and said, \"Lily, you need to eat your apple. It is not good for"
+   }
+  }
+ ]
+}

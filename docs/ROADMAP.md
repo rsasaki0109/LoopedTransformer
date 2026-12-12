@@ -71,7 +71,7 @@ Details and measured results: [docs/phase9_lm.md](phase9_lm.md).
 | Same-params / same-FLOPs comparison, 2 seeds, 41M tokens | ✅ looped −0.031 loss vs same params, +0.066 vs same FLOPs (`scripts/train_lm.py`) |
 | Test-time loop count; deep supervision (linear weights) | ✅ deep supervision usable at every T but 0.013 worse at T=4 and 2× training time |
 | Longer training, larger models, WikiText-2, Japanese | ⬜ |
-| Per-token adaptive depth at generation time (KV cache) | ⬜ |
+| Per-token adaptive depth at generation time (KV cache) | ✅ no gain: hand-set rules match or trail a fixed T and are slower at batch 1 (`scripts/lm_adaptive_eval.py`) |
 
 ## Phase 7 — Full-duplex streaming (spoken-dialogue direction)
 
