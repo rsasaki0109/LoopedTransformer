@@ -1,0 +1,55 @@
+{"step": 500, "train_loss": 2.6785061359405518, "val_loss": 2.6831464767456055, "time_s": 1840.2767810821533}
+resumed at step 601
+{"step": 1000, "train_loss": 2.1553754806518555, "val_loss": 2.3034071922302246, "time_s": 3667.1787927150726}
+{"step": 1500, "train_loss": 2.0768887996673584, "val_loss": 2.125105381011963, "time_s": 5505.368557929993}
+resumed at step 1501
+{"step": 2000, "train_loss": 1.9960808753967285, "val_loss": 2.03407621383667, "time_s": 7327.057689189911}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.9070277214050293, "val_loss": 1.9494831562042236, "time_s": 9118.639727830887}
+resumed at step 2801
+{"step": 3000, "train_loss": 1.778074860572815, "val_loss": 1.8847798109054565, "time_s": 10867.366988658905}
+{"step": 3500, "train_loss": 1.7824805974960327, "val_loss": 1.8334993124008179, "time_s": 12465.944659948349}
+resumed at step 3801
+{"step": 4000, "train_loss": 1.8715553283691406, "val_loss": 1.7963215112686157, "time_s": 14089.050137281418}
+{"step": 4500, "train_loss": 1.7437894344329834, "val_loss": 1.775017499923706, "time_s": 15724.567533493042}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.6812680959701538, "val_loss": 1.7690651416778564, "time_s": 17384.731762886047}
+{
+ "name": "loop_T4__s1",
+ "variant": "loop_T4",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 17384.806858062744,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2196.484375,
+ "val_loss": 1.7540721893310547,
+ "val_loss_by_loops": {
+  "1": 3.026455879211426,
+  "2": 1.9949672222137451,
+  "3": 1.7906324863433838,
+  "4": 1.7540721893310547,
+  "5": 1.7734577655792236,
+  "6": 1.8148456811904907,
+  "7": 1.8642905950546265,
+  "8": 1.9153329133987427
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little bird named Blue. Blue had a trunk. Blue had the trunk of his trunk. They that they the trunk was in the trunk. Blue had the trunk that the trunk was from the trunk that the",
+   "Tom and his mom went to the lake. They saw the lake. They asked if there was one. The lake was too deep. the lake was deep. They were deep. They deep. They deep. They deep. They did",
+   "The cat was sad because it was all to hers. The cat did, that the cat had the drairsty. The cat was happy to be a cat, and all that was her..\nBut, the cat"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. Tim had a toy train that he loved very much. It was a train train that could go very fast.\nOne day, Tim's mom told him, \"Tim, you",
+   "Tom and his mom went to the store. They bought the money and Tom was very happy. They went back to the store and bought the money. They went back to the store and bought the money. Tom was so happy, and",
+   "The cat was sad because it did not have a friend to play with. The cat wanted to be a friend and play with the cat.\nThe cat and the dog played all day. They had so much fun. The"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play outside in the sun. One day, she saw a big, red ball in the park. She wanted to play with it, but she was too small to",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom said, \"Mom, can I open the hole?\" His mom said, \"Yes, but be careful.\"\nTom opened the",
+   "The cat was sad because it could not play with the cat. The cat wanted to help the cat, so it jumped high and jumped high. The cat was happy and said, \"Thank you, cat!\"\nThe cat"
+  ]
+ },
+ "val_ppl": 5.778084285959101
+}

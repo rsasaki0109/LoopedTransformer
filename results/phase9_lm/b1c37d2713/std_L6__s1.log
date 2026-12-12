@@ -1,0 +1,34 @@
+{"step": 500, "train_loss": 2.6925389766693115, "val_loss": 2.7028708457946777, "time_s": 1915.495376110077}
+resumed at step 901
+{"step": 1000, "train_loss": 2.1321840286254883, "val_loss": 2.2834324836730957, "time_s": 3831.059834718704}
+{"step": 1500, "train_loss": 2.041581869125366, "val_loss": 2.0898022651672363, "time_s": 5720.189234018326}
+resumed at step 1801
+{"step": 2000, "train_loss": 1.9379950761795044, "val_loss": 1.975739598274231, "time_s": 7598.1609609127045}
+{"step": 2500, "train_loss": 1.8438462018966675, "val_loss": 1.8957910537719727, "time_s": 9440.658398389816}
+resumed at step 2701
+{"step": 3000, "train_loss": 1.7130368947982788, "val_loss": 1.827927589416504, "time_s": 11280.927923679352}
+{"step": 3500, "train_loss": 1.7144668102264404, "val_loss": 1.7725063562393188, "time_s": 13104.203488588333}
+resumed at step 3601
+{"step": 4000, "train_loss": 1.8088041543960571, "val_loss": 1.7287741899490356, "time_s": 14926.929905891418}
+{"step": 4500, "train_loss": 1.6774945259094238, "val_loss": 1.7093535661697388, "time_s": 16756.411598205566}
+resumed at step 4501
+{"step": 5000, "train_loss": 1.635503888130188, "val_loss": 1.701836109161377, "time_s": 18584.60789990425}
+{
+ "name": "std_L6__s1",
+ "variant": "std_L6",
+ "params_total": 5787648,
+ "effective_depth": 6,
+ "train_time_s": 18584.719201803207,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2279.33203125,
+ "val_loss": 1.686698317527771,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball that she loved to play with. One day, she went to the park with her mom and her ball.\nAt the park, Lily saw",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom said, \"Mom, look! A hole!\" His mom said, \"Let's go inside and see what's inside.\"\n",
+   "The cat was sad because it could not find its home. The cat wanted to help the cat. So, the cat and the dog looked for the cat's home. They looked under the bed, behind the couch, and"
+  ]
+ },
+ "val_ppl": 5.4016168073655795
+}

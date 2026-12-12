@@ -1,0 +1,54 @@
+{"step": 500, "train_loss": 2.6258673667907715, "val_loss": 2.691183090209961, "time_s": 1688.5104672908783}
+{"step": 1000, "train_loss": 2.3219077587127686, "val_loss": 2.309195041656494, "time_s": 3460.0667645931244}
+resumed at step 1001
+{"step": 1500, "train_loss": 2.086536169052124, "val_loss": 2.1464719772338867, "time_s": 5225.347053050995}
+{"step": 2000, "train_loss": 2.032892942428589, "val_loss": 2.0334343910217285, "time_s": 6905.591080665588}
+resumed at step 2001
+{"step": 2500, "train_loss": 1.8833774328231812, "val_loss": 1.9520528316497803, "time_s": 8562.546285629272}
+{"step": 3000, "train_loss": 1.8878275156021118, "val_loss": 1.8887784481048584, "time_s": 10244.761412382126}
+resumed at step 3001
+{"step": 3500, "train_loss": 1.8228400945663452, "val_loss": 1.837805151939392, "time_s": 11862.163176059723}
+{"step": 4000, "train_loss": 1.6833808422088623, "val_loss": 1.8032149076461792, "time_s": 13494.701543807983}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.741123914718628, "val_loss": 1.7784861326217651, "time_s": 15089.265323400497}
+resumed at step 4901
+{"step": 5000, "train_loss": 1.8198728561401367, "val_loss": 1.7710843086242676, "time_s": 16681.585458517075}
+{
+ "name": "loop_T4__s0",
+ "variant": "loop_T4",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 16681.641909360886,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2133.05859375,
+ "val_loss": 1.7561476230621338,
+ "val_loss_by_loops": {
+  "1": 3.1931724548339844,
+  "2": 2.0073494911193848,
+  "3": 1.794292688369751,
+  "4": 1.7561476230621338,
+  "5": 1.7753360271453857,
+  "6": 1.817040205001831,
+  "7": 1.8670892715454102,
+  "8": 1.918872594833374
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little dog. The dog was black and hairy. He had soft fur and big fur. a little dog lived in a soft, soft spot.\nOne soft bunny and a soft and soft, soft and",
+   "Tom and his mom went to the shop to buy the shops. Tom was very happy. He had all to. Tom was very happy too.\nAt the shop of the shop shop with Tom. Tom's shop was the shop",
+   "The cat was sad because the yarn was the yarn of the yarn. It wanted the yarn to be and have the yarn in the garden. It wanted to be and have the yarn it in the garden. It had a s"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. Lily had a pretty dress with pretty dress. She loved her dress so much. One day, it was very cold outside.\nLily went to the cold place with her dress.",
+   "Tom and his mom went to the store to buy some money. They bought some money, some money, and some money. Tom was very happy.\nAt the store, Tom saw a big, expensive toy. It was a expensive",
+   "The cat was sad because the cat was all alone. The cat wanted to be friends with the cat.\nOne day, the cat saw a big ball. The cat wanted to play with the big ball. The cat tried"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the table. She was very happy and wanted to eat it.",
+   "Tom and his mom went to the park. They saw a big tree with a lot of fruit. Tom wanted to eat the fruit, but his mom said, \"No, Tom. The fruit is not good for you.\"\nTom",
+   "The cat was sad because it could not play with the ball. The cat wanted to help the cat.\nThe cat had an idea. It found a long stick and used it to poke the ball. The cat was very"
+  ]
+ },
+ "val_ppl": 5.7900887699336465
+}

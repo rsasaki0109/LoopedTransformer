@@ -1,0 +1,34 @@
+{"step": 500, "train_loss": 2.6435952186584473, "val_loss": 2.7001514434814453, "time_s": 1686.5907332897186}
+{"step": 1000, "train_loss": 2.2910590171813965, "val_loss": 2.2773642539978027, "time_s": 3457.27033495903}
+resumed at step 1001
+{"step": 1500, "train_loss": 2.03836989402771, "val_loss": 2.0908143520355225, "time_s": 5214.215801239014}
+{"step": 2000, "train_loss": 1.9640191793441772, "val_loss": 1.9738492965698242, "time_s": 6887.141809940338}
+resumed at step 2001
+{"step": 2500, "train_loss": 1.8193858861923218, "val_loss": 1.9009828567504883, "time_s": 8551.709010362625}
+{"step": 3000, "train_loss": 1.8296622037887573, "val_loss": 1.8354451656341553, "time_s": 10212.893962144852}
+resumed at step 3001
+{"step": 3500, "train_loss": 1.7458099126815796, "val_loss": 1.7816405296325684, "time_s": 11808.844292402267}
+{"step": 4000, "train_loss": 1.6160762310028076, "val_loss": 1.7402198314666748, "time_s": 13422.541103839874}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.6752901077270508, "val_loss": 1.7177690267562866, "time_s": 15027.444930315018}
+resumed at step 4901
+{"step": 5000, "train_loss": 1.7224067449569702, "val_loss": 1.7102370262145996, "time_s": 16622.35126233101}
+{
+ "name": "std_L6__s0",
+ "variant": "std_L6",
+ "params_total": 5787648,
+ "effective_depth": 6,
+ "train_time_s": 16622.45174598694,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2159.22265625,
+ "val_loss": 1.6905864477157593,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her room. She was very happy and wanted to eat it all",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing. He asked his mom, \"Can I swing on the swing?\" His mom said, \"Yes, but",
+   "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, the cat had an idea. The cat found a big stick"
+  ]
+ },
+ "val_ppl": 5.42265987932994
+}

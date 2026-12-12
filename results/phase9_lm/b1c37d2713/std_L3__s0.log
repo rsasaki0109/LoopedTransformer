@@ -1,0 +1,32 @@
+{"step": 500, "train_loss": 2.6506433486938477, "val_loss": 2.7125906944274902, "time_s": 1021.0440673828125}
+{"step": 1000, "train_loss": 2.3373489379882812, "val_loss": 2.339338779449463, "time_s": 2043.944041967392}
+{"step": 1500, "train_loss": 2.107165813446045, "val_loss": 2.168642520904541, "time_s": 3129.4617772102356}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.0622878074645996, "val_loss": 2.069844961166382, "time_s": 4187.311115980148}
+{"step": 2500, "train_loss": 1.9230222702026367, "val_loss": 1.9869496822357178, "time_s": 5231.012847900391}
+{"step": 3000, "train_loss": 1.9380594491958618, "val_loss": 1.927781581878662, "time_s": 6252.794448852539}
+resumed at step 3201
+{"step": 3500, "train_loss": 1.8560543060302734, "val_loss": 1.8765788078308105, "time_s": 7265.737622261047}
+{"step": 4000, "train_loss": 1.7139642238616943, "val_loss": 1.8444602489471436, "time_s": 8258.963523387909}
+{"step": 4500, "train_loss": 1.796534776687622, "val_loss": 1.818522572517395, "time_s": 9294.266717672348}
+resumed at step 4901
+{"step": 5000, "train_loss": 1.8461884260177612, "val_loss": 1.8128687143325806, "time_s": 10286.037643671036}
+{
+ "name": "std_L3__s0",
+ "variant": "std_L3",
+ "params_total": 3418368,
+ "effective_depth": 3,
+ "train_time_s": 10286.108388662338,
+ "resumed": 3,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 1585.6796875,
+ "val_loss": 1.7968848943710327,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her yard. She was very happy and wanted to eat it all",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing. He ran to the swing and climbed up. He was very happy.\nBut then, something unexpected happened",
+   "The cat was sad because it was too small. The cat wanted to help the cat.\nThe cat tried to climb the tree. But the cat was too small. The cat was sad and did not know what to do"
+  ]
+ },
+ "val_ppl": 6.030831495624091
+}

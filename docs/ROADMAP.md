@@ -61,7 +61,17 @@ to compare architectures.
 
 ## Phase 5 — Looped JEPA ⬜  (Moving MNIST, 2D grid world, action-conditioned latent prediction)
 ## Phase 6 — Looped MoE ⬜
-## Language modelling (TinyStories, WikiText-2, Japanese) ⬜ — model supports `causal: true` already.
+## Phase 9 — Looped causal language models
+
+Details and measured results: [docs/phase9_lm.md](phase9_lm.md).
+
+| Item | Status |
+|---|---|
+| TinyStories data prep (byte-level BPE 4096, uint16 tokens) | ✅ `scripts/prepare_tinystories.py` |
+| Same-params / same-FLOPs comparison, 2 seeds, 41M tokens | ✅ looped −0.031 loss vs same params, +0.066 vs same FLOPs (`scripts/train_lm.py`) |
+| Test-time loop count; deep supervision (linear weights) | ✅ deep supervision usable at every T but 0.013 worse at T=4 and 2× training time |
+| Longer training, larger models, WikiText-2, Japanese | ⬜ |
+| Per-token adaptive depth at generation time (KV cache) | ⬜ |
 
 ## Phase 7 — Full-duplex streaming (spoken-dialogue direction)
 

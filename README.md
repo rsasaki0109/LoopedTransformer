@@ -11,6 +11,7 @@ number in the docs comes from a run in `results/`; nothing is reported that was 
 * Phase 1 report with all measured results: **[docs/phase1_report.md](docs/phase1_report.md)**
 * Phase 7, full-duplex streaming (KV-cache decoding, toy 2-channel dialogue, per-frame latency): **[docs/phase7_duplex.md](docs/phase7_duplex.md)**
 * Phase 8, looped Vision Transformer on CIFAR-10 (same-FLOPs / same-params, test-time loops, early exit): **[docs/phase8_vit.md](docs/phase8_vit.md)**
+* Phase 9, looped causal language models on TinyStories (same-params / same-FLOPs, test-time loops, deep supervision): **[docs/phase9_lm.md](docs/phase9_lm.md)**
 * Status per roadmap item: [docs/ROADMAP.md](docs/ROADMAP.md)
 * Literature and the design decisions it drove: [docs/related_work.md](docs/related_work.md)
 * What is recorded, measurement caveats, multi-machine runs: [docs/reproducibility.md](docs/reproducibility.md)
@@ -46,6 +47,19 @@ coda: 0.61M parameters, the FLOPs of a 6-block ViT.
 | One model, several budgets | With that deep supervision: 78.6 / 81.0 / 81.6 % at T=1/2/4; trained at fixed T=4 instead: 41 % at T=1 |
 | Per-image early exit | Softmax confidence: 81.5 % at 2.0 loops on average vs 81.0 % at fixed T=2. A learned halting head adds nothing here. Not faster at batch 1 on CPU, because of per-loop decoding |
 | CPU speed | Same as the standard ViT with equal FLOPs; the gain is parameters and memory |
+
+## Phase 9 headline results (measured; details in [docs/phase9_lm.md](docs/phase9_lm.md))
+
+TinyStories, BPE with 4096 entries, d=256, context 256, 41M training tokens, 2 seeds,
+validation loss (lower is better). "Looped" means prelude + 1 shared block × 4 + coda:
+3.42M parameters, the FLOPs of a 6-block model.
+
+| | Measured |
+|---|---|
+| Same params | Looped 1.755 vs 3-block 1.786 (−0.031, both seeds); doubling the distinct blocks gives −0.097 |
+| Same FLOPs | Clearly behind the 6-block model (1.689): +0.066 / +0.067; unlike CIFAR-10, no tie |
+| Test-time loops | Trained at fixed T=4: 3.11 at T=1, 1.92 at T=8; only usable near T=4 |
+| Deep supervision, later loops weighted more | Usable at every T (1.84 / 1.77 / 1.76 / 1.77 at T=1–4) but 0.013 worse at T=4, and 2× training time (the 4096-way output projection runs after every loop) |
 
 ## Install
 
@@ -145,7 +159,7 @@ docs/            report, roadmap, related work, reproducibility
 
 ## Not done yet (see ROADMAP)
 
-* Language modelling (TinyStories / WikiText-2 / Japanese)
+* Language modelling beyond the TinyStories study of Phase 9 (longer training, larger models, Japanese)
 * Looped JEPA world models
 * Looped MoE
 * Learned halting trained jointly with the model (ACT / PonderNet); a post-hoc halting

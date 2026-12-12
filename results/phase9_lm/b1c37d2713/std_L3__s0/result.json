@@ -1,0 +1,199 @@
+{
+ "name": "std_L3__s0",
+ "variant": "std_L3",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "sweep": false,
+  "variants": null,
+  "variant": "std_L3",
+  "root": "results/phase9_lm",
+  "jobs": 4,
+  "seeds": [
+   0
+  ],
+  "seed": 0,
+  "steps": 5000,
+  "batch": 32,
+  "seq": 256,
+  "lr": 0.001,
+  "wd": 0.1,
+  "d_model": 256,
+  "heads": 4,
+  "threads": 1,
+  "n_eval": 512,
+  "eval_every": 500,
+  "max_test_loops": 8,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase9_lm/b1c37d2713/std_L3__s0"
+ },
+ "config": {
+  "arch": "standard",
+  "vocab_size": 4096,
+  "d_model": 256,
+  "n_heads": 4,
+  "d_ff": 1024,
+  "dropout": 0.0,
+  "max_seq_len": 256,
+  "pos_encoding": "rope",
+  "causal": true,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": true,
+  "n_layers": 3,
+  "n_prelude": 0,
+  "n_shared": 1,
+  "n_coda": 0,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1523-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "source": "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-{train,valid}.txt",
+  "train_mb": 300,
+  "bpe_mb": 50,
+  "vocab": 4096,
+  "eot_id": 0,
+  "train": {
+   "stories": 384130,
+   "tokens": 78036400,
+   "chars_per_token": 3.973189850084228
+  },
+  "valid": {
+   "stories": 27629,
+   "tokens": 5579439,
+   "chars_per_token": 3.974795787319811
+  },
+  "sha256_train.txt": "5a989762f1a35f5ea0325708d80aac910e3f16183273602cc2d28a0e02dd2fa2",
+  "sha256_valid.txt": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+  "sha256_tokenizer.json": "f4f56ca56bf7aa1536ffe8478fb5b16d779eb012b2759d5281b07c3cc5ba8cb6",
+  "sha256_train.bin": "a3c050674f51bb8440f2f19e3813ac6cf0661a084282672ea357f3759dec01c1",
+  "sha256_valid.bin": "51d50060e83fd37f2508f164b0b0fb9f6c7a6a5b3d214443d419405c69c9c43a"
+ },
+ "params_total": 3418368,
+ "effective_depth": 3,
+ "train_time_s": 10286.108388662338,
+ "resumed": 3,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 1585.6796875,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 2.6506433486938477,
+   "val_loss": 2.7125906944274902,
+   "time_s": 1021.0440673828125
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.3373489379882812,
+   "val_loss": 2.339338779449463,
+   "time_s": 2043.944041967392
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.107165813446045,
+   "val_loss": 2.168642520904541,
+   "time_s": 3129.4617772102356
+  },
+  {
+   "step": 2000,
+   "train_loss": 2.0622878074645996,
+   "val_loss": 2.069844961166382,
+   "time_s": 4187.311115980148
+  },
+  {
+   "step": 2500,
+   "train_loss": 1.9230222702026367,
+   "val_loss": 1.9869496822357178,
+   "time_s": 5231.012847900391
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.9380594491958618,
+   "val_loss": 1.927781581878662,
+   "time_s": 6252.794448852539
+  },
+  {
+   "step": 3500,
+   "train_loss": 1.8560543060302734,
+   "val_loss": 1.8765788078308105,
+   "time_s": 7265.737622261047
+  },
+  {
+   "step": 4000,
+   "train_loss": 1.7139642238616943,
+   "val_loss": 1.8444602489471436,
+   "time_s": 8258.963523387909
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.796534776687622,
+   "val_loss": 1.818522572517395,
+   "time_s": 9294.266717672348
+  },
+  {
+   "step": 5000,
+   "train_loss": 1.8461884260177612,
+   "val_loss": 1.8128687143325806,
+   "time_s": 10286.037643671036
+  }
+ ],
+ "val_loss": 1.7968848943710327,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her yard. She was very happy and wanted to eat it all",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing. He ran to the swing and climbed up. He was very happy.\nBut then, something unexpected happened",
+   "The cat was sad because it was too small. The cat wanted to help the cat.\nThe cat tried to climb the tree. But the cat was too small. The cat was sad and did not know what to do"
+  ]
+ },
+ "val_ppl": 6.030831495624091
+}

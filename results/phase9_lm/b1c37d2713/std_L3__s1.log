@@ -1,0 +1,32 @@
+{"step": 500, "train_loss": 2.690680742263794, "val_loss": 2.69297456741333, "time_s": 1163.1820306777954}
+{"step": 1000, "train_loss": 2.159888982772827, "val_loss": 2.3026981353759766, "time_s": 2310.444012403488}
+{"step": 1500, "train_loss": 2.0869977474212646, "val_loss": 2.145975112915039, "time_s": 3460.0359947681427}
+resumed at step 1501
+{"step": 2000, "train_loss": 2.004563570022583, "val_loss": 2.0474538803100586, "time_s": 4609.078430652618}
+{"step": 2500, "train_loss": 1.9232285022735596, "val_loss": 1.9715425968170166, "time_s": 5739.744373321533}
+{"step": 3000, "train_loss": 1.7821904420852661, "val_loss": 1.9091155529022217, "time_s": 6872.372575998306}
+resumed at step 3001
+{"step": 3500, "train_loss": 1.8044838905334473, "val_loss": 1.8646254539489746, "time_s": 7992.55389380455}
+{"step": 4000, "train_loss": 1.900457739830017, "val_loss": 1.825046181678772, "time_s": 9090.338365077972}
+{"step": 4500, "train_loss": 1.7573007345199585, "val_loss": 1.804133653640747, "time_s": 10175.237050771713}
+resumed at step 4501
+{"step": 5000, "train_loss": 1.712114691734314, "val_loss": 1.7975800037384033, "time_s": 11279.731718301773}
+{
+ "name": "std_L3__s1",
+ "variant": "std_L3",
+ "params_total": 3418368,
+ "effective_depth": 3,
+ "train_time_s": 11279.800487995148,
+ "resumed": 3,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 1581.21875,
+ "val_loss": 1.7749004364013672,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little boy named Tim. Tim loved to play with his toy cars. One day, he found a big, red car in his room. He was very happy.\nTim wanted to show his toy car",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom said, \"Let's go inside the hole!\" His mom said, \"Okay, but be careful.\"\nTom and his mom",
+   "The cat was sad because it could not play with the ball. The cat wanted to help the cat.\nThe cat had an idea. It would make the cat feel better. The cat used its paw to make the cat"
+  ]
+ },
+ "val_ppl": 5.899693712339647
+}

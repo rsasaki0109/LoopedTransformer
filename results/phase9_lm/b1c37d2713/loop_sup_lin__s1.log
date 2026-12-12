@@ -1,0 +1,60 @@
+resumed at step 401
+{"step": 500, "train_loss": 2.6880011558532715, "val_loss": 2.6892380714416504, "time_s": 3755.1629691123962}
+resumed at step 801
+{"step": 1000, "train_loss": 2.161428213119507, "val_loss": 2.2992773056030273, "time_s": 7437.130823373795}
+resumed at step 1201
+{"step": 1500, "train_loss": 2.0821011066436768, "val_loss": 2.125699043273926, "time_s": 11037.97968006134}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.006782054901123, "val_loss": 2.0259265899658203, "time_s": 14627.646044492722}
+resumed at step 2001
+resumed at step 2401
+{"step": 2500, "train_loss": 1.9204641580581665, "val_loss": 1.955769419670105, "time_s": 18142.786200284958}
+resumed at step 2601
+{"step": 3000, "train_loss": 1.7877689599990845, "val_loss": 1.8888344764709473, "time_s": 21374.898092269897}
+resumed at step 3101
+{"step": 3500, "train_loss": 1.7868636846542358, "val_loss": 1.8428843021392822, "time_s": 24620.300970315933}
+resumed at step 3601
+{"step": 4000, "train_loss": 1.8871300220489502, "val_loss": 1.799354076385498, "time_s": 27861.66241455078}
+resumed at step 4101
+{"step": 4500, "train_loss": 1.7486896514892578, "val_loss": 1.7822344303131104, "time_s": 31104.769027233124}
+resumed at step 4601
+{"step": 5000, "train_loss": 1.7120790481567383, "val_loss": 1.775688886642456, "time_s": 34412.21162724495}
+{
+ "name": "loop_sup_lin__s1",
+ "variant": "loop_sup_lin",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 34412.2779314518,
+ "resumed": 11,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 3802.16796875,
+ "val_loss": 1.758929967880249,
+ "val_loss_by_loops": {
+  "1": 1.8302674293518066,
+  "2": 1.7607944011688232,
+  "3": 1.7525038719177246,
+  "4": 1.758929967880249,
+  "5": 1.7734671831130981,
+  "6": 1.793165922164917,
+  "7": 1.8158265352249146,
+  "8": 1.8398557901382446
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys. One day, she found a big, red ball in her room. She was very happy and wanted to play with it.\nLily took",
+   "Tom and his mom went to the park. They saw a big tree with a hole. Tom said, \"Let's go inside and see what's inside!\"\nTom and his mom went inside the house. They saw a big tree",
+   "The cat was sad because he could not find his way home. The cat was sad and did not know what to do.\nThen, a big bird saw the cat. The bird said, \"I can help you find"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys. One day, she found a big, red ball in her room. She was very happy and wanted to play with it.\nLily took",
+   "Tom and his mom went to the park. They saw a big tree with a hole. Tom said, \"Let's go inside and see what's inside.\"\nTom and his mom walked to the tree. They saw a bird on",
+   "The cat was sad because he could not play with the cat. The cat was sad and did not know what to do.\nThen, a big dog came to the cat. The dog saw the cat and wanted to help"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and make them happy. One day, she found a big box of toys in her room. She was very happy and wanted to play with them",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom said, \"Let's go inside the hole!\" His mom said, \"Yes, let's go inside.\"\nThey went inside",
+   "The cat was sad because it could not play with the cat. The cat wanted to help the cat.\nThe cat said, \"I will help you find the cat.\" The cat looked and looked. Then, the cat"
+  ]
+ },
+ "val_ppl": 5.806221226039551
+}
