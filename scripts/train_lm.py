@@ -14,7 +14,11 @@ Variants (d=256, 4 heads, RoPE, tied embeddings):
 * ``loop_T4`` - prelude 1 + shared 1 x 4 + coda 1: the FLOPs of ``std_L6``, the block
   parameters of ``std_L3``;
 * ``loop_sup_lin`` - as ``loop_T4``, plus a next-token loss after every loop (coda + head),
-  loop t weighted by t (deep supervision, the best ViT recipe of Phase 8).
+  loop t weighted by t (deep supervision, the best ViT recipe of Phase 8);
+* ``loop_sup_rand`` - cheaper deep supervision: the final loop plus ONE earlier loop t per
+  step, drawn with p(t) proportional to t; weights 0.4 / 0.6 (T=4) make it an unbiased
+  estimate of the ``loop_sup_lin`` loss with one extra coda + head instead of three;
+* ``loop_sup_mid`` - the final loop plus the fixed loop T/2, weights 0.5 / 0.5.
 
 Reported (valid, last step, no checkpoint selection): loss / perplexity at the trained loop
 count and, for looped models, for every loop count 1..``--max_test_loops``; train time;
@@ -45,6 +49,8 @@ VARIANTS = {
     "std_L3": dict(arch="standard", n_layers=3),
     "loop_T4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4),
     "loop_sup_lin": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="linear"),
+    "loop_sup_rand": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="rand1"),
+    "loop_sup_mid": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="mid"),
 }
 TRAIN_KEYS = ("deep_sup",)
 PROMPTS = ["Once upon a time, there was a little", "Tom and his mom went to the", "The cat was sad because"]
@@ -86,6 +92,20 @@ def deep_sup_loss(lgs: list[torch.Tensor], y: torch.Tensor) -> torch.Tensor:
     return sum(wt * F.cross_entropy(lg.flatten(0, 1), y.flatten()) for wt, lg in zip(w, lgs)) / sum(w)
 
 
+def sparse_sup_plan(kind: str, T: int, gen: torch.Generator) -> tuple[list[int], list[float]]:
+    """Loops to decode (ascending, the last is T) and their loss weights for the cheaper
+    deep-supervision variants. ``rand1``: one loop t < T with p(t) = t / sum(1..T-1),
+    weights (1 - T/S, T/S) with S = sum(1..T): an unbiased estimate of the linear loss."""
+    if kind == "rand1":
+        p = torch.arange(1, T, dtype=torch.float)
+        t = int(torch.multinomial(p / p.sum(), 1, generator=gen)) + 1
+        wT = T / (T * (T + 1) / 2)
+        return [t, T], [1 - wT, wT]
+    if kind == "mid":
+        return [T // 2, T], [0.5, 0.5]
+    raise ValueError(kind)
+
+
 @torch.no_grad()
 def greedy(model, tok, prompt: str, n: int, num_loops: int | None = None) -> str:
     model.eval()
@@ -120,6 +140,7 @@ def run(args) -> None:
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, max_lr=args.lr, total_steps=args.steps, pct_start=0.05,
                                                 anneal_strategy="cos", div_factor=25, final_div_factor=10)
     g = torch.Generator().manual_seed(args.seed * 7919 + 3)
+    gl = torch.Generator().manual_seed(args.seed * 104729 + 11)  # loop sampling; keeps `g` batches identical
     log, start, prior_s, resumed = [], 1, 0.0, 0
     ckpt = out / "checkpoint.pt"
     if ckpt.exists():
@@ -128,6 +149,8 @@ def run(args) -> None:
         opt.load_state_dict(st["opt"])
         sched.load_state_dict(st["sched"])
         g.set_state(st["g"])
+        if "gl" in st:
+            gl.set_state(st["gl"])
         log, start, prior_s, resumed = st["log"], st["step"] + 1, st["time_s"], st["resumed"] + 1
         print(f"resumed at step {start}", flush=True)
     T = cfg.num_loops if model.is_looped else None
@@ -136,8 +159,13 @@ def run(args) -> None:
         for step in range(start, args.steps + 1):
             model.train()
             x, y = batch(tr, torch.randint(len(tr) - args.seq - 2, (args.batch,), generator=g), args.seq)
-            if tk.get("deep_sup"):
+            if tk.get("deep_sup") == "linear":
                 loss = deep_sup_loss(model(x, return_all=True).all_logits, y)
+            elif tk.get("deep_sup"):
+                loops, ws = sparse_sup_plan(tk["deep_sup"], T, gl)
+                o = model(x, decode_loops=loops[:-1])
+                lgs = o.all_logits + [o.logits]
+                loss = sum(w * F.cross_entropy(lg.flatten(0, 1), y.flatten()) for w, lg in zip(ws, lgs))
             else:
                 loss = F.cross_entropy(model(x).logits.flatten(0, 1), y.flatten())
             opt.zero_grad(set_to_none=True)
@@ -152,7 +180,7 @@ def run(args) -> None:
                 print(json.dumps(log[-1]), flush=True)
             if args.checkpoint and (step % args.ckpt_every == 0 or step % args.eval_every == 0):
                 torch.save({"model": model.state_dict(), "opt": opt.state_dict(), "sched": sched.state_dict(),
-                            "g": g.get_state(), "log": log, "step": step,
+                            "g": g.get_state(), "gl": gl.get_state(), "log": log, "step": step,
                             "time_s": prior_s + time.time() - t0, "resumed": resumed}, ckpt.with_suffix(".tmp"))
                 ckpt.with_suffix(".tmp").replace(ckpt)
         train_s = prior_s + time.time() - t0

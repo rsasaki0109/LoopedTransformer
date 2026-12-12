@@ -152,9 +152,13 @@ class LoopedTransformer(SequenceModel):
         bptt_loops: int | None = None,
         grad_checkpoint: bool = False,
         return_all: bool = False,
+        decode_loops: Any = None,
         **_: Any,
     ) -> ModelOutput:
+        """``decode_loops``: optional loop counts (1-based) whose decoded logits go into
+        ``all_logits`` (a cheaper subset of ``return_all``)."""
         T = int(num_loops if num_loops is not None else self.cfg.num_loops)
+        want = set(decode_loops) if decode_loops is not None else None
         e, rope = self.encode(idx, positions)
         h = self.init_state(e)
         kvp = self.core_kv(e, rope)
@@ -170,7 +174,7 @@ class LoopedTransformer(SequenceModel):
                 h = checkpoint(self.loop_step, h, e, t, rope, kv_pre=kvp, use_reentrant=False)
             else:
                 h = self.loop_step(h, e, t, rope, kv_pre=kvp)
-            if return_all:
+            if return_all or (want is not None and t + 1 in want):
                 all_logits.append(self.decode(h, rope))
         loops = torch.full((idx.shape[0],), T, dtype=torch.long)
         return ModelOutput(logits=self.decode(h, rope), loops_used=loops, all_logits=all_logits)

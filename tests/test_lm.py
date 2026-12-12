@@ -103,3 +103,31 @@ def test_adaptive_eval_rules_stay_within_loop_range():
         assert 1 <= loops <= 4 and loss > 0
     assert ae.stream_loss(m, x, y, "confidence", 0.0, 4)[1] == 1  # always confident -> 1 loop
     assert ae.stream_loss(m, x, y, "confidence", 1.1, 4)[1] == 4  # never confident -> all loops
+
+
+def test_sparse_sup_rand1_is_unbiased_for_linear_weights():
+    g = torch.Generator().manual_seed(0)
+    T, n = 4, 6000
+    acc = torch.zeros(T)
+    for _ in range(n):
+        loops, ws = lm.sparse_sup_plan("rand1", T, g)
+        assert loops[-1] == T and 1 <= loops[0] < T
+        for t, w in zip(loops, ws):
+            acc[t - 1] += w
+    lin = torch.arange(1, T + 1, dtype=torch.float) / (T * (T + 1) / 2)
+    torch.testing.assert_close(acc / n, lin, atol=0.02, rtol=0)
+    assert lm.sparse_sup_plan("mid", 4, g) == ([2, 4], [0.5, 0.5])
+
+
+def test_decode_loops_subset_matches_return_all():
+    torch.manual_seed(0)
+    v = {k: x for k, x in lm.VARIANTS["loop_T4"].items()}
+    m = build_model(ModelConfig(vocab_size=50, d_model=32, n_heads=4, causal=True, tie_embeddings=True,
+                                max_seq_len=8, **v)).eval()
+    x = torch.randint(0, 50, (2, 8))
+    with torch.no_grad():
+        full = m(x, return_all=True)
+        sub = m(x, decode_loops=[2])
+    assert len(sub.all_logits) == 1
+    torch.testing.assert_close(sub.all_logits[0], full.all_logits[1])
+    torch.testing.assert_close(sub.logits, full.logits)
