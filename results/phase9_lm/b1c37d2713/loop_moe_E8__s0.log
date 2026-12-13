@@ -1,0 +1,103 @@
+{"step": 500, "train_loss": 2.5913355350494385, "val_loss": 2.6360979080200195, "time_s": 1668.6245617866516}
+{"step": 1000, "train_loss": 2.2701385021209717, "val_loss": 2.245288848876953, "time_s": 3361.549072742462}
+resumed at step 1001
+{"step": 1500, "train_loss": 2.0311880111694336, "val_loss": 2.0799508094787598, "time_s": 5106.659074306488}
+{"step": 2000, "train_loss": 1.9804115295410156, "val_loss": 1.9715683460235596, "time_s": 6840.392110586166}
+resumed at step 2001
+{"step": 2500, "train_loss": 1.8376384973526, "val_loss": 1.8934335708618164, "time_s": 8612.750122070312}
+resumed at step 2901
+{"step": 3000, "train_loss": 1.838896632194519, "val_loss": 1.830195665359497, "time_s": 10411.123725175858}
+{"step": 3500, "train_loss": 1.7587289810180664, "val_loss": 1.7685049772262573, "time_s": 12157.70011806488}
+resumed at step 3901
+{"step": 4000, "train_loss": 1.6125198602676392, "val_loss": 1.7332632541656494, "time_s": 13856.48664355278}
+{"step": 4500, "train_loss": 1.6895153522491455, "val_loss": 1.7080897092819214, "time_s": 15576.015234708786}
+resumed at step 4901
+{"step": 5000, "train_loss": 1.7334434986114502, "val_loss": 1.7017663717269897, "time_s": 17296.340304374695}
+{
+ "name": "loop_moe_E8__s0",
+ "variant": "loop_moe_E8",
+ "params_total": 7099392,
+ "effective_depth": 6,
+ "train_time_s": 17296.485158205032,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2203.36328125,
+ "val_loss": 1.6845526695251465,
+ "val_loss_by_loops": {
+  "1": 2.800286054611206,
+  "2": 1.8934190273284912,
+  "3": 1.7171536684036255,
+  "4": 1.6845526695251465,
+  "5": 1.6978209018707275,
+  "6": 1.728125810623169,
+  "7": 1.7640846967697144,
+  "8": 1.8012259006500244
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little boy who wanted to go to the airport to the airport to the the the the the the the tour.\n. He was very sad,,, with a hard traffic...",
+   "Tom and his mom went to the machine to pay for the toy..\n\"\", can you give that back to me, dog. The machine can give you a wish.\" the dog is, so the dog can have it",
+   "The cat was sad because the cat was hungry. The cat wanted to help the cat.\n cat had an idea. She said, \"I can help the cat to find a food for the cat to eat. The cat"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. Tim had a toy sword that he loved very much. He played with it every day.\nOne day, Tim went to the park to play. He saw a girl named Sue",
+   "Tom and his mom went to the store. They bought a new toy. Tom was happy. He said, \"Thank you, mom! I had a great time with the new toy.\" His mom smiled and said, \"You're",
+   "The cat was sad because it could not fly. The cat was sad and did not know what to do.\nThen, a kind bird saw the cat and wanted to help. The bird flew up and got a ladder."
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red ball in her yard. She was very happy and wanted to play with it",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom said, \"Look, Mom! I can swing!\" His mom said, \"Yes, Tom! Let's swing on the swing.\"\n",
+   "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, the cat had an idea. It found a big stick and"
+  ]
+ },
+ "val_ppl": 5.390039264159869,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.12652587890625,
+    0.12841796875,
+    0.10662841796875,
+    0.090087890625,
+    0.12689208984375,
+    0.1365966796875,
+    0.14691162109375,
+    0.137939453125
+   ],
+   [
+    0.13629150390625,
+    0.12811279296875,
+    0.10833740234375,
+    0.09393310546875,
+    0.10833740234375,
+    0.13543701171875,
+    0.15325927734375,
+    0.13629150390625
+   ],
+   [
+    0.1356201171875,
+    0.130615234375,
+    0.10595703125,
+    0.09246826171875,
+    0.10565185546875,
+    0.13531494140625,
+    0.15374755859375,
+    0.140625
+   ],
+   [
+    0.13555908203125,
+    0.1339111328125,
+    0.10589599609375,
+    0.0909423828125,
+    0.10321044921875,
+    0.134765625,
+    0.1539306640625,
+    0.14178466796875
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.8551025390625,
+   0.87176513671875,
+   0.897705078125
+  ]
+ }
+}

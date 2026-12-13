@@ -1,0 +1,135 @@
+{"step": 500, "train_loss": 2.6326329708099365, "val_loss": 2.632481336593628, "time_s": 1735.8601286411285}
+{"step": 1000, "train_loss": 2.0882694721221924, "val_loss": 2.237708806991577, "time_s": 3497.0311319828033}
+resumed at step 1001
+{"step": 1500, "train_loss": 2.0143513679504395, "val_loss": 2.048436403274536, "time_s": 5291.808528661728}
+resumed at step 1901
+{"step": 2000, "train_loss": 1.9458234310150146, "val_loss": 1.9534790515899658, "time_s": 7061.3674166202545}
+{"step": 2500, "train_loss": 1.821089267730713, "val_loss": 1.873602032661438, "time_s": 8913.736711502075}
+resumed at step 2801
+{"step": 3000, "train_loss": 1.7004539966583252, "val_loss": 1.8065779209136963, "time_s": 10764.432126522064}
+{"step": 3500, "train_loss": 1.715830683708191, "val_loss": 1.7513505220413208, "time_s": 12537.421111106873}
+resumed at step 3701
+{"step": 4000, "train_loss": 1.812953233718872, "val_loss": 1.7069977521896362, "time_s": 14323.673921585083}
+{"step": 4500, "train_loss": 1.6553243398666382, "val_loss": 1.6916821002960205, "time_s": 16153.503330469131}
+resumed at step 4601
+{"step": 5000, "train_loss": 1.620644450187683, "val_loss": 1.684000015258789, "time_s": 17972.372985601425}
+{
+ "name": "loop_moe_E16__s1",
+ "variant": "loop_moe_E16",
+ "params_total": 11305984,
+ "effective_depth": 6,
+ "train_time_s": 17972.594101428986,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2323.3671875,
+ "val_loss": 1.6687105894088745,
+ "val_loss_by_loops": {
+  "1": 2.8556313514709473,
+  "2": 1.8799495697021484,
+  "3": 1.7012078762054443,
+  "4": 1.6687105894088745,
+  "5": 1.6822538375854492,
+  "6": 1.7139211893081665,
+  "7": 1.7532011270523071,
+  "8": 1.7946699857711792
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little boy named Tim. Tim had a big, strong ladder that he climbed the ladder. One day, it was very ste ste ste ste ste ste ste ste ste ste ste ste ste ste ste ste ste",
+   "Tom and his mom went to the park.\nAt the park, they saw a man. He was a nice man. The man was nice. and the nice man was. and the nice man was. and the nice man and",
+   "The cat was sad because it could not play anymore.\nThe cat tried to play with the big cat. But the cat was still sad and started to cry. The cat was sad and hurt. It wanted to be a"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. Tim had a big, heavy bag. He loved to carry his bag to the park. One day, he went to the park to play.\nAt the park, Tim met",
+   "Tom and his mom went to the park. They saw a big tree with a lot of leaves. Tom wanted to play on the leaves. His mom said, \"Be careful, Tom. The leaves are very tall.\"\nTom started",
+   "The cat was sad because it could not play with the ball. The cat wanted to help the cat, so it tried to play with the ball.\nThe cat tried to play with the ball, but it was too big"
+  ],
+  "T4": [
+   "Once upon a time, there was a little boy named Tim. Tim loved to play with his toy cars. One day, he saw a big, red car in his room. He wanted to play with it, but he was too small to",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom wanted to see what was inside the hole. He tried to open it, but it was too hard. Tom's mom saw him",
+   "The cat was sad because it could not play with the other cats. The cat felt bad for the cat and wanted to help.\nThe cat had an idea. It found a big stick and used it to push the cat"
+  ]
+ },
+ "val_ppl": 5.305322645815364,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.04547119140625,
+    0.07135009765625,
+    0.04901123046875,
+    0.07501220703125,
+    0.06982421875,
+    0.0657958984375,
+    0.06439208984375,
+    0.07989501953125,
+    0.050537109375,
+    0.0557861328125,
+    0.062744140625,
+    0.0584716796875,
+    0.090576171875,
+    0.0806884765625,
+    0.03826904296875,
+    0.04217529296875
+   ],
+   [
+    0.03448486328125,
+    0.0888671875,
+    0.0419921875,
+    0.07379150390625,
+    0.06927490234375,
+    0.0626220703125,
+    0.042236328125,
+    0.04718017578125,
+    0.07037353515625,
+    0.04962158203125,
+    0.07470703125,
+    0.06988525390625,
+    0.09906005859375,
+    0.08990478515625,
+    0.04388427734375,
+    0.0421142578125
+   ],
+   [
+    0.03826904296875,
+    0.08856201171875,
+    0.04351806640625,
+    0.07318115234375,
+    0.06646728515625,
+    0.06939697265625,
+    0.04705810546875,
+    0.05267333984375,
+    0.0635986328125,
+    0.057373046875,
+    0.07464599609375,
+    0.05889892578125,
+    0.09698486328125,
+    0.0860595703125,
+    0.038818359375,
+    0.04449462890625
+   ],
+   [
+    0.03692626953125,
+    0.0897216796875,
+    0.04180908203125,
+    0.07232666015625,
+    0.0687255859375,
+    0.06500244140625,
+    0.04840087890625,
+    0.05401611328125,
+    0.0662841796875,
+    0.05145263671875,
+    0.07476806640625,
+    0.067626953125,
+    0.0989990234375,
+    0.0867919921875,
+    0.03887939453125,
+    0.03826904296875
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.7054443359375,
+   0.76995849609375,
+   0.81951904296875
+  ]
+ }
+}

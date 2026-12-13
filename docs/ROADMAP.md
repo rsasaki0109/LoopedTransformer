@@ -71,6 +71,7 @@ Details and measured results: [docs/phase9_lm.md](phase9_lm.md).
 | Same-params / same-FLOPs comparison, 2 seeds, 41M tokens | ✅ looped −0.031 loss vs same params, +0.066 vs same FLOPs (`scripts/train_lm.py`) |
 | Test-time loop count; deep supervision (linear weights) | ✅ deep supervision usable at every T but 0.013 worse at T=4 and 2× training time |
 | Longer training, larger models, WikiText-2, Japanese | ⬜ |
+| Looped MoE with 8 / 16 experts, same FLOPs | ✅ beats `std_L6`: −0.006 / −0.024 mean loss (more params: 7.1M / 11.3M vs 5.8M) |
 | Looped MoE (top-1, 4 experts) vs per-loop MLPs, same FLOPs | ✅ both cut the gap to `std_L6` from +0.066 to ~+0.02; MoE also robust to the test-time loop count |
 | Cheaper deep supervision (one extra loop loss) | ✅ final + loop 2 matches every-loop supervision for T=2–6 at 62 % of the training time |
 | Per-token adaptive depth at generation time (KV cache) | ✅ no gain: hand-set rules match or trail a fixed T and are slower at batch 1 (`scripts/lm_adaptive_eval.py`) |

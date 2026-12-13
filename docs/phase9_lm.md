@@ -36,6 +36,7 @@ thread, up to 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machin
 | `loop_sup_rand`, `loop_sup_mid` = `loop_T4` + a loss after one earlier loop (§4) | 6 | 3 | 3.42M |
 | `loop_moe_E4` = `loop_T4`, shared MLP → top-1 mixture of 4 expert MLPs (§5) | 6 | 3 (+3 MLPs) | 5.00M |
 | `loop_perloop` = `loop_T4`, shared MLP → one MLP per loop index (§5) | 6 | 3 (+3 MLPs) | 5.00M |
+| `loop_moe_E8`, `loop_moe_E16` = `loop_moe_E4` with 8 / 16 experts (§5b) | 6 | 3 (+7 / +15 MLPs) | 7.10M / 11.31M |
 
 So the looped models match the FLOPs of `std_L6` and the parameters of `std_L3`.
 
@@ -315,6 +316,56 @@ For `loop_perloop`, loop counts above 4 reuse MLP 4.
   - The router overhead is small, but the per-expert gather/scatter added about 3 % to
     training time here.
 
+### 5b. More experts at the same FLOPs
+
+Same as `loop_moe_E4`, with 8 and 16 experts. The FLOPs per token stay those of `std_L6`
+(one expert per token per loop, plus a router of 256×E multiply-adds). 2 seeds each.
+
+**Validation loss** (512 windows, after 5000 steps)
+
+| Variant | Params | seed 0 | seed 1 | mean | − `std_L6` (per seed) | Train time | Peak RSS |
+|---|---:|---|---|---|---|---|---|
+| `std_L6` | 5.79M | 1.6906 | 1.6867 | 1.6886 | — | 4.6–5.2 h | 2.2–2.3 GB |
+| `loop_T4` | 3.42M | 1.7561 | 1.7541 | 1.7551 | +0.066 / +0.067 | 4.6–4.8 h | 2.1–2.2 GB |
+| `loop_moe_E4` | 5.00M | 1.7078 | 1.7125 | 1.7102 | +0.017 / +0.026 | 4.8 h | 2.4 GB |
+| `loop_moe_E8` | 7.10M | 1.6846 | 1.6803 | 1.6824 | **−0.006 / −0.006** | 4.8 h | 2.2 GB |
+| `loop_moe_E16` | 11.31M | 1.6614 | 1.6687 | 1.6651 | **−0.029 / −0.018** | 5.0 h | 2.3–2.4 GB |
+
+**Loss by test-time loop count** (mean of 2 seeds; trained at T=4)
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=5 | T=6 | T=8 |
+|---|---|---|---|---|---|---|---|
+| `loop_moe_E4` | 2.935 | 1.932 | 1.745 | 1.710 | 1.725 | 1.760 | 1.845 |
+| `loop_moe_E8` | 2.884 | 1.901 | 1.716 | 1.682 | 1.697 | 1.729 | 1.808 |
+| `loop_moe_E16` | 2.857 | 1.879 | 1.698 | 1.665 | 1.678 | 1.709 | 1.786 |
+
+**Routing** (64 validation windows; per seed)
+- Expert loads stay spread out:
+  - E8: 9–16 % of tokens per expert at every loop (uniform: 12.5 %);
+  - E16: 3.4–9.9 % (uniform: 6.25 %).
+- Fraction of tokens that keep the previous loop's expert, for loops 2 / 3 / 4:
+  - E8: 0.855 / 0.872 / 0.898 and 0.819 / 0.839 / 0.877;
+  - E16: 0.736 / 0.772 / 0.834 and 0.705 / 0.770 / 0.820.
+  - With more experts, more tokens switch expert between loops, but most still keep it.
+
+**Observations**
+- **With 8 experts, the looped model matches and passes `std_L6` at the same FLOPs.**
+  - E8 is −0.006 in both seeds. E16 is −0.029 / −0.018.
+  - Training time is that of `std_L6` and `loop_T4` (4.8–5.0 h on the same machine),
+    and peak memory is similar (2.2–2.4 GB).
+  - The per-FLOP gap of §1 (+0.066) is gone.
+- **The loss falls steadily with the number of experts:** 1.755 (dense) → 1.710 (E4) →
+  1.682 (E8) → 1.665 (E16).
+  - Each doubling gains less: −0.028, then −0.017.
+  - The gain holds at every test-time loop count from 1 to 8.
+- **This is a FLOP comparison, not a parameter comparison.**
+  - E8 has 1.23× and E16 1.95× the parameters of `std_L6`. E4, with 86 % of them, is
+    still behind.
+  - The point is that a sparse MoE lets a looped model buy back the parameters looping
+    removes, without extra compute per token.
+  - Memory for the weights is larger, so on CPU it costs RAM and memory bandwidth at
+    inference. That was not measured here.
+
 ## What this says
 
 - **Looping a block is a weak substitute for distinct blocks in language modelling.**
@@ -323,6 +374,8 @@ For `loop_perloop`, loop counts above 4 reuse MLP 4.
   - Most of that gap is MLP parameters. Giving the shared block 4 MLPs (as a top-1 MoE or
     one per loop) at the same FLOPs cuts it from +0.066 to about +0.02 (§5).
   - The MoE version also keeps working at other loop counts.
+  - With 8 or 16 experts the looped model beats `std_L6` at the same FLOPs (−0.006 and
+    −0.024 on average, §5b). It does so with more parameters.
 - **The anytime property carries over, the accuracy gain of deep supervision does not.**
   - Deep supervision makes every loop count from 1 to 8 usable (1.84 → 1.76 → 1.84).
   - It no longer improves the best loss, and it doubles training time because the
