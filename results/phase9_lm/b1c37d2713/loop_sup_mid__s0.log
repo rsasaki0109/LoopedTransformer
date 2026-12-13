@@ -1,0 +1,55 @@
+{"step": 500, "train_loss": 2.63171648979187, "val_loss": 2.7010064125061035, "time_s": 2209.0491755008698}
+resumed at step 801
+{"step": 1000, "train_loss": 2.338414192199707, "val_loss": 2.3216943740844727, "time_s": 4349.4102375507355}
+{"step": 1500, "train_loss": 2.113694429397583, "val_loss": 2.1520352363586426, "time_s": 6499.175888776779}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.058468818664551, "val_loss": 2.0475800037384033, "time_s": 8625.943913936615}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.9137849807739258, "val_loss": 1.9759349822998047, "time_s": 10789.870319843292}
+{"step": 3000, "train_loss": 1.9037785530090332, "val_loss": 1.908168077468872, "time_s": 13019.635722637177}
+resumed at step 3101
+{"step": 3500, "train_loss": 1.8430880308151245, "val_loss": 1.8611642122268677, "time_s": 15153.171250581741}
+resumed at step 3901
+{"step": 4000, "train_loss": 1.6950170993804932, "val_loss": 1.8221842050552368, "time_s": 17243.651272296906}
+{"step": 4500, "train_loss": 1.7576425075531006, "val_loss": 1.7975729703903198, "time_s": 19327.430075883865}
+resumed at step 4701
+{"step": 5000, "train_loss": 1.8272967338562012, "val_loss": 1.7912445068359375, "time_s": 21443.277630329132}
+{
+ "name": "loop_sup_mid__s0",
+ "variant": "loop_sup_mid",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 21443.341695547104,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2908.1953125,
+ "val_loss": 1.7744771242141724,
+ "val_loss_by_loops": {
+  "1": 2.0111968517303467,
+  "2": 1.775027871131897,
+  "3": 1.7666865587234497,
+  "4": 1.7744771242141724,
+  "5": 1.7892149686813354,
+  "6": 1.807650089263916,
+  "7": 1.8277058601379395,
+  "8": 1.8481084108352661
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She loved to play outside. One day, she found a big, red ball in her yard. She was very happy and wanted to play with it.\nLily went to her",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but his mom said, \"No, Tom. We can't play on the swing.\"\nTom was",
+   "The cat was sad because she could not find her friend. The cat wanted to help, so she asked her friend, the cat, for help. The cat was very happy and said, \"Thank you, cat!\"\n"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She loved to play outside in the sun. One day, she saw a big, red ball in the yard. She wanted to play with it, but she was scared.\n",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad.",
+   "The cat was sad because it could not find its way back home. The cat and the dog became best friends. They played together every day."
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball. One day, she saw a small, helpless bird. The bird was sad. Lily wanted to help the bird.\nLily said, \"",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad.",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat said, \"I will help you find your home.\" The cat was happy. They looked for the cat"
+  ]
+ },
+ "val_ppl": 5.897196828608439
+}

@@ -1,0 +1,55 @@
+{"step": 500, "train_loss": 2.681532859802246, "val_loss": 2.6883432865142822, "time_s": 2207.0769588947296}
+resumed at step 801
+{"step": 1000, "train_loss": 2.1553564071655273, "val_loss": 2.299506664276123, "time_s": 4343.315093994141}
+{"step": 1500, "train_loss": 2.0867228507995605, "val_loss": 2.127737522125244, "time_s": 6513.550759077072}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.0014524459838867, "val_loss": 2.032809257507324, "time_s": 8638.484513044357}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.9152687788009644, "val_loss": 1.9548792839050293, "time_s": 10798.039787769318}
+{"step": 3000, "train_loss": 1.7837474346160889, "val_loss": 1.8881810903549194, "time_s": 13033.169671058655}
+resumed at step 3101
+{"step": 3500, "train_loss": 1.7839066982269287, "val_loss": 1.8425794839859009, "time_s": 15176.991945028305}
+resumed at step 3901
+{"step": 4000, "train_loss": 1.8799889087677002, "val_loss": 1.7995495796203613, "time_s": 17273.840982437134}
+{"step": 4500, "train_loss": 1.7508713006973267, "val_loss": 1.7827529907226562, "time_s": 19353.182171583176}
+resumed at step 4701
+{"step": 5000, "train_loss": 1.7048051357269287, "val_loss": 1.7758808135986328, "time_s": 21465.26150918007}
+{
+ "name": "loop_sup_mid__s1",
+ "variant": "loop_sup_mid",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 21465.329365968704,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2933.89453125,
+ "val_loss": 1.760236382484436,
+ "val_loss_by_loops": {
+  "1": 2.0132572650909424,
+  "2": 1.7619086503982544,
+  "3": 1.7529492378234863,
+  "4": 1.760236382484436,
+  "5": 1.7765886783599854,
+  "6": 1.7989602088928223,
+  "7": 1.8245373964309692,
+  "8": 1.8513102531433105
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little boy named Tim. Tim had a big, red ball. He loved to play with it. One day, Tim's mom told him to go to the park. Tim was sad, but he wanted",
+   "Tom and his mom went to the store. He saw a big, red ball. It was a very big, red ball. Tom wanted to play with it. So, he went to the store and got the ball.\nAt",
+   "The cat was sad because he could not help the cat.\nThe next day, the cat had a big idea. The cat said, \"Let's play a game. We can play a game with the cat.\" The"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the ground. She picked it up and took it home.\n",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing. He asked his mom, \"Can I swing on the swing?\" His mom said, \"Yes, but",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat, so it said, \"I will help you find your home.\"\nThe cat and the cat looked for the cat's"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and make them laugh. One day, she found a big, red ball in her room. She was very happy and wanted to play with it",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom wanted to climb the tree, but he was scared. He thought, \"I will be brave and try to climb the tree.\"",
+   "The cat was sad because it could not play with the ball. The cat wanted to help the cat.\nThe cat said, \"I will help you find the ball.\" The cat looked and looked. Then, the cat"
+  ]
+ },
+ "val_ppl": 5.813811515197152
+}

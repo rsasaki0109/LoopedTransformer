@@ -1,0 +1,55 @@
+{"step": 500, "train_loss": 2.695563316345215, "val_loss": 2.7012550830841064, "time_s": 2208.658213376999}
+resumed at step 801
+{"step": 1000, "train_loss": 2.21974778175354, "val_loss": 2.3278543949127197, "time_s": 4341.990654468536}
+{"step": 1500, "train_loss": 2.086913585662842, "val_loss": 2.1457016468048096, "time_s": 6488.198140621185}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.0137221813201904, "val_loss": 2.0450239181518555, "time_s": 8610.39299607277}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.9211273193359375, "val_loss": 1.9651362895965576, "time_s": 10778.68971323967}
+{"step": 3000, "train_loss": 1.829625129699707, "val_loss": 1.9028635025024414, "time_s": 12997.19248342514}
+resumed at step 3101
+{"step": 3500, "train_loss": 1.7914265394210815, "val_loss": 1.8538360595703125, "time_s": 15130.821071624756}
+resumed at step 3901
+{"step": 4000, "train_loss": 1.8884546756744385, "val_loss": 1.809556484222412, "time_s": 17216.358652114868}
+{"step": 4500, "train_loss": 1.8122153282165527, "val_loss": 1.7944655418395996, "time_s": 19294.449682950974}
+resumed at step 4701
+{"step": 5000, "train_loss": 1.7059497833251953, "val_loss": 1.7874094247817993, "time_s": 21390.832082509995}
+{
+ "name": "loop_sup_rand__s1",
+ "variant": "loop_sup_rand",
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 21390.898507118225,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2919.15234375,
+ "val_loss": 1.7713243961334229,
+ "val_loss_by_loops": {
+  "1": 1.848942518234253,
+  "2": 1.7727397680282593,
+  "3": 1.7642874717712402,
+  "4": 1.7713243961334229,
+  "5": 1.7851642370224,
+  "6": 1.8023618459701538,
+  "7": 1.8210872411727905,
+  "8": 1.8402736186981201
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She had a big, soft pillow that she loved very much. One day, she went to the park to play with her friends.\nAt the park, Lily saw a big",
+   "Tom and his mom went to the park. They saw a big tree with a lot of leaves. Tom wanted to climb the tree, but he was too small. He asked his mom, \"Can I climb the tree, please?\"",
+   "The cat was sad because he could not find his toy. He looked everywhere but could not find it.\nThen, a big bird came and took the toy. The bird was very sad. The bird saw the toy and"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She had a big, soft bed that she loved to sleep. One day, she woke up and saw a big, soft bed. She was so happy!\nLily's mom",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom wanted to see what was inside the hole.\nTom climbed up the tree and found a small, shiny thing. He was very",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat said, \"I will help you find your home.\" The cat was happy and said, \"Thank you"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the table. She was very happy and wanted to eat it.",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom wanted to see what was inside the hole. He tried to open it, but it was too hard.\nTom's mom saw",
+   "The cat was sad because it could not play with the cat. The cat said, \"I will help you, cat.\"\nThe cat and the cat went to the cat's house. They played with the cat and the"
+  ]
+ },
+ "val_ppl": 5.878633847960215
+}

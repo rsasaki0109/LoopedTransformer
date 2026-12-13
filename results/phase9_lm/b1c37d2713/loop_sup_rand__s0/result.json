@@ -1,0 +1,219 @@
+{
+ "name": "loop_sup_rand__s0",
+ "variant": "loop_sup_rand",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "sweep": false,
+  "variants": null,
+  "variant": "loop_sup_rand",
+  "root": "results/phase9_lm",
+  "jobs": 4,
+  "seeds": [
+   0
+  ],
+  "seed": 0,
+  "steps": 5000,
+  "batch": 32,
+  "seq": 256,
+  "lr": 0.001,
+  "wd": 0.1,
+  "d_model": 256,
+  "heads": 4,
+  "threads": 1,
+  "n_eval": 512,
+  "eval_every": 500,
+  "max_test_loops": 8,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase9_lm/b1c37d2713/loop_sup_rand__s0"
+ },
+ "config": {
+  "arch": "looped",
+  "vocab_size": 4096,
+  "d_model": 256,
+  "n_heads": 4,
+  "d_ff": 1024,
+  "dropout": 0.0,
+  "max_seq_len": 256,
+  "pos_encoding": "rope",
+  "causal": true,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": true,
+  "n_layers": 4,
+  "n_prelude": 1,
+  "n_shared": 1,
+  "n_coda": 1,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "source": "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-{train,valid}.txt",
+  "train_mb": 300,
+  "bpe_mb": 50,
+  "vocab": 4096,
+  "eot_id": 0,
+  "train": {
+   "stories": 384130,
+   "tokens": 78036400,
+   "chars_per_token": 3.973189850084228
+  },
+  "valid": {
+   "stories": 27629,
+   "tokens": 5579439,
+   "chars_per_token": 3.974795787319811
+  },
+  "sha256_train.txt": "5a989762f1a35f5ea0325708d80aac910e3f16183273602cc2d28a0e02dd2fa2",
+  "sha256_valid.txt": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+  "sha256_tokenizer.json": "f4f56ca56bf7aa1536ffe8478fb5b16d779eb012b2759d5281b07c3cc5ba8cb6",
+  "sha256_train.bin": "a3c050674f51bb8440f2f19e3813ac6cf0661a084282672ea357f3759dec01c1",
+  "sha256_valid.bin": "51d50060e83fd37f2508f164b0b0fb9f6c7a6a5b3d214443d419405c69c9c43a"
+ },
+ "params_total": 3418368,
+ "effective_depth": 6,
+ "train_time_s": 21463.25383424759,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2920.61328125,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 2.6414077281951904,
+   "val_loss": 2.711625099182129,
+   "time_s": 2201.977883338928
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.3414878845214844,
+   "val_loss": 2.3293089866638184,
+   "time_s": 4342.209024906158
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.116788148880005,
+   "val_loss": 2.16532564163208,
+   "time_s": 6507.983234167099
+  },
+  {
+   "step": 2000,
+   "train_loss": 2.0612399578094482,
+   "val_loss": 2.0631816387176514,
+   "time_s": 8630.713422775269
+  },
+  {
+   "step": 2500,
+   "train_loss": 1.9092683792114258,
+   "val_loss": 1.9779889583587646,
+   "time_s": 10794.853249073029
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.9022812843322754,
+   "val_loss": 1.9123101234436035,
+   "time_s": 13029.415396690369
+  },
+  {
+   "step": 3500,
+   "train_loss": 1.8464899063110352,
+   "val_loss": 1.8604791164398193,
+   "time_s": 15182.648288726807
+  },
+  {
+   "step": 4000,
+   "train_loss": 1.7026317119598389,
+   "val_loss": 1.825790286064148,
+   "time_s": 17282.526057958603
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.7637951374053955,
+   "val_loss": 1.8018664121627808,
+   "time_s": 19363.6202583313
+  },
+  {
+   "step": 5000,
+   "train_loss": 1.8271703720092773,
+   "val_loss": 1.7951151132583618,
+   "time_s": 21463.1876142025
+  }
+ ],
+ "val_loss": 1.7822197675704956,
+ "val_loss_by_loops": {
+  "1": 1.854125738143921,
+  "2": 1.7828364372253418,
+  "3": 1.7751010656356812,
+  "4": 1.7822197675704956,
+  "5": 1.7955414056777954,
+  "6": 1.811631202697754,
+  "7": 1.828754186630249,
+  "8": 1.8459726572036743
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the ground. She picked it up and started to eat it.",
+   "Tom and his mom went to the park. They saw a big tree with a lot of fruit. Tom wanted to eat the fruit, but he was too small. He asked his mom, \"Can we eat the fruit, please?\"",
+   "The cat was sad because it could not fly. The cat wanted to help the cat.\nThe cat said, \"I will help you. I will help you.\" The cat was very happy. The cat and the cat"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red ball in her room. She was very happy and wanted to play with it",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad,",
+   "The cat was sad because it could not play with the ball. The cat said, \"I will help you find your ball.\"\nThe cat and the dog looked for the ball together. They looked under the tree, behind"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red ball in her room. She was very happy and wanted to play with it",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom and his mom",
+   "The cat was sad because it could not play with the ball. The cat said, \"I will help you find your ball.\"\nThe cat and the cat looked for the ball together. They looked under the bed, behind"
+  ]
+ },
+ "val_ppl": 5.943033941675155
+}

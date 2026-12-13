@@ -33,6 +33,7 @@ thread, up to 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machin
 | `std_L3` | 3 | 3 | 3.42M |
 | `loop_T4` = prelude 1 + shared 1 × 4 + coda 1 | 6 | 3 | 3.42M |
 | `loop_sup_lin` = `loop_T4` + a loss after every loop, loop t weighted by t | 6 | 3 | 3.42M |
+| `loop_sup_rand`, `loop_sup_mid` = `loop_T4` + a loss after one earlier loop (§4) | 6 | 3 | 3.42M |
 
 So the looped models match the FLOPs of `std_L6` and the parameters of `std_L3`.
 
@@ -188,6 +189,62 @@ shuffled paired order, 62 timed tokens per prompt, prefill excluded)
     T=2 gives 1.772 at 2.03 ms. `std_L3` gives 1.791 at 1.48 ms, and `std_L6` gives
     1.692 at 2.54 ms.
 
+### 4. Cheaper deep supervision: one extra loss instead of three
+
+Deep supervision after every loop doubled training time (§2). Most of the extra cost is
+the coda block and the 4096-way output projection, which run after every loop. Two
+variants decode only one earlier loop per step:
+
+- `loop_sup_rand`: the final loop plus one loop t < 4, drawn with p(t) ∝ t. The weights
+  are 0.4 (final) and 0.6 (loop t). On average this gives the same loss as `loop_sup_lin`
+  (unit-tested).
+- `loop_sup_mid`: the final loop plus the fixed loop 2, weights 0.5 / 0.5.
+
+Setup:
+- Same data, schedule and batches as §1. The loop draw uses its own random generator.
+- 2 seeds, 4 runs in parallel on the 4-core machine, as in the first sweep.
+
+**Validation loss by test-time loop count** (mean of 2 seeds; per-seed values are in
+`result.json`)
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=6 | T=8 | Train time | Peak RSS |
+|---|---|---|---|---|---|---|---|---|
+| `loop_T4` (no deep supervision) | 3.110 | 2.001 | 1.792 | **1.755** | 1.816 | 1.917 | 4.6–4.8 h | 2.1–2.2 GB |
+| `loop_sup_lin` (every loop) | **1.837** | 1.770 | 1.762 | 1.768 | 1.800 | 1.842 | 9.6–9.7 h | 3.8–3.9 GB |
+| `loop_sup_rand` (one drawn loop) | 1.852 | 1.778 | 1.770 | 1.777 | 1.807 | 1.843 | 5.9–6.0 h | 2.9 GB |
+| `loop_sup_mid` (loop 2) | 2.012 | **1.768** | **1.760** | 1.767 | 1.803 | 1.850 | 6.0 h | 2.9 GB |
+
+At T=4, per seed:
+- `loop_sup_mid`: 1.7745 / 1.7602.
+- `loop_sup_rand`: 1.7822 / 1.7713.
+- `loop_sup_lin`: 1.7772 / 1.7589.
+
+**Observations**
+- **`loop_sup_mid` matches full deep supervision from T=2 upwards at 62 % of its training
+  time.**
+  - It is within ±0.003 of `loop_sup_lin` for T = 2 to 6 (mean of seeds), and 0.008
+    worse at T=8.
+  - At T=4: −0.003 in seed 0 and +0.001 in seed 1.
+  - Training took 6.0 h vs 9.6 h, and peak memory 2.9 GB vs 3.85 GB. That is still
+    +26 % time over `loop_T4`.
+- **Only the supervised loop counts become usable.**
+  - `loop_sup_mid` at T=1 (never supervised) is 2.012. That is 0.18 worse than
+    `loop_sup_lin`, though still far better than `loop_T4` (3.110).
+  - Its greedy samples at T=1 are still fluent ("Once upon a time, there was a little
+    girl named Lily. She loved to play outside. ...").
+- **Drawing the loop at random costs accuracy at every T.**
+  - `loop_sup_rand` is 0.007–0.009 worse than `loop_sup_lin` from T=2 to T=6, and 0.015 worse at T=1 (both
+    seeds worse at T=4: +0.005 / +0.012), at the same cost as `loop_sup_mid`.
+  - It keeps T=1 usable (1.852), unlike `loop_sup_mid`.
+- **None of the variants closes the gap to `loop_T4` at T=4.** Every deep-supervised
+  variant stays +0.01 to +0.02 behind it.
+
+**Gap to `std_L6` during training** (from the logged validation curves of §1, 64
+windows; not a longer-training experiment):
+- `loop_T4` − `std_L6` is −0.009 / −0.020 at step 500 and +0.032 / +0.020 at step 1000.
+- From step 2000 to 5000 it stays at +0.051 to +0.068, ending at +0.061 / +0.067.
+- Within this schedule the gap does not shrink as training goes on.
+
 ## What this says
 
 - **Looping a block is a weak substitute for distinct blocks in language modelling.**
@@ -197,6 +254,8 @@ shuffled paired order, 62 timed tokens per prompt, prefill excluded)
   - Deep supervision makes every loop count from 1 to 8 usable (1.84 → 1.76 → 1.84).
   - It no longer improves the best loss, and it doubles training time because the
     vocabulary projection runs after every loop.
+  - Supervising only the final loop and loop 2 keeps T=2 to 6 as good at 62 % of the
+    time (§4). Only T=1 is lost.
 - **Per-token adaptive depth does not pay off here.** The deep-supervised model already
   runs well at a small fixed T. Halting rules that decode inside the loop cost more time
   than the loops they skip (§3).
@@ -211,5 +270,6 @@ shuffled paired order, 62 timed tokens per prompt, prefill excluded)
   training length (Phase 8 §8), so 41M tokens may not be the final word.
 - A learned halting head for the LM (as in Phase 8 §10), or a cheaper decoding-free
   halting signal. §3 found no gain from the hand-set rules.
-- Cheaper deep supervision: a loss after only some loops, or a smaller vocabulary.
+- Deep supervision on a random subset of token positions, which could cut the cost of
+  the extra head further. §4 covered loop subsets only.
 - Japanese text.
