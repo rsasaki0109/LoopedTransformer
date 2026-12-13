@@ -400,7 +400,8 @@ The `std_*` rows are placed under their block count.
   (input injection, per-loop cache slots).
 - **The MoE adds 9–15 % more** (3.12–3.28 ms at T=4), almost independent of the number
   of experts. One expert runs per token, and the router is tiny. The weights grow from
-  13 MB to 43 MB, but at this size they fit in cache-friendly memory.
+  13 MB to 43 MB without a measurable effect on speed at this size. The cause was not
+  measured.
 - **Per millisecond, the MoE models do not beat `std_L6` on this machine.**
   - E16 at T=4 is 0.024 better in loss, but 31 % slower per token (3.28 vs 2.50 ms).
   - E16 at T=3 (2.65 ms, 6 % slower) is 0.009 worse (1.698 vs 1.689).
