@@ -131,3 +131,51 @@ def test_decode_loops_subset_matches_return_all():
     assert len(sub.all_logits) == 1
     torch.testing.assert_close(sub.all_logits[0], full.all_logits[1])
     torch.testing.assert_close(sub.logits, full.logits)
+
+
+def _tiny(variant, **kw):
+    torch.manual_seed(0)
+    v = {k: x for k, x in lm.VARIANTS[variant].items() if k not in lm.TRAIN_KEYS}
+    return build_model(ModelConfig(vocab_size=50, d_model=32, n_heads=4, causal=True, tie_embeddings=True,
+                                   max_seq_len=8, **v, **kw))
+
+
+def test_moe_matches_dense_expert_and_counts_params():
+    from looped_transformer.models.blocks import SparseMoE, pop_aux_losses
+
+    m = _tiny("loop_moe_E4")
+    dense = _tiny("loop_T4")
+    # 3 extra expert MLPs + a bias-free router
+    d, ff = 32, 128
+    assert m.num_params() - dense.num_params() == 3 * (2 * d * ff + ff + d) + d * 4
+    moe = [x for x in m.modules() if isinstance(x, SparseMoE)][0]
+    x = torch.randn(2, 5, d)
+    out = moe(x)
+    probs = moe.router(x).softmax(-1)
+    gate, route = probs.max(-1)
+    ref = torch.stack([moe.experts[int(r)](xi) * g for xi, r, g in zip(x.view(-1, d), route.flatten(), gate.flatten())])
+    torch.testing.assert_close(out.view(-1, d), ref, atol=1e-5, rtol=1e-4)
+    m.train()
+    m(torch.randint(0, 50, (2, 8))).logits.sum().backward()
+    aux = pop_aux_losses(m)
+    assert aux is not None and aux.item() >= 1.0 - 1e-5  # Switch loss is >= 1, = 1 when balanced
+    assert pop_aux_losses(m) is None
+    m.eval()
+    m(torch.randint(0, 50, (2, 8)))
+    assert pop_aux_losses(m) is None  # no aux in eval
+
+
+def test_per_loop_mlp_uses_loop_index_and_streams():
+    m = _tiny("loop_perloop").eval()
+    blk = m.shared[0]
+    x = torch.randn(1, 3, 32)
+    assert not torch.allclose(blk.mlp(x, 0), blk.mlp(x, 1))
+    torch.testing.assert_close(blk.mlp(x, 9), blk.mlp(x, 3))
+    # KV-cache streaming reproduces the full forward for both new core MLPs
+    for mm in (m, _tiny("loop_moe_E4").eval()):
+        idx = torch.randint(0, 50, (2, 8))
+        with torch.no_grad():
+            full = mm(idx).logits
+            cache = mm.new_cache(2, 8)
+            inc = torch.cat([mm.step(idx[:, i : i + 1], cache).logits for i in range(8)], 1)
+        torch.testing.assert_close(inc, full, atol=1e-4, rtol=1e-4)

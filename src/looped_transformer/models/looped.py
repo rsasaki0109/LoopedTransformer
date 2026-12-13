@@ -38,7 +38,7 @@ class LoopedTransformer(SequenceModel):
             scale = "learned"
         else:
             scale = None
-        self.shared = nn.ModuleList(TransformerBlock(cfg, scale) for _ in range(cfg.n_shared))
+        self.shared = nn.ModuleList(TransformerBlock(cfg, scale, cfg.core_mlp) for _ in range(cfg.n_shared))
         self.coda = nn.ModuleList(TransformerBlock(cfg) for _ in range(cfg.n_coda))
 
         self.loop_emb: nn.Embedding | None = None
@@ -112,9 +112,9 @@ class LoopedTransformer(SequenceModel):
                     "core", t % kv_slots if kv_slots else t, j)
                 lc = cache.layer(key)
             if from_input and kv_pre is not None:
-                x = blk(x, rope, lc, ids, kv_pre=kv_pre[j])
+                x = blk(x, rope, lc, ids, kv_pre=kv_pre[j], loop_idx=t)
             else:
-                x = blk(x, rope, lc, ids, e if from_input else None)
+                x = blk(x, rope, lc, ids, e if from_input else None, loop_idx=t)
         return x
 
     def core_kv(

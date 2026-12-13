@@ -172,6 +172,65 @@ class MLP(nn.Module):
         return self.drop(self.fc2(F.gelu(self.fc1(x))))
 
 
+class SparseMoE(nn.Module):
+    """Top-1 (Switch-style) mixture of MLP experts. Each token runs only the expert its
+    router picks, scaled by that expert's router probability, so the FLOPs per token are
+    those of one MLP (plus the router). Training adds the Switch load-balancing loss
+    ``E * sum_e f_e * P_e`` (f_e = fraction of tokens routed to e, P_e = mean router
+    probability); it is stored in ``self.aux`` (one entry per call) for the trainer to
+    collect with :func:`pop_aux_losses`. Also records the last routing in ``last_routes``."""
+
+    def __init__(self, cfg: ModelConfig) -> None:
+        super().__init__()
+        self.router = nn.Linear(cfg.d_model, cfg.moe_experts, bias=False)
+        self.experts = nn.ModuleList(MLP(cfg) for _ in range(cfg.moe_experts))
+        self.aux: list[torch.Tensor] = []
+        self.last_routes: torch.Tensor | None = None
+
+    def forward(self, x: torch.Tensor, loop_idx: int | None = None) -> torch.Tensor:
+        flat = x.reshape(-1, x.shape[-1])
+        probs = self.router(flat).float().softmax(-1)
+        gate, route = probs.max(-1)
+        n_e = len(self.experts)
+        counts = torch.bincount(route, minlength=n_e)
+        order = route.argsort()
+        out = torch.zeros_like(flat)
+        groups = flat.index_select(0, order).split(counts.tolist())
+        idx = order.split(counts.tolist())
+        for e, (xg, ig) in enumerate(zip(groups, idx)):
+            if xg.shape[0]:
+                out.index_copy_(0, ig, self.experts[e](xg))
+        out = out * gate.unsqueeze(-1).to(out.dtype)
+        self.last_routes = route.detach().view(x.shape[:-1])
+        if self.training:
+            frac = counts.float() / flat.shape[0]
+            self.aux.append(n_e * (frac * probs.mean(0)).sum())
+        return out.view_as(x)
+
+
+class PerLoopMLP(nn.Module):
+    """One MLP per loop index (the last one is reused beyond ``num_loops``)."""
+
+    def __init__(self, cfg: ModelConfig) -> None:
+        super().__init__()
+        self.mlps = nn.ModuleList(MLP(cfg) for _ in range(cfg.num_loops))
+
+    def forward(self, x: torch.Tensor, loop_idx: int | None = None) -> torch.Tensor:
+        assert loop_idx is not None, "PerLoopMLP needs the loop index"
+        return self.mlps[min(loop_idx, len(self.mlps) - 1)](x)
+
+
+def pop_aux_losses(model: nn.Module) -> torch.Tensor | None:
+    """Mean of the load-balancing losses stored by every :class:`SparseMoE` call since the
+    last pop (``None`` if there were none); clears them."""
+    ls = []
+    for m in model.modules():
+        if isinstance(m, SparseMoE):
+            ls += m.aux
+            m.aux = []
+    return torch.stack(ls).mean() if ls else None
+
+
 class TransformerBlock(nn.Module):
     """Pre-norm block: ``x + s_a * Attn(LN(x))`` then ``x + s_m * MLP(LN(x))``.
 
@@ -182,12 +241,13 @@ class TransformerBlock(nn.Module):
     * ``"learned"``-> per-channel LayerScale initialised to 0.1
     """
 
-    def __init__(self, cfg: ModelConfig, branch_scale: float | str | None = None) -> None:
+    def __init__(self, cfg: ModelConfig, branch_scale: float | str | None = None, mlp: str = "dense") -> None:
         super().__init__()
         self.ln1 = make_norm(cfg)
         self.attn = MultiHeadAttention(cfg)
         self.ln2 = make_norm(cfg)
-        self.mlp = MLP(cfg)
+        self.mlp: nn.Module = {"dense": MLP, "moe": SparseMoE, "per_loop": PerLoopMLP}[mlp](cfg)
+        self.loop_aware = mlp != "dense"
         self.drop = nn.Dropout(cfg.dropout)
         self.fixed_scale: float | None = None
         self.gamma_attn: nn.Parameter | None = None
@@ -213,9 +273,11 @@ class TransformerBlock(nn.Module):
         ids: torch.Tensor | None = None,
         kv: torch.Tensor | None = None,
         kv_pre: tuple[torch.Tensor, torch.Tensor] | None = None,
+        loop_idx: int | None = None,
     ) -> torch.Tensor:
         kv_n = self.ln1(kv) if kv is not None and kv_pre is None else None
         a = self.attn(self.ln1(x), rope, cache, ids, kv_n, kv_pre)
         x = x + self._scale(self.drop(a), self.gamma_attn)
-        x = x + self._scale(self.mlp(self.ln2(x)), self.gamma_mlp)
+        m = self.mlp(self.ln2(x), loop_idx) if self.loop_aware else self.mlp(self.ln2(x))
+        x = x + self._scale(m, self.gamma_mlp)
         return x

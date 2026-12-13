@@ -18,7 +18,12 @@ Variants (d=256, 4 heads, RoPE, tied embeddings):
 * ``loop_sup_rand`` - cheaper deep supervision: the final loop plus ONE earlier loop t per
   step, drawn with p(t) proportional to t; weights 0.4 / 0.6 (T=4) make it an unbiased
   estimate of the ``loop_sup_lin`` loss with one extra coda + head instead of three;
-* ``loop_sup_mid`` - the final loop plus the fixed loop T/2, weights 0.5 / 0.5.
+* ``loop_sup_mid`` - the final loop plus the fixed loop T/2, weights 0.5 / 0.5;
+* ``loop_moe_E4`` - as ``loop_T4``, but the shared block's MLP is a top-1 mixture of 4
+  expert MLPs (Switch routing per token and per loop, load-balancing loss x0.01): the
+  FLOPs of ``loop_T4``, about the parameters of ``std_L6``;
+* ``loop_perloop`` - the control: 4 MLPs in the shared block, loop t uses MLP t (routed by
+  loop index instead of by token); attention stays shared.
 
 Reported (valid, last step, no checkpoint selection): loss / perplexity at the trained loop
 count and, for looped models, for every loop count 1..``--max_test_loops``; train time;
@@ -40,6 +45,7 @@ import torch
 import torch.nn.functional as F
 
 from looped_transformer.models import build_model
+from looped_transformer.models.blocks import pop_aux_losses
 from looped_transformer.models.config import ModelConfig
 from looped_transformer.utils.env import environment_info, machine_id
 from looped_transformer.utils.monitor import ResourceMonitor
@@ -51,7 +57,10 @@ VARIANTS = {
     "loop_sup_lin": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="linear"),
     "loop_sup_rand": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="rand1"),
     "loop_sup_mid": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="mid"),
+    "loop_moe_E4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="moe", moe_experts=4),
+    "loop_perloop": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="per_loop"),
 }
+MOE_AUX = 0.01  # weight of the Switch load-balancing loss
 TRAIN_KEYS = ("deep_sup",)
 PROMPTS = ["Once upon a time, there was a little", "Tom and his mom went to the", "The cat was sad because"]
 
@@ -104,6 +113,25 @@ def sparse_sup_plan(kind: str, T: int, gen: torch.Generator) -> tuple[list[int],
     if kind == "mid":
         return [T // 2, T], [0.5, 0.5]
     raise ValueError(kind)
+
+
+@torch.no_grad()
+def routing_stats(model, data, starts, seq: int) -> dict:
+    """Top-1 expert fractions per loop on the given windows, and how often a token keeps
+    the expert of the previous loop."""
+    from looped_transformer.models.blocks import SparseMoE
+
+    model.eval()
+    moe = [m for m in model.modules() if isinstance(m, SparseMoE)][0]
+    routes: list[torch.Tensor] = []
+    hook = moe.register_forward_hook(lambda m, i, o: routes.append(m.last_routes.clone()))
+    x, _ = batch(data, starts, seq)
+    model(x)
+    hook.remove()
+    E = len(moe.experts)
+    frac = [torch.bincount(r.flatten(), minlength=E).float().div(r.numel()).tolist() for r in routes]
+    same = [(routes[t] == routes[t - 1]).float().mean().item() for t in range(1, len(routes))]
+    return {"fraction_by_loop": frac, "same_as_previous_loop": same}
 
 
 @torch.no_grad()
@@ -168,6 +196,9 @@ def run(args) -> None:
                 loss = sum(w * F.cross_entropy(lg.flatten(0, 1), y.flatten()) for w, lg in zip(ws, lgs))
             else:
                 loss = F.cross_entropy(model(x).logits.flatten(0, 1), y.flatten())
+            aux = pop_aux_losses(model)
+            if aux is not None:
+                loss = loss + MOE_AUX * aux
             opt.zero_grad(set_to_none=True)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), 1.0)
@@ -201,6 +232,8 @@ def run(args) -> None:
         res["val_loss"] = eval_loss(model, va, ev, args.seq, None)[0]
         res["samples"] = {"T": [greedy(model, tok, p, 40) for p in PROMPTS]}
     res["val_ppl"] = math.exp(res["val_loss"])
+    if cfg.core_mlp == "moe":
+        res["moe_routing"] = routing_stats(model, va, ev_small, args.seq)
     (out / "result.json").write_text(json.dumps(res, indent=1))
     ckpt.unlink(missing_ok=True)
     torch.save(model.state_dict(), out / "model.pt")
