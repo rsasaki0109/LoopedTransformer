@@ -22,6 +22,7 @@ Variants (d=256, 4 heads, RoPE, tied embeddings):
 * ``loop_moe_E4`` - as ``loop_T4``, but the shared block's MLP is a top-1 mixture of 4
   expert MLPs (Switch routing per token and per loop, load-balancing loss x0.01): the
   FLOPs of ``loop_T4``, about the parameters of ``std_L6``;
+* ``loop_moe_E8`` / ``loop_moe_E16`` - the same with 8 / 16 experts (same FLOPs);
 * ``loop_perloop`` - the control: 4 MLPs in the shared block, loop t uses MLP t (routed by
   loop index instead of by token); attention stays shared.
 
@@ -58,6 +59,8 @@ VARIANTS = {
     "loop_sup_rand": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="rand1"),
     "loop_sup_mid": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="mid"),
     "loop_moe_E4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="moe", moe_experts=4),
+    "loop_moe_E8": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="moe", moe_experts=8),
+    "loop_moe_E16": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="moe", moe_experts=16),
     "loop_perloop": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, core_mlp="per_loop"),
 }
 MOE_AUX = 0.01  # weight of the Switch load-balancing loss
