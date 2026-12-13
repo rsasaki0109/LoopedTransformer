@@ -51,6 +51,13 @@ worker.onmessage = ({ data }) => {
     if (state.image) run();
   } else if (data.type === "loop") {
     if (data.runId !== state.runId) return;
+    if (state.pendingImage) { // first loop of a new run: swap in its image and results
+      state.results = [];
+      state.imageEl = state.pendingImage;
+      state.pendingImage = null;
+      state.shownLabel = state.runLabel;
+      state.hover = -1;
+    }
     state.results.push(data);
     state.viewLoop = state.results.length - 1;
     $("run-status").textContent = `ループ ${data.loop} / ${$("loops").value} 完了（${data.ms.toFixed(0)} ms）`;
@@ -61,6 +68,13 @@ worker.onmessage = ({ data }) => {
     const total = state.results.reduce((s, r) => s + r.ms, data.stemMs);
     $("run-status").textContent = `完了: 合計 ${(total / 1000).toFixed(1)} 秒（パッチ化 ${data.stemMs.toFixed(0)} ms + ループ ${state.results.length} 回）`;
     updateRunButton();
+    if (cam.stream) {
+      const last = state.results[state.results.length - 1];
+      $("cam-result").textContent = `予測（ループ ${last.loop} の後）: ${state.model.classes[last.top[0].index]}（${pct(last.top[0].p)}）、` +
+        `2位 ${state.model.classes[last.top[1].index]}（${pct(last.top[1].p)}）`;
+    }
+    if (cam.live && cam.stream) setTimeout(shoot, 50);
+    else if (state.queued) { state.queued = false; run(); }
   } else if (data.type === "error") {
     state.running = false;
     $("load-status").textContent = $("run-status").textContent = `エラー: ${data.message}`;
@@ -70,19 +84,23 @@ worker.onmessage = ({ data }) => {
 };
 
 // ---------- inputs ----------
+// c: a 512x512 canvas holding the input image
+function setCanvas(c, label, button) {
+  state.image = c.getContext("2d").getImageData(0, 0, 512, 512);
+  state.inputEl = c;
+  state.label = label;
+  document.querySelectorAll(".gallery button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
+  updateRunButton();
+  if (state.model) { if (state.running) state.queued = true; else run(); }
+}
+
 function setImage(src, label, button) {
   const img = new Image();
   img.onload = () => {
     const c = document.createElement("canvas");
     c.width = c.height = 512;
-    const ctx = c.getContext("2d");
-    ctx.drawImage(img, 0, 0, 512, 512); // resized to 512x512 like the training code
-    state.image = ctx.getImageData(0, 0, 512, 512);
-    state.imageEl = c;
-    state.label = label;
-    document.querySelectorAll(".gallery button").forEach((b) => b.setAttribute("aria-pressed", String(b === button)));
-    updateRunButton();
-    if (state.model) run();
+    c.getContext("2d").drawImage(img, 0, 0, 512, 512); // resized to 512x512 like the training code
+    setCanvas(c, label, button);
   };
   img.src = src;
 }
@@ -96,9 +114,82 @@ for (const f of SAMPLES) {
   b.onclick = () => setImage(`samples/${f}`, label, b);
   $("gallery").appendChild(b);
 }
-$("file").onchange = (e) => {
+$("file").onchange = $("file-cam").onchange = (e) => {
   const f = e.target.files[0];
   if (f) setImage(URL.createObjectURL(f), null, null);
+};
+
+// ---------- camera ----------
+const cam = { stream: null, facing: "environment", live: false };
+const video = $("cam");
+
+async function startCamera() {
+  stopCamera();
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $("cam-status").textContent = "このブラウザではカメラを使えません（HTTPS のページで開いているか確認してください）。下の「カメラアプリで撮る」を使えます。";
+    return;
+  }
+  try {
+    cam.stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: { ideal: cam.facing }, width: { ideal: 1280 }, height: { ideal: 1280 } }, audio: false,
+    });
+  } catch (err) {
+    $("cam-status").textContent = `カメラを起動できませんでした: ${err.name === "NotAllowedError" ? "カメラの使用が許可されていません" : err.message}`;
+    return;
+  }
+  video.srcObject = cam.stream;
+  await video.play().catch(() => {});
+  const settings = cam.stream.getVideoTracks()[0].getSettings();
+  // front cameras are shown mirrored, like a mirror; the captured image is not mirrored
+  $("camera-wrap").classList.toggle("mirror", settings.facingMode === "user" || (!settings.facingMode && cam.facing === "user"));
+  $("camera-wrap").hidden = false;
+  $("cam-stop").hidden = false;
+  $("cam-start").hidden = true;
+  const devices = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  $("cam-switch").hidden = devices.filter((d) => d.kind === "videoinput").length < 2;
+  $("cam-shot").disabled = false;
+  $("cam-live").disabled = false;
+  $("cam-status").textContent = state.model ? "破線の枠の中が分類されます。" : "破線の枠の中が分類されます。先に「モデルを読み込む」を押してください。";
+}
+
+function stopCamera() {
+  if (cam.stream) cam.stream.getTracks().forEach((t) => t.stop());
+  cam.stream = null;
+  cam.live = false;
+  $("cam-live").checked = false;
+  $("cam-live").disabled = true;
+  $("cam-shot").disabled = true;
+  $("cam-stop").hidden = true;
+  $("cam-switch").hidden = true;
+  $("cam-start").hidden = false;
+  $("camera-wrap").hidden = true;
+}
+
+// the central square of the current frame, scaled to 512x512
+function captureFrame() {
+  const w = video.videoWidth, h = video.videoHeight;
+  if (!w || !h) return null;
+  const side = Math.min(w, h);
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  c.getContext("2d").drawImage(video, (w - side) / 2, (h - side) / 2, side, side, 0, 0, 512, 512);
+  return c;
+}
+
+function shoot() {
+  const c = captureFrame();
+  if (!c) { $("cam-status").textContent = "映像の準備中です。少し待ってからもう一度押してください。"; return; }
+  if (!state.model) { $("cam-status").textContent = "先に「モデルを読み込む」を押してください。"; }
+  setCanvas(c, null, null);
+}
+
+$("cam-start").onclick = startCamera;
+$("cam-stop").onclick = stopCamera;
+$("cam-switch").onclick = () => { cam.facing = cam.facing === "environment" ? "user" : "environment"; startCamera(); };
+$("cam-shot").onclick = shoot;
+$("cam-live").onchange = (e) => {
+  cam.live = e.target.checked;
+  if (cam.live && !state.running) shoot();
 };
 $("loops").oninput = () => { $("loops-out").textContent = $("loops").value; };
 $("run-btn").onclick = () => run();
@@ -108,14 +199,14 @@ function run() {
   if (!state.model || !state.image || state.running) return;
   state.running = true;
   state.runId++;
-  state.results = [];
-  state.hover = -1;
+  state.queued = false;
+  state.pendingImage = state.inputEl;
+  state.runLabel = state.label;
   updateRunButton();
   $("results").hidden = false;
   $("run-status").textContent = "パッチ化しています…";
   const rgba = state.image.data.slice().buffer;
   worker.postMessage({ type: "run", runId: state.runId, rgba, loops: Number($("loops").value) }, [rgba]);
-  render();
 }
 
 // ---------- rendering ----------
@@ -211,8 +302,8 @@ function renderPredictions() {
   for (const { index, p } of r.top) {
     const name = state.model.classes[index];
     const li = document.createElement("li");
-    if (state.label && name === state.label) li.className = "correct";
-    li.innerHTML = `<span>${name}${state.label && name === state.label ? ' <span class="tag">正解</span>' : ""}</span>` +
+    if (state.shownLabel && name === state.shownLabel) li.className = "correct";
+    li.innerHTML = `<span>${name}${state.shownLabel && name === state.shownLabel ? ' <span class="tag">正解</span>' : ""}</span>` +
       `<span class="track"><span class="fill" style="display:block;width:${Math.max(p * 100, 0.5)}%"></span></span>` +
       `<span style="text-align:right">${pct(p)}</span>`;
     ol.appendChild(li);
@@ -224,8 +315,8 @@ function renderTable() {
   tb.innerHTML = "";
   const last = state.results[state.results.length - 1];
   const finalTop = last ? last.top[0].index : null;
-  const ref = state.label !== null ? state.model.classes.indexOf(state.label) : finalTop;
-  $("final-col").textContent = state.label !== null ? "正解クラスの確率" : "最終1位の確率";
+  const ref = state.shownLabel !== null ? state.model.classes.indexOf(state.shownLabel) : finalTop;
+  $("final-col").textContent = state.shownLabel !== null ? "正解クラスの確率" : "最終1位の確率";
   state.results.forEach((r, i) => {
     const prev = state.results[i - 1];
     let same = "—";

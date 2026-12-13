@@ -8,6 +8,11 @@ A static page that runs the 100M-parameter Vision Looped MoE Transformer of
 - the class predicted from the class token at that point;
 - how many patches each expert handles.
 
+- **Inputs:**
+  - the samples, or your own image;
+  - the phone / PC camera: the central square of the live video, with one shot or
+    continuous classification. It needs HTTPS, which GitHub Pages provides.
+  - On phones, a photo taken with the camera app also works.
 - **Weights:** downloaded on demand, straight from
   [Hugging Face](https://huggingface.co/alfredplpl/Vision-Looped-MoE-Transfomer-100M)
   (`visualatom-inference.pt`, 399 MB, MIT). They are cached with the Cache API. Nothing is

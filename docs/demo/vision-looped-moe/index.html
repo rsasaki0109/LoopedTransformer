@@ -37,6 +37,24 @@
       手元の画像も使えますが、写真などは学習したどのクラスにも当てはまらないので、予測に意味はありません。</p>
     <div id="gallery" class="gallery"></div>
     <label class="upload">手元の画像を使う <input id="file" type="file" accept="image/*"></label>
+
+    <h3>カメラで撮る</h3>
+    <p class="hint">スマホや PC のカメラの映像を、中央の正方形で切り抜いて分類します。映像はこの端末の中だけで処理し、どこにも送信しません。
+      楽しみ方の例: PC の画面に上のサンプル画像を大きく表示し、スマホのカメラで写すと、正解クラスを当てられるか試せます。</p>
+    <div class="camera-controls">
+      <button id="cam-start" type="button">カメラを起動</button>
+      <button id="cam-switch" type="button" class="secondary" hidden>前後カメラを切り替え</button>
+      <button id="cam-shot" type="button" disabled>撮影して分類</button>
+      <label class="live"><input id="cam-live" type="checkbox" disabled> 連続で分類する</label>
+      <button id="cam-stop" type="button" class="secondary" hidden>カメラを止める</button>
+    </div>
+    <div class="camera-wrap" id="camera-wrap" hidden>
+      <video id="cam" playsinline muted autoplay></video>
+      <div class="crop-guide" aria-hidden="true"></div>
+    </div>
+    <p id="cam-result" class="cam-result" aria-live="polite"></p>
+    <p id="cam-status" class="status" aria-live="polite"></p>
+    <label class="upload">カメラアプリで撮る（スマホ） <input id="file-cam" type="file" accept="image/*" capture="environment"></label>
   </section>
 
   <section class="panel">
