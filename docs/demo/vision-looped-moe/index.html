@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vision Looped MoE Transformer — ブラウザで動かす</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Vision Looped MoE Transformer をブラウザで動かす</h1>
+  <p class="lead">
+    1つの Transformer ブロックを繰り返し使い、その中の MLP を「パッチごとに64個の専門家から1つを選ぶ」
+    MoE にした画像分類モデル（約1億パラメータ）です。画像を選ぶと、ループのたびに各パッチがどの専門家に
+    振り分けられ、予測がどう変わるかを見られます。計算はすべてこのブラウザの中で行い、画像はどこにも送信しません。
+  </p>
+  <p class="credits">
+    モデル: <a href="https://github.com/alfredplpl/Vision-Looped-MoE-Transfomer">alfredplpl/Vision-Looped-MoE-Transfomer</a>
+    （MIT）、重み: <a href="https://huggingface.co/alfredplpl/Vision-Looped-MoE-Transfomer-100M">Hugging Face</a>（MIT、30エポック）、
+    サンプル画像: <a href="https://huggingface.co/datasets/alfredplpl/VisualAtom-1k">VisualAtom-1k</a>（CC0）。
+    このページの推論コードは JavaScript で書き直したもので、PyTorch と同じ出力になることを確認しています。
+  </p>
+</header>
+
+<main>
+  <section id="load-panel" class="panel">
+    <h2>1. モデルを読み込む</h2>
+    <p>重みファイル（約399 MB）を Hugging Face から直接ダウンロードします。2回目以降はブラウザのキャッシュから読みます。</p>
+    <button id="load-btn" type="button">モデルを読み込む（約399 MB）</button>
+    <div class="progress" hidden><div class="bar"></div></div>
+    <p id="load-status" class="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>2. 画像を選ぶ</h2>
+    <p>VisualAtom は数式から作った合成画像で、クラスは番号（00000〜00999）だけです。サムネイルの下の番号が正解クラスです。
+      手元の画像も使えますが、写真などは学習したどのクラスにも当てはまらないので、予測に意味はありません。</p>
+    <div id="gallery" class="gallery"></div>
+    <label class="upload">手元の画像を使う <input id="file" type="file" accept="image/*"></label>
+  </section>
+
+  <section class="panel">
+    <h2>3. ループ回数を決めて実行</h2>
+    <div class="controls">
+      <label for="loops">ループ回数: <output id="loops-out">3</output></label>
+      <input id="loops" type="range" min="1" max="8" value="3">
+      <span class="hint">学習時は3回。4回以上は学習していない回数です。1ループ約1秒。</span>
+      <button id="run-btn" type="button" disabled>実行</button>
+    </div>
+    <p id="run-status" class="status" aria-live="polite"></p>
+  </section>
+
+  <section id="results" class="panel" hidden>
+    <h2>結果</h2>
+    <div class="loop-tabs" id="loop-tabs" role="tablist" aria-label="表示するループ"></div>
+    <div class="result-grid">
+      <div>
+        <div class="canvas-wrap">
+          <canvas id="view" width="512" height="512" aria-label="入力画像と16×16パッチ"></canvas>
+          <div id="tip" class="tooltip" hidden></div>
+        </div>
+        <fieldset class="overlay-mode">
+          <legend>パッチの重ね表示</legend>
+          <label><input type="radio" name="ov" value="changed" checked> 前のループから専門家が変わったパッチ</label>
+          <label><input type="radio" name="ov" value="expert"> 選んだ専門家が担当するパッチ</label>
+          <label><input type="radio" name="ov" value="none"> なし</label>
+        </fieldset>
+        <p class="hint">パッチにマウスを乗せると、そのパッチの専門家の移り変わりを表示します。</p>
+      </div>
+      <div>
+        <h3 id="pred-title">予測（上位5クラス）</h3>
+        <ol id="top5" class="top5"></ol>
+        <h3>ループごとの予測</h3>
+        <table class="by-loop">
+          <thead><tr><th>ループ</th><th>1位</th><th>確率</th><th id="final-col">最終1位の確率</th><th>同じ専門家</th><th>時間</th></tr></thead>
+          <tbody id="by-loop"></tbody>
+        </table>
+        <p class="hint">「同じ専門家」は、前のループと同じ専門家を選んだパッチの割合です。各ループの予測は、そのループの後の分類トークンに最終層をそのまま当てたものです。</p>
+      </div>
+    </div>
+    <h3 id="usage-title">専門家ごとの担当パッチ数</h3>
+    <p class="hint">棒をクリックすると、その専門家が担当するパッチを画像の上に表示します。</p>
+    <div id="usage" class="usage"></div>
+  </section>
+</main>
+
+<footer>
+  <p>サンプル画像は VisualAtom-1k から無作為に選んだもので、このモデルの学習データに含まれている可能性が高いです。
+    重みは約399 MB、実行時のメモリはおよそ1 GBを使います。</p>
+  <p><a href="https://github.com/rsasaki0109/LoopedTransformer">LoopedTransformer</a> の一部として公開しています。</p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

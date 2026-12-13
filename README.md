@@ -11,6 +11,7 @@ number in the docs comes from a run in `results/`; nothing is reported that was 
 * Phase 1 report with all measured results: **[docs/phase1_report.md](docs/phase1_report.md)**
 * Phase 7, full-duplex streaming (KV-cache decoding, toy 2-channel dialogue, per-frame latency): **[docs/phase7_duplex.md](docs/phase7_duplex.md)**
 * Phase 8, looped Vision Transformer on CIFAR-10 (same-FLOPs / same-params, test-time loops, early exit): **[docs/phase8_vit.md](docs/phase8_vit.md)**
+* Browser demo (GitHub Pages): the 100M Vision Looped MoE Transformer of alfredplpl, running in JavaScript with per-loop expert routing: **[docs/demo/vision-looped-moe](docs/demo/vision-looped-moe/)**
 * Phase 9, looped causal language models on TinyStories (same-params / same-FLOPs, test-time loops, deep supervision): **[docs/phase9_lm.md](docs/phase9_lm.md)**
 * Status per roadmap item: [docs/ROADMAP.md](docs/ROADMAP.md)
 * Literature and the design decisions it drove: [docs/related_work.md](docs/related_work.md)
