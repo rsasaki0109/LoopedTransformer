@@ -192,6 +192,9 @@ class SparseMoE(nn.Module):
         probs = self.router(flat).float().softmax(-1)
         gate, route = probs.max(-1)
         n_e = len(self.experts)
+        self.last_routes = route.detach().view(x.shape[:-1])
+        if flat.shape[0] == 1 and not self.training:  # one token (incremental decoding): no dispatch
+            return (self.experts[int(route)](flat) * gate.unsqueeze(-1).to(flat.dtype)).view_as(x)
         counts = torch.bincount(route, minlength=n_e)
         order = route.argsort()
         out = torch.zeros_like(flat)
@@ -201,7 +204,6 @@ class SparseMoE(nn.Module):
             if xg.shape[0]:
                 out.index_copy_(0, ig, self.experts[e](xg))
         out = out * gate.unsqueeze(-1).to(out.dtype)
-        self.last_routes = route.detach().view(x.shape[:-1])
         if self.training:
             frac = counts.float() / flat.shape[0]
             self.aux.append(n_e * (frac * probs.mean(0)).sum())
