@@ -1,0 +1,87 @@
+{"step": 500, "train_loss": 2.5978753566741943, "val_loss": 2.646340847015381, "time_s": 1760.5804452896118}
+resumed at step 901
+{"step": 1000, "train_loss": 2.286456823348999, "val_loss": 2.2579402923583984, "time_s": 3524.7710082530975}
+{"step": 1500, "train_loss": 2.0508313179016113, "val_loss": 2.090292453765869, "time_s": 5266.07736492157}
+resumed at step 1901
+{"step": 2000, "train_loss": 1.9842758178710938, "val_loss": 1.9872863292694092, "time_s": 6974.68755531311}
+{"step": 2500, "train_loss": 1.8338764905929565, "val_loss": 1.9075002670288086, "time_s": 8750.918589353561}
+resumed at step 2801
+{"step": 3000, "train_loss": 1.8555126190185547, "val_loss": 1.8448256254196167, "time_s": 10536.764414072037}
+{"step": 3500, "train_loss": 1.777021884918213, "val_loss": 1.7954856157302856, "time_s": 12213.232306718826}
+resumed at step 3801
+{"step": 4000, "train_loss": 1.633200764656067, "val_loss": 1.7540898323059082, "time_s": 13933.06017947197}
+{"step": 4500, "train_loss": 1.707801103591919, "val_loss": 1.7318744659423828, "time_s": 15645.52106142044}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.7518465518951416, "val_loss": 1.726149320602417, "time_s": 17363.339635372162}
+{
+ "name": "loop_moe_E4__s0",
+ "variant": "loop_moe_E4",
+ "params_total": 4996096,
+ "effective_depth": 6,
+ "train_time_s": 17363.427488565445,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2393.33203125,
+ "val_loss": 1.7078452110290527,
+ "val_loss_by_loops": {
+  "1": 2.988328695297241,
+  "2": 1.938470482826233,
+  "3": 1.7444465160369873,
+  "4": 1.7078452110290527,
+  "5": 1.7242531776428223,
+  "6": 1.7622859477996826,
+  "7": 1.808685302734375,
+  "8": 1.857118010520935
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little boy and a little girl. She was so shy,, and was. She was, and was, and,. They.,,,,,, she was., a little girl,",
+   "Tom and his mom went to the big big big chair. He sat on the chair and sat on the chair. He sat and sat on the chair. He sat and sat.\nA little boy and a little girl sat on the",
+   "The cat was sad because the cat could not get to play with it.\nOne sibl's friend, the cat, had a new friend. The cat wanted a new friend. She asked the cat to join"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. It was a big, red car that could zoom very fast.\nOne day, while playing with his car, it",
+   "Tom and his mom went to the store. They saw a big box. Tom said, \"Let's open it!\" They opened the box and found a big, soft bed. They were happy and said, \"Yay, this",
+   "The cat was sad because he could not get the ball. The cat wanted to help the cat, so it tried to jump and get the ball.\nThe cat tried and tried, but he could not jump. He was"
+  ],
+  "T4": [
+   "Once upon a time, there was a little boy named Tim. Tim loved to play with his toy car. One day, he saw a big, red ball in the yard. He wanted to play with it, but he was too small to",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad.",
+   "The cat was sad because it could not find its way back. The cat was sad and did not know what to do.\nThen, a big bird came and said, \"I can help you find your way back home"
+  ]
+ },
+ "val_ppl": 5.517060559000103,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.2371826171875,
+    0.2392578125,
+    0.2548828125,
+    0.2686767578125
+   ],
+   [
+    0.25189208984375,
+    0.220703125,
+    0.2513427734375,
+    0.27606201171875
+   ],
+   [
+    0.24371337890625,
+    0.229248046875,
+    0.2586669921875,
+    0.26837158203125
+   ],
+   [
+    0.24041748046875,
+    0.2294921875,
+    0.2615966796875,
+    0.26849365234375
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.82305908203125,
+   0.827392578125,
+   0.86724853515625
+  ]
+ }
+}

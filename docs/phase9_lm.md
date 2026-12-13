@@ -34,6 +34,8 @@ thread, up to 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machin
 | `loop_T4` = prelude 1 + shared 1 × 4 + coda 1 | 6 | 3 | 3.42M |
 | `loop_sup_lin` = `loop_T4` + a loss after every loop, loop t weighted by t | 6 | 3 | 3.42M |
 | `loop_sup_rand`, `loop_sup_mid` = `loop_T4` + a loss after one earlier loop (§4) | 6 | 3 | 3.42M |
+| `loop_moe_E4` = `loop_T4`, shared MLP → top-1 mixture of 4 expert MLPs (§5) | 6 | 3 (+3 MLPs) | 5.00M |
+| `loop_perloop` = `loop_T4`, shared MLP → one MLP per loop index (§5) | 6 | 3 (+3 MLPs) | 5.00M |
 
 So the looped models match the FLOPs of `std_L6` and the parameters of `std_L3`.
 
@@ -245,11 +247,82 @@ windows; not a longer-training experiment):
 - From step 2000 to 5000 it stays at +0.051 to +0.068, ending at +0.061 / +0.067.
 - Within this schedule the gap does not shrink as training goes on.
 
+### 5. Looped mixture of experts: more MLP parameters at the same FLOPs
+
+Idea from [alfredplpl/Vision-Looped-MoE-Transfomer](https://github.com/alfredplpl/Vision-Looped-MoE-Transfomer)
+(MIT): give the looped block a top-1 sparse mixture-of-experts MLP. It adds parameters
+without adding FLOPs per token. That targets the gap of §1: at the same FLOPs, `loop_T4`
+has 2.4M fewer parameters than `std_L6`. The implementation here is our own.
+
+**Variants**
+- `loop_moe_E4`
+  - The shared block's MLP becomes 4 expert MLPs (each 256→1024→256, like the dense one),
+    plus a bias-free router.
+  - Each token runs one expert per loop, scaled by its router probability. It can pick a
+    different expert at each loop.
+  - The Switch load-balancing loss is added with weight 0.01.
+  - Prelude, coda and attention stay dense and shared.
+- `loop_perloop` (the control): the same 4 MLPs, but loop t always uses MLP t. Routing is
+  by loop index instead of by token.
+
+Both have 5.00M parameters: 86 % of `std_L6`, with the FLOPs of `std_L6` and `loop_T4`
+(plus the router: 256×4 multiply-adds per token per loop). Same data, schedule and
+batches as §1, 2 seeds, 4 runs in parallel.
+
+**Validation loss** (512 windows, after 5000 steps)
+
+| Variant | Params | seed 0 | seed 1 | mean | − `std_L6` | − `loop_T4` | Train time | Peak RSS |
+|---|---:|---|---|---|---|---|---|---|
+| `std_L6` | 5.79M | 1.6906 | 1.6867 | 1.6886 | — | −0.067 | 4.6–5.2 h | 2.2–2.3 GB |
+| `loop_T4` | 3.42M | 1.7561 | 1.7541 | 1.7551 | +0.066 / +0.067 | — | 4.6–4.8 h | 2.1–2.2 GB |
+| `loop_perloop` | 5.00M | 1.7089 | 1.7087 | 1.7088 | +0.018 / +0.022 | −0.047 / −0.045 | 4.6–4.7 h | 2.3 GB |
+| `loop_moe_E4` | 5.00M | 1.7078 | 1.7125 | 1.7102 | +0.017 / +0.026 | −0.048 / −0.042 | 4.8 h | 2.4 GB |
+
+**Loss by test-time loop count** (mean of 2 seeds; trained at T=4)
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=5 | T=6 | T=8 |
+|---|---|---|---|---|---|---|---|
+| `loop_T4` | 3.110 | 2.001 | 1.792 | 1.755 | 1.774 | 1.816 | 1.917 |
+| `loop_perloop` | 3.943 | 2.311 | 1.845 | **1.709** | 1.744 | 1.814 | 1.975 |
+| `loop_moe_E4` | **2.935** | **1.932** | **1.745** | 1.710 | **1.725** | **1.760** | **1.845** |
+
+For `loop_perloop`, loop counts above 4 reuse MLP 4.
+
+**Routing of `loop_moe_E4`** (64 validation windows, 16,384 tokens per loop)
+- Expert loads are balanced: every expert gets 22–28 % of the tokens at every loop, in
+  both seeds.
+- 82–89 % of tokens keep the expert they used in the previous loop:
+  - seed 0: 0.823 / 0.827 / 0.867 for loops 2 / 3 / 4;
+  - seed 1: 0.822 / 0.864 / 0.890.
+- So the experts split mainly by token, not by loop.
+
+**Observations**
+- **Extra MLP parameters close most of the per-FLOP gap.**
+  - At the same FLOPs as `std_L6`, both variants cut the gap from +0.066 to about +0.02,
+    with 86 % of its parameters.
+  - Training time is that of `loop_T4` (+0 to +4 %, on the same 4-core machine).
+- **At the trained loop count, token routing is no better than loop-index routing.** At
+  T=4 the two differ by −0.001 / +0.004 per seed.
+- **Token routing keeps other loop counts usable; loop-index routing does not.**
+  - `loop_moe_E4` beats `loop_T4` at every loop count, e.g. T=2 1.932 vs 2.001, T=8
+    1.845 vs 1.917.
+  - `loop_perloop` is worse than `loop_T4` everywhere except T=4 and T=5. Its MLPs are
+    tied to a loop position.
+- **What this does not show:**
+  - whether more experts (the reference model uses 64) help further;
+  - whether MoE and deep supervision combine;
+  - how the per-token expert loop runs on CPU at inference.
+  - The router overhead is small, but the per-expert gather/scatter added about 3 % to
+    training time here.
+
 ## What this says
 
 - **Looping a block is a weak substitute for distinct blocks in language modelling.**
   At the same parameters it helps (−0.031 loss), but the same FLOPs spent on distinct
   blocks help three times more. The per-FLOP tie seen for images does not carry over.
+  - Most of that gap is MLP parameters. Giving the shared block 4 MLPs (as a top-1 MoE or
+    one per loop) at the same FLOPs cuts it from +0.066 to about +0.02 (§5).
+  - The MoE version also keeps working at other loop counts.
 - **The anytime property carries over, the accuracy gain of deep supervision does not.**
   - Deep supervision makes every loop count from 1 to 8 usable (1.84 → 1.76 → 1.84).
   - It no longer improves the best loss, and it doubles training time because the

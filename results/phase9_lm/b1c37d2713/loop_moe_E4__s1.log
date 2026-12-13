@@ -1,0 +1,87 @@
+{"step": 500, "train_loss": 2.6563258171081543, "val_loss": 2.64846134185791, "time_s": 1763.466117143631}
+resumed at step 901
+{"step": 1000, "train_loss": 2.1307528018951416, "val_loss": 2.26249361038208, "time_s": 3518.8481731414795}
+{"step": 1500, "train_loss": 2.0473275184631348, "val_loss": 2.0878937244415283, "time_s": 5248.057097673416}
+resumed at step 1901
+{"step": 2000, "train_loss": 1.9636152982711792, "val_loss": 1.9862045049667358, "time_s": 6983.72948884964}
+{"step": 2500, "train_loss": 1.875370979309082, "val_loss": 1.9147686958312988, "time_s": 8739.573216438293}
+resumed at step 2801
+{"step": 3000, "train_loss": 1.7505788803100586, "val_loss": 1.8456647396087646, "time_s": 10514.3414580822}
+{"step": 3500, "train_loss": 1.7544536590576172, "val_loss": 1.7963006496429443, "time_s": 12206.358768224716}
+resumed at step 3801
+{"step": 4000, "train_loss": 1.849596381187439, "val_loss": 1.7514665126800537, "time_s": 13901.707028150558}
+{"step": 4500, "train_loss": 1.7154488563537598, "val_loss": 1.7349929809570312, "time_s": 15616.569978952408}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.663832664489746, "val_loss": 1.7267874479293823, "time_s": 17312.037466049194}
+{
+ "name": "loop_moe_E4__s1",
+ "variant": "loop_moe_E4",
+ "params_total": 4996096,
+ "effective_depth": 6,
+ "train_time_s": 17312.12150454521,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2382.9375,
+ "val_loss": 1.7124686241149902,
+ "val_loss_by_loops": {
+  "1": 2.8826472759246826,
+  "2": 1.9247208833694458,
+  "3": 1.7454437017440796,
+  "4": 1.7124686241149902,
+  "5": 1.7263659238815308,
+  "6": 1.7575197219848633,
+  "7": 1.7946441173553467,
+  "8": 1.8326963186264038
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Amy. She was a very honest girl. She was honest and honest was honest to her.\nOne day, Amy and her mom went to herroan. Theyroan was a",
+   "Tom and his mom went to the doctor. He was a doctor, a doctor, a doctor, and a doctor. The doctor was a doctor, a doctor, a doctor, a doctor, a doctor, a doctor, a doctor",
+   "The cat was sad because she had a problem. She wanted to help the cat, but she was a problem. Lily was a problem. A problem was being a problem. A problem was a problem. A problem was a"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. He loved to play with his toy car. One day, he saw a big box in his room. Tim was very curious and wanted to see what was inside.\nTim's",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom said, \"Mom, look! A swing!\" His mom said, \"Yes, Tom, it's a swing. A swing, it",
+   "The cat was sad because it could not jump as high as the ball. The cat wanted to help the cat, so it jumped up and tried to jump up to the ball. But the ball was too big and the ball"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her kitchen. She was very happy and wanted to eat it.",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom wanted to see what was inside the hole. He thought it would be fun to play with.\nTom saw a big tree and",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat had an idea. The cat found a long stick. The cat used the stick to get the cat's"
+  ]
+ },
+ "val_ppl": 5.542627266166029,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.22027587890625,
+    0.228271484375,
+    0.2763671875,
+    0.27508544921875
+   ],
+   [
+    0.22845458984375,
+    0.24871826171875,
+    0.2666015625,
+    0.2562255859375
+   ],
+   [
+    0.2294921875,
+    0.24884033203125,
+    0.2601318359375,
+    0.26153564453125
+   ],
+   [
+    0.2254638671875,
+    0.257568359375,
+    0.2584228515625,
+    0.258544921875
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.82232666015625,
+   0.86370849609375,
+   0.88958740234375
+  ]
+ }
+}

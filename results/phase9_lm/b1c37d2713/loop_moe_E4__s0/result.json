@@ -1,0 +1,254 @@
+{
+ "name": "loop_moe_E4__s0",
+ "variant": "loop_moe_E4",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "sweep": false,
+  "variants": null,
+  "variant": "loop_moe_E4",
+  "root": "results/phase9_lm",
+  "jobs": 4,
+  "seeds": [
+   0
+  ],
+  "seed": 0,
+  "steps": 5000,
+  "batch": 32,
+  "seq": 256,
+  "lr": 0.001,
+  "wd": 0.1,
+  "d_model": 256,
+  "heads": 4,
+  "threads": 1,
+  "n_eval": 512,
+  "eval_every": 500,
+  "max_test_loops": 8,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase9_lm/b1c37d2713/loop_moe_E4__s0"
+ },
+ "config": {
+  "arch": "looped",
+  "vocab_size": 4096,
+  "d_model": 256,
+  "n_heads": 4,
+  "d_ff": 1024,
+  "dropout": 0.0,
+  "max_seq_len": 256,
+  "pos_encoding": "rope",
+  "causal": true,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": true,
+  "n_layers": 4,
+  "n_prelude": 1,
+  "n_shared": 1,
+  "n_coda": 1,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "core_mlp": "moe",
+  "moe_experts": 4,
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "source": "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-{train,valid}.txt",
+  "train_mb": 300,
+  "bpe_mb": 50,
+  "vocab": 4096,
+  "eot_id": 0,
+  "train": {
+   "stories": 384130,
+   "tokens": 78036400,
+   "chars_per_token": 3.973189850084228
+  },
+  "valid": {
+   "stories": 27629,
+   "tokens": 5579439,
+   "chars_per_token": 3.974795787319811
+  },
+  "sha256_train.txt": "5a989762f1a35f5ea0325708d80aac910e3f16183273602cc2d28a0e02dd2fa2",
+  "sha256_valid.txt": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+  "sha256_tokenizer.json": "f4f56ca56bf7aa1536ffe8478fb5b16d779eb012b2759d5281b07c3cc5ba8cb6",
+  "sha256_train.bin": "a3c050674f51bb8440f2f19e3813ac6cf0661a084282672ea357f3759dec01c1",
+  "sha256_valid.bin": "51d50060e83fd37f2508f164b0b0fb9f6c7a6a5b3d214443d419405c69c9c43a"
+ },
+ "params_total": 4996096,
+ "effective_depth": 6,
+ "train_time_s": 17363.427488565445,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2393.33203125,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 2.5978753566741943,
+   "val_loss": 2.646340847015381,
+   "time_s": 1760.5804452896118
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.286456823348999,
+   "val_loss": 2.2579402923583984,
+   "time_s": 3524.7710082530975
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.0508313179016113,
+   "val_loss": 2.090292453765869,
+   "time_s": 5266.07736492157
+  },
+  {
+   "step": 2000,
+   "train_loss": 1.9842758178710938,
+   "val_loss": 1.9872863292694092,
+   "time_s": 6974.68755531311
+  },
+  {
+   "step": 2500,
+   "train_loss": 1.8338764905929565,
+   "val_loss": 1.9075002670288086,
+   "time_s": 8750.918589353561
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.8555126190185547,
+   "val_loss": 1.8448256254196167,
+   "time_s": 10536.764414072037
+  },
+  {
+   "step": 3500,
+   "train_loss": 1.777021884918213,
+   "val_loss": 1.7954856157302856,
+   "time_s": 12213.232306718826
+  },
+  {
+   "step": 4000,
+   "train_loss": 1.633200764656067,
+   "val_loss": 1.7540898323059082,
+   "time_s": 13933.06017947197
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.707801103591919,
+   "val_loss": 1.7318744659423828,
+   "time_s": 15645.52106142044
+  },
+  {
+   "step": 5000,
+   "train_loss": 1.7518465518951416,
+   "val_loss": 1.726149320602417,
+   "time_s": 17363.339635372162
+  }
+ ],
+ "val_loss": 1.7078452110290527,
+ "val_loss_by_loops": {
+  "1": 2.988328695297241,
+  "2": 1.938470482826233,
+  "3": 1.7444465160369873,
+  "4": 1.7078452110290527,
+  "5": 1.7242531776428223,
+  "6": 1.7622859477996826,
+  "7": 1.808685302734375,
+  "8": 1.857118010520935
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little boy and a little girl. She was so shy,, and was. She was, and was, and,. They.,,,,,, she was., a little girl,",
+   "Tom and his mom went to the big big big chair. He sat on the chair and sat on the chair. He sat and sat on the chair. He sat and sat.\nA little boy and a little girl sat on the",
+   "The cat was sad because the cat could not get to play with it.\nOne sibl's friend, the cat, had a new friend. The cat wanted a new friend. She asked the cat to join"
+  ],
+  "T2": [
+   "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. It was a big, red car that could zoom very fast.\nOne day, while playing with his car, it",
+   "Tom and his mom went to the store. They saw a big box. Tom said, \"Let's open it!\" They opened the box and found a big, soft bed. They were happy and said, \"Yay, this",
+   "The cat was sad because he could not get the ball. The cat wanted to help the cat, so it tried to jump and get the ball.\nThe cat tried and tried, but he could not jump. He was"
+  ],
+  "T4": [
+   "Once upon a time, there was a little boy named Tim. Tim loved to play with his toy car. One day, he saw a big, red ball in the yard. He wanted to play with it, but he was too small to",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad.",
+   "The cat was sad because it could not find its way back. The cat was sad and did not know what to do.\nThen, a big bird came and said, \"I can help you find your way back home"
+  ]
+ },
+ "val_ppl": 5.517060559000103,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.2371826171875,
+    0.2392578125,
+    0.2548828125,
+    0.2686767578125
+   ],
+   [
+    0.25189208984375,
+    0.220703125,
+    0.2513427734375,
+    0.27606201171875
+   ],
+   [
+    0.24371337890625,
+    0.229248046875,
+    0.2586669921875,
+    0.26837158203125
+   ],
+   [
+    0.24041748046875,
+    0.2294921875,
+    0.2615966796875,
+    0.26849365234375
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.82305908203125,
+   0.827392578125,
+   0.86724853515625
+  ]
+ }
+}
