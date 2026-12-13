@@ -366,6 +366,47 @@ Same as `loop_moe_E4`, with 8 and 16 experts. The FLOPs per token stay those of 
   - Memory for the weights is larger, so on CPU it costs RAM and memory bandwidth at
     inference. That was not measured here.
 
+### 6. CPU decoding speed of the looped MoE models
+
+Script: `scripts/lm_adaptive_eval.py timing`. Results:
+`results/phase9_lm_moe/b1c37d2713/timing.json`.
+
+**Setup**
+- Seed-0 models, greedy generation at batch 1 with the KV cache, 1 thread.
+- 3 prompts × 10 rounds in shuffled paired order, 62 timed tokens per prompt (prefill
+  excluded).
+- Measured on an otherwise idle machine. A first run, made before a container restart
+  and before the single-token MoE fast path below, gave noisier times (e.g. `loop_T4`
+  slower at T=2 than at T=3), so it was repeated. Only the repeat is reported.
+- For one token, the MoE calls the chosen expert directly instead of sorting and
+  splitting tokens by expert. The output is identical; the streaming tests cover it.
+
+**ms per generated token** (mean; median in the JSON) and fp32 weight size
+
+| Model | Weights | T=1 | T=2 | T=3 | T=4 | Loss at T=4 (mean of 2 seeds) |
+|---|---:|---|---|---|---|---|
+| `std_L3` | 13.0 MB | — | — | 1.48 | — | 1.786 (3 blocks) |
+| `std_L6` | 22.1 MB | — | — | — | 2.50 (6 blocks) | 1.689 |
+| `loop_T4` | 13.0 MB | 1.47 | 1.97 | 2.51 | 2.85 | 1.755 |
+| `loop_moe_E4` | 19.1 MB | 1.64 | 2.14 | 2.70 | 3.12 | 1.710 |
+| `loop_moe_E8` | 27.1 MB | 1.75 | 2.11 | 2.60 | 3.15 | 1.682 |
+| `loop_moe_E16` | 43.1 MB | 1.60 | 2.25 | 2.65 | 3.28 | 1.665 |
+
+The `std_*` rows are placed under their block count.
+
+**Observations**
+- **Looping costs about 14 % per token at batch 1, at the same FLOPs.** `loop_T4` at T=4
+  takes 2.85 ms vs 2.50 ms for `std_L6`. The looped step path has extra per-loop work
+  (input injection, per-loop cache slots).
+- **The MoE adds 9–15 % more** (3.12–3.28 ms at T=4), almost independent of the number
+  of experts. One expert runs per token, and the router is tiny. The weights grow from
+  13 MB to 43 MB, but at this size they fit in cache-friendly memory.
+- **Per millisecond, the MoE models do not beat `std_L6` on this machine.**
+  - E16 at T=4 is 0.024 better in loss, but 31 % slower per token (3.28 vs 2.50 ms).
+  - E16 at T=3 (2.65 ms, 6 % slower) is 0.009 worse (1.698 vs 1.689).
+  - The FLOP match of §5b does not turn into a wall-clock match, because of the looped
+    and MoE overheads at batch 1.
+
 ## What this says
 
 - **Looping a block is a weak substitute for distinct blocks in language modelling.**

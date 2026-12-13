@@ -1,0 +1,320 @@
+{
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "args": {
+  "mode": "timing",
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "runs": [
+   "results/phase9_lm/b1c37d2713/std_L3__s0",
+   "results/phase9_lm/b1c37d2713/std_L6__s0",
+   "results/phase9_lm/b1c37d2713/loop_T4__s0",
+   "results/phase9_lm/b1c37d2713/loop_moe_E4__s0",
+   "results/phase9_lm/b1c37d2713/loop_moe_E8__s0",
+   "results/phase9_lm/b1c37d2713/loop_moe_E16__s0"
+  ],
+  "n_windows": 64,
+  "seq": 256,
+  "threads": 4,
+  "gen": 64,
+  "rounds": 10,
+  "adaptive": [],
+  "out": "results/phase9_lm_moe/b1c37d2713/timing.json"
+ },
+ "configs": [
+  {
+   "model": "std_L3",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.47849971559142,
+   "ms_median": 1.367544499998985,
+   "mean_loops": null,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing. He ran to the swing and climbed up. He was very happy.\nBut then, something unexpected happened. The swing started to move! Tom and his mom were surprised. They did not know what to do. They looked",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her yard. She was very happy and wanted to eat it all by herself.\nLily went to her friend Tom's house to play. Tom said, \"Lily, let's play",
+    "The cat was sad because": "The cat was sad because it was too small. The cat wanted to help the cat.\nThe cat tried to climb the tree. But the cat was too small. The cat was sad and did not know what to do. The cat tried to climb the tree, but it was too high. The cat was sad and could not get the"
+   }
+  },
+  {
+   "model": "std_L6",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 2.4983525225807366,
+   "ms_median": 2.1523609999931637,
+   "mean_loops": null,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, the cat had an idea. The cat found a big stick and used it to poke the cat's home. The cat was so happy! The cat and the cat became best friends",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing. He asked his mom, \"Can I swing on the swing?\" His mom said, \"Yes, but be careful.\"\nTom went to the swing and started to swing. He was having fun. But then, something unexpected",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her room. She was very happy and wanted to eat it all by herself.\nLily took the apple to her mom and said, \"Mom, can I have this apple, please"
+   }
+  },
+  {
+   "model": "loop_T4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.4730603677415954,
+   "ms_median": 1.318957500018314,
+   "mean_loops": 1,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the shop to buy the shops. Tom was very happy. He had all to. Tom was very happy too.\nAt the shop of the shop shop with Tom. Tom's shop was the shop of the shops shops. Tom shops, many people and people. Tom shops. Tom shops.",
+    "Once upon a time, there was a little": "Once upon a time, there was a little dog. The dog was black and hairy. He had soft fur and big fur. a little dog lived in a soft, soft spot.\nOne soft bunny and a soft and soft, soft and soft. They liked to play and have a soft fur to keep them soft and soft. They had soft fur to be",
+    "The cat was sad because": "The cat was sad because the yarn was the yarn of the yarn. It wanted the yarn to be and have the yarn in the garden. It wanted to be and have the yarn it in the garden. It had a salal and it was the sital of of. It was a princess yarn princess in it, in it,"
+   }
+  },
+  {
+   "model": "loop_T4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 2,
+   "ms_mean": 1.9719719118276704,
+   "ms_median": 1.6940555000104496,
+   "mean_loops": 2,
+   "samples": {
+    "The cat was sad because": "The cat was sad because the cat was all alone. The cat wanted to be friends with the cat.\nOne day, the cat saw a big ball. The cat wanted to play with the big ball. The cat tried to push the ball, but it was too hard. The cat was sad and did not know what to do.\n",
+    "Tom and his mom went to the": "Tom and his mom went to the store to buy some money. They bought some money, some money, and some money. Tom was very happy.\nAt the store, Tom saw a big, expensive toy. It was a expensive toy. Tom was happy. He wanted the expensive toy. He asked his mom, \"Can I buy the expensive toy",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. Lily had a pretty dress with pretty dress. She loved her dress so much. One day, it was very cold outside.\nLily went to the cold place with her dress. She put it on and felt warm. She put it on and felt warm. The cold place was the cold place."
+   }
+  },
+  {
+   "model": "loop_T4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 3,
+   "ms_mean": 2.512500508601629,
+   "ms_median": 2.4191340000072614,
+   "mean_loops": 3,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She had a big, soft bed that she loved to sleep in. One day, she went to the park to play with her friends.\nAt the park, Lily saw a big tree. She wanted to climb it. She climbed up the tree and started to climb. She was very happy.",
+    "The cat was sad because": "The cat was sad because the cat was gone. The cat was sad, but the cat had an idea.\nThe cat said, \"Let's play a game. We can play a game. We can play a game. We can play the game. We can play the game. We can play the game. We can play the game",
+    "Tom and his mom went to the": "Tom and his mom went to the store. They saw many things, but they were very pretty. Tom saw a big box with a picture of a car. He wanted to see what was inside.\nTom opened the box and saw a lot of toys. He was very happy. He played with the toys and had a lot of fun. Tom was"
+   }
+  },
+  {
+   "model": "loop_T4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 4,
+   "ms_mean": 2.846160474731401,
+   "ms_median": 2.460017499998912,
+   "mean_loops": 4,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not play with the ball. The cat wanted to help the cat.\nThe cat had an idea. It found a long stick and used it to poke the ball. The cat was very happy. The cat and the cat played with the ball all day. They were very happy.Once upon a time",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the table. She was very happy and wanted to eat it.\nLily took the apple to her mom and said, \"Mom, can I have this apple, please?\" Her mom",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a lot of fruit. Tom wanted to eat the fruit, but his mom said, \"No, Tom. The fruit is not good for you.\"\nTom was sad, but he listened to his mom. He went home and told his mom about the fruit. His mom was"
+   }
+  },
+  {
+   "model": "loop_moe_E4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.6348929274194979,
+   "ms_median": 1.4627679999961174,
+   "mean_loops": 1,
+   "samples": {
+    "The cat was sad because": "The cat was sad because the cat could not get to play with it.\nOne sibl's friend, the cat, had a new friend. The cat wanted a new friend. She asked the cat to join her. She said, the cat, and the cat played and had fun.\n. She told the cat that she",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy and a little girl. She was so shy,, and was. She was, and was, and,. They.,,,,,, she was., a little girl,, and little girl.\n., a little girl, and little girl, came to talk and talk. She said",
+    "Tom and his mom went to the": "Tom and his mom went to the big big big chair. He sat on the chair and sat on the chair. He sat and sat on the chair. He sat and sat.\nA little boy and a little girl sat on the chair. She sat and sat. The little boy and sat on the chair. The little girl sat and sat.."
+   }
+  },
+  {
+   "model": "loop_moe_E4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 2,
+   "ms_mean": 2.140497024193877,
+   "ms_median": 1.8594589999878508,
+   "mean_loops": 2,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. It was a big, red car that could zoom very fast.\nOne day, while playing with his car, it started to zoom very fast. Tim was very fast and could not see the car go very fast. He could not go",
+    "The cat was sad because": "The cat was sad because he could not get the ball. The cat wanted to help the cat, so it tried to jump and get the ball.\nThe cat tried and tried, but he could not jump. He was sad. Then, a big bird saw the cat and wanted to help. The bird flew to the cat and tried to",
+    "Tom and his mom went to the": "Tom and his mom went to the store. They saw a big box. Tom said, \"Let's open it!\" They opened the box and found a big, soft bed. They were happy and said, \"Yay, this bed is in the box!\"\nBut then, a big wind came. It blew the bed away. Tom and his"
+   }
+  },
+  {
+   "model": "loop_moe_E4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 3,
+   "ms_mean": 2.7000145763444774,
+   "ms_median": 2.261078499998348,
+   "mean_loops": 3,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom, it's not safe.\"\nTom was sad, but he listened to his mom. He went to the swing and started to swing. He was having so much fun. But",
+    "The cat was sad because": "The cat was sad because it could not find its way back. The cat wanted to help the cat, so it tried to find its way back.\nThe cat looked and looked, but could not find the cat. Then, a big dog came and saw the cat. The dog wanted to help the cat. The dog ran and ran,",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. One day, Tim's toy car broke. Tim was sad and didn't know what to do.\nTim's mom saw him crying and asked, \"Why are you sad, Tim?\" Tim said, \"I lost my toy car,"
+   }
+  },
+  {
+   "model": "loop_moe_E4",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 4,
+   "ms_mean": 3.114866452687697,
+   "ms_median": 2.7540514999913057,
+   "mean_loops": 4,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not find its way back. The cat was sad and did not know what to do.\nThen, a big bird came and said, \"I can help you find your way back home.\" The cat and the bird looked for the cat's home. They found the cat's home in a big tree.",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim loved to play with his toy car. One day, he saw a big, red ball in the yard. He wanted to play with it, but he was too small to reach it.\nTim's mom saw him and said, \"Tim, you need to be careful. You can get",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad. He wanted to swing on the swing. He asked his mom, \"Can I swing on the swing?\" His mom said"
+   }
+  },
+  {
+   "model": "loop_moe_E8",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.7469878881721186,
+   "ms_median": 1.450475500007542,
+   "mean_loops": 1,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy who wanted to go to the airport to the airport to the the the the the the the tour.\n. He was very sad,,, with a hard traffic....\nOne night, the little boy went to the the the the tour to the the the the tour.",
+    "Tom and his mom went to the": "Tom and his mom went to the machine to pay for the toy..\n\"\", can you give that back to me, dog. The machine can give you a wish.\" the dog is, so the dog can have it.\n dog's mom said it to the dog.\n\"Thank you, dog! You are a good dog dog",
+    "The cat was sad because": "The cat was sad because the cat was hungry. The cat wanted to help the cat.\n cat had an idea. She said, \"I can help the cat to find a food for the cat to eat. The cat can help the cat. The cat can be big like you, cat!\"\nThe cat was happy. The cat was"
+   }
+  },
+  {
+   "model": "loop_moe_E8",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 2,
+   "ms_mean": 2.111711493548426,
+   "ms_median": 1.8505739999881143,
+   "mean_loops": 2,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim had a toy sword that he loved very much. He played with it every day.\nOne day, Tim went to the park to play. He saw a girl named Sue. Sue had a toy sword. Tim wanted the sword too. Tim said, \"Can I play with your sword?\"",
+    "The cat was sad because": "The cat was sad because it could not fly. The cat was sad and did not know what to do.\nThen, a kind bird saw the cat and wanted to help. The bird flew up and got a ladder. The cat climbed the ladder and got the ladder. The cat was happy and thanked the bird. The cat was happy too",
+    "Tom and his mom went to the": "Tom and his mom went to the store. They bought a new toy. Tom was happy. He said, \"Thank you, mom! I had a great time with the new toy.\" His mom smiled and said, \"You're welcome, Tom. I'm glad you had fun.\"Once upon a time, there was a little boy named Tim"
+   }
+  },
+  {
+   "model": "loop_moe_E8",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 3,
+   "ms_mean": 2.5967703854842905,
+   "ms_median": 2.2828090000075463,
+   "mean_loops": 3,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, a kind bird saw the cat and the cat. The bird wanted to help the cat. The bird flew up and picked up the cat with its beak. The cat was happy and",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. One day, Tim's toy car broke. Tim was very sad.\nTim's mom saw him crying and asked, \"Why are you sad, Tim?\" Tim said, \"I lost my toy car. I can't find it.\"",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree. Tom said, \"Look, Tom! A tree!\" Tom looked up and saw a bird. The bird said, \"Hello, Tom! I am a bird. Do you want to play with me?\" Tom said, \"Yes, I want to play with you!\"\nTom"
+   }
+  },
+  {
+   "model": "loop_moe_E8",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 4,
+   "ms_mean": 3.1532690903224,
+   "ms_median": 2.78108749999717,
+   "mean_loops": 4,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom said, \"Look, Mom! I can swing!\" His mom said, \"Yes, Tom! Let's swing on the swing.\"\nTom and his mom started to swing. They were having fun. But then, something unexpected happened. A big wind came",
+    "The cat was sad because": "The cat was sad because it could not find its way home. The cat was very sad and scared. The cat did not know what to do.\nThen, the cat had an idea. It found a big stick and used it to help the cat. The cat was happy and said, \"Thank you, cat!\" The cat was happy",
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red ball in her yard. She was very happy and wanted to play with it.\nLily's mom saw her looking at the ball and said, \"Lily, you should not play with the ball"
+   }
+  },
+  {
+   "model": "loop_moe_E16",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 1,
+   "ms_mean": 1.60381940860223,
+   "ms_median": 1.441606000014417,
+   "mean_loops": 1,
+   "samples": {
+    "Tom and his mom went to the": "Tom and his mom went to the park to play. They went to the park where Tom'ss went. They saw a big dog. Toms saw that they saw a big dog. Tom and his mom were. Tom and Tom were envious. Tom and Tom were envious. Tom and Tom were envious. Tom and Tom were envious. Tom and Tom",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. He lived in a big house with a shelf. In the, the shelf was empty.\nOne day, a naughty boy named Tim came to the shelf. He saw the empty shelf on the shelf. that a big shelf in the.\n\"Hi, shelf,\" said Tim. The shelfel",
+    "The cat was sad because": "The cat was sad because he had no one was there to help. The cat was so sad and so was the cat of the cat and the cat was so so sad.\nOne day, a big, old cat, who was sad and so was the cat of the cat and the cat was so. They said to the catst and"
+   }
+  },
+  {
+   "model": "loop_moe_E16",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 2,
+   "ms_mean": 2.2535903655915366,
+   "ms_median": 1.9414340000025732,
+   "mean_loops": 2,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not find a way to help the cat.\nOne day, a big bird saw the cat looking sad. The big bird saw the cat looking sad. The big bird wanted to help the cat. The big bird had an idea. It flew up high and found a long stick. The cat used the stick",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree. Tom said, \"Tom, let's go down the tree.\" Tom was scared, but he wanted to be brave.\nTom climbed down the tree. He was happy. Tom said, \"Tom, let's go down the tree.\" They went down the tree. They went",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim had a toy car that he loved to play with. One day, he went to the park with his mom.\nAt the park, Tim saw a big tree. He wanted to play on the swing. But, the swing was too high for him to reach. Tim tried to jump and"
+   }
+  },
+  {
+   "model": "loop_moe_E16",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 3,
+   "ms_mean": 2.6520587161290408,
+   "ms_median": 2.330186499989395,
+   "mean_loops": 3,
+   "samples": {
+    "The cat was sad because": "The cat was sad because it could not find a way to get the ball back. The cat was very sad and scared.\nThen, a kind bird saw the cat and wanted to help. The bird flew up and pushed the cat down. The cat was so happy! The cat and the bird became friends. They played together and had fun",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing. His mom said, \"Be careful, Tom. The swing is very high.\"\nTom started to swing on the swing. He was very happy. But then, something unexpected happened. A big wind came and blew the swing",
+    "Once upon a time, there was a little": "Once upon a time, there was a little boy named Tim. Tim loved to play outside in the sun. One day, he saw a big tree with a lot of leaves. He wanted to climb the tree and see what was on the other side.\nTim started to climb the tree. He was very happy. He climbed higher and higher. But then,"
+   }
+  },
+  {
+   "model": "loop_moe_E16",
+   "rule": "fixed",
+   "thr": null,
+   "max_loops": 4,
+   "ms_mean": 3.2778432435484484,
+   "ms_median": 2.742320000010068,
+   "mean_loops": 4,
+   "samples": {
+    "Once upon a time, there was a little": "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple in her kitchen. She was very happy and wanted to eat it all by herself.\nLily's mom saw her and said, \"Lily, you need to eat your food first. It",
+    "The cat was sad because": "The cat was sad because it could not find a way to get the ball. The cat tried to find a way to get the ball, but it was too high.\nThen, a big bird saw the cat. The bird wanted to help the cat. The bird flew up and pushed the ball with its beak. The cat was happy and",
+    "Tom and his mom went to the": "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but his mom said, \"No, Tom. You can't play on the swing.\"\nTom was sad, but he listened to his mom. He played on the swing and had fun. Then, something unexpected happened."
+   }
+  }
+ ]
+}
