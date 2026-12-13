@@ -306,7 +306,7 @@ For `loop_perloop`, loop counts above 4 reuse MLP 4.
 - **Token routing keeps other loop counts usable; loop-index routing does not.**
   - `loop_moe_E4` beats `loop_T4` at every loop count, e.g. T=2 1.932 vs 2.001, T=8
     1.845 vs 1.917.
-  - `loop_perloop` is worse than `loop_T4` everywhere except T=4 and T=5. Its MLPs are
+  - `loop_perloop` is worse than `loop_T4` at T=1–3 and T=8, and about equal at T=6 (1.814 vs 1.816). Its MLPs are
     tied to a loop position.
 - **What this does not show:**
   - whether more experts (the reference model uses 64) help further;
