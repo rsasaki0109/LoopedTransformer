@@ -1,0 +1,137 @@
+{"step": 500, "train_loss": 2.5687150955200195, "val_loss": 2.623249053955078, "time_s": 2435.8199470043182}
+resumed at step 701
+{"step": 1000, "train_loss": 2.254754066467285, "val_loss": 2.2364020347595215, "time_s": 4923.052185058594}
+resumed at step 1301
+{"step": 1500, "train_loss": 2.0248093605041504, "val_loss": 2.061654806137085, "time_s": 7403.015263795853}
+{"step": 2000, "train_loss": 1.9721795320510864, "val_loss": 1.9546388387680054, "time_s": 9817.018069028854}
+resumed at step 2001
+{"step": 2500, "train_loss": 1.8331680297851562, "val_loss": 1.8729567527770996, "time_s": 12184.249370336533}
+resumed at step 2701
+{"step": 3000, "train_loss": 1.8300466537475586, "val_loss": 1.8130348920822144, "time_s": 14513.207980155945}
+resumed at step 3401
+{"step": 3500, "train_loss": 1.749177098274231, "val_loss": 1.7526183128356934, "time_s": 16803.367032289505}
+{"step": 4000, "train_loss": 1.6093147993087769, "val_loss": 1.7153311967849731, "time_s": 19097.095915794373}
+resumed at step 4101
+{"step": 4500, "train_loss": 1.6700061559677124, "val_loss": 1.6910496950149536, "time_s": 21502.627440452576}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.7308539152145386, "val_loss": 1.6846020221710205, "time_s": 23878.501974582672}
+{
+ "name": "loop_moe_E16_supmid__s0",
+ "variant": "loop_moe_E16_supmid",
+ "params_total": 11305984,
+ "effective_depth": 6,
+ "train_time_s": 23878.711910009384,
+ "resumed": 7,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2954.39453125,
+ "val_loss": 1.6724475622177124,
+ "val_loss_by_loops": {
+  "1": 1.8686156272888184,
+  "2": 1.6811655759811401,
+  "3": 1.6679961681365967,
+  "4": 1.6724475622177124,
+  "5": 1.683345079421997,
+  "6": 1.6977403163909912,
+  "7": 1.7136632204055786,
+  "8": 1.730676293373108
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball. Lily loved to play with her ball every day. One day, she saw a new boy named Tim. Tim was sad.\nLily went",
+   "Tom and his mom went to the park. They saw a big slide. Tom wanted to go on the slide. He asked his mom, \"Can I go on the slide?\" His mom said, \"Yes, but be careful.",
+   "The cat was sad because he had no friends. He wanted to play with the ball.\nThe cat went to the park and saw a big dog. The dog was not happy. The cat was sad. The dog wanted"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball that she loved to play with. One day, she saw a big, red ball in the park. Lily wanted to play with the ball,",
+   "Tom and his mom went to the park. They saw a big slide. Tom wanted to go on the slide. He asked his mom, \"Can I go on the slide?\" His mom said, \"Yes, but be careful.\"",
+   "The cat was sad because it had no friends. The cat was sad too. The cat went away and the cat was still sad."
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and have fun. One day, she found a big, red ball in her room. She was very happy and wanted to play with it.",
+   "Tom and his mom went to the park. They saw a big slide and ran to it. Tom was very happy. He wanted to go down the slide. He ran to the slide and climbed up. He was ready to slide down",
+   "The cat was sad because it could not find its way home. The cat saw the cat and wanted to help. The cat said, \"I will help you find your home.\"\nThe cat and the cat looked for the"
+  ]
+ },
+ "val_ppl": 5.32518558279716,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.05279541015625,
+    0.0687255859375,
+    0.0548095703125,
+    0.094970703125,
+    0.05389404296875,
+    0.0731201171875,
+    0.03021240234375,
+    0.0679931640625,
+    0.073974609375,
+    0.06195068359375,
+    0.06610107421875,
+    0.05828857421875,
+    0.07305908203125,
+    0.02777099609375,
+    0.05462646484375,
+    0.08770751953125
+   ],
+   [
+    0.07073974609375,
+    0.070556640625,
+    0.046630859375,
+    0.0926513671875,
+    0.05560302734375,
+    0.068115234375,
+    0.03759765625,
+    0.065185546875,
+    0.0750732421875,
+    0.06060791015625,
+    0.05413818359375,
+    0.0628662109375,
+    0.0648193359375,
+    0.050048828125,
+    0.0518798828125,
+    0.073486328125
+   ],
+   [
+    0.06439208984375,
+    0.0689697265625,
+    0.052001953125,
+    0.0906982421875,
+    0.054931640625,
+    0.06866455078125,
+    0.03564453125,
+    0.064697265625,
+    0.07281494140625,
+    0.06121826171875,
+    0.053466796875,
+    0.06402587890625,
+    0.06695556640625,
+    0.04620361328125,
+    0.0518798828125,
+    0.08343505859375
+   ],
+   [
+    0.0628662109375,
+    0.06793212890625,
+    0.05322265625,
+    0.0904541015625,
+    0.05535888671875,
+    0.06683349609375,
+    0.03741455078125,
+    0.065673828125,
+    0.07476806640625,
+    0.0633544921875,
+    0.05682373046875,
+    0.0614013671875,
+    0.06610107421875,
+    0.04278564453125,
+    0.05255126953125,
+    0.08245849609375
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.735595703125,
+   0.76666259765625,
+   0.8216552734375
+  ]
+ }
+}

@@ -63,6 +63,7 @@ validation loss (lower is better). "Looped" means prelude + 1 shared block × 4 
 | Deep supervision, later loops weighted more | Usable at every T (1.84 / 1.77 / 1.76 / 1.77 at T=1–4) but 0.013 worse at T=4, and 2× training time (the 4096-way output projection runs after every loop) |
 | Looped MoE (idea from alfredplpl/Vision-Looped-MoE-Transfomer) | Shared MLP → top-1 mixture of 4 experts, same FLOPs: gap to the 6-block model drops from +0.066 to +0.017 / +0.026 (1.710); a per-loop-MLP control ties at T=4 but breaks at other loop counts, the MoE does not |
 | Looped MoE, more experts | 8 / 16 experts at the same FLOPs beat the 6-block model: 1.682 / 1.665 vs 1.689 (both seeds better; with 7.1M / 11.3M vs 5.8M parameters) |
+| Looped MoE + cheap deep supervision | 16 experts with the final + loop-2 loss: 1.674 at T=4 (+0.009 vs no deep supervision), but 1.682 at T=2 and 1.669 at T=3, still below the 6-block model (both seeds); at T=2 about 5 % faster per token than the 6-block model on CPU (2.52 vs 2.68 ms, small margin) |
 | Cheaper deep supervision | A loss on the final loop + loop 2 only: same loss as every-loop supervision for T=2–6 (1.767 at T=4), 6.0 h vs 9.6 h training; T=1 is no longer usable (2.01) |
 | Per-token adaptive loops at generation time (KV cache) | No gain: confidence / KL / state-change halting match or trail a fixed T, and at batch 1 on CPU the decoding rules are slower than fixed T=4 (e.g. KL at 2.15 loops: 3.21 vs 2.92 ms per token) |
 

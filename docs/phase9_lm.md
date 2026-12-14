@@ -37,6 +37,7 @@ thread, up to 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machin
 | `loop_moe_E4` = `loop_T4`, shared MLP → top-1 mixture of 4 expert MLPs (§5) | 6 | 3 (+3 MLPs) | 5.00M |
 | `loop_perloop` = `loop_T4`, shared MLP → one MLP per loop index (§5) | 6 | 3 (+3 MLPs) | 5.00M |
 | `loop_moe_E8`, `loop_moe_E16` = `loop_moe_E4` with 8 / 16 experts (§5b) | 6 | 3 (+7 / +15 MLPs) | 7.10M / 11.31M |
+| `loop_moe_E8_supmid`, `loop_moe_E16_supmid` = `loop_moe_E8` / `E16` + the loss of `loop_sup_mid` (§5c) | 6 | 3 (+7 / +15 MLPs) | 7.10M / 11.31M |
 
 So the looped models match the FLOPs of `std_L6` and the parameters of `std_L3`.
 
@@ -366,6 +367,85 @@ Same as `loop_moe_E4`, with 8 and 16 experts. The FLOPs per token stay those of 
   - Memory for the weights is larger, so on CPU it costs RAM and memory bandwidth at
     inference. That was not measured here.
 
+### 5c. Looped MoE with cheap deep supervision
+
+§4 made every loop count from 2 upwards usable for a dense looped model at 62 % of the
+cost of full deep supervision. §5b made the looped model beat `std_L6` with 8 or 16
+experts. This section combines the two: `loop_moe_E8_supmid` and `loop_moe_E16_supmid`
+train the MoE models of §5b with the `loop_sup_mid` loss (final loop + loop 2, weights
+0.5 / 0.5).
+
+Setup:
+- Same data, schedule, batches and balance loss (0.01) as §5b.
+- 2 seeds, 4 runs in parallel, resumed 7 times across 1-hour windows.
+
+**Validation loss by test-time loop count** (mean of 2 seeds; trained at T=4)
+
+| Variant | T=1 | T=2 | T=3 | T=4 | T=5 | T=6 | T=8 | Train time | Peak RSS |
+|---|---|---|---|---|---|---|---|---|---|
+| `std_L6` (reference) | — | — | — | 1.689 | — | — | — | 4.6–5.2 h | 2.1–2.2 GB |
+| `loop_sup_mid` (dense, §4) | 2.012 | 1.768 | 1.760 | 1.767 | 1.783 | 1.803 | 1.850 | 6.0 h | 2.8–2.9 GB |
+| `loop_moe_E8` (§5b) | 2.884 | 1.901 | 1.716 | **1.682** | 1.697 | 1.729 | 1.808 | 4.8 h | 2.2 GB |
+| `loop_moe_E8_supmid` | **1.877** | **1.696** | **1.684** | 1.689 | 1.702 | 1.718 | 1.758 | 6.4–6.5 h | 2.8 GB |
+| `loop_moe_E16` (§5b) | 2.857 | 1.879 | 1.698 | **1.665** | 1.678 | 1.709 | 1.786 | 5.0 h | 2.3 GB |
+| `loop_moe_E16_supmid` | **1.865** | **1.682** | **1.669** | 1.674 | 1.685 | 1.701 | 1.736 | 6.6 h | 2.9–3.1 GB |
+
+Per seed:
+- `loop_moe_E8_supmid` at T=4: 1.6884 / 1.6899. That is +0.004 / +0.010 vs `loop_moe_E8`
+  and −0.002 / +0.003 vs `std_L6` (1.6906 / 1.6867).
+- `loop_moe_E16_supmid` at T=4: 1.6724 / 1.6755. That is +0.011 / +0.007 vs `loop_moe_E16`
+  and −0.018 / −0.011 vs `std_L6`.
+- `loop_moe_E16_supmid` at T=2: 1.681 / 1.684, at T=3: 1.668 / 1.671. Both seeds beat
+  `std_L6` at both loop counts.
+
+**Routing** (64 validation windows): the fraction of tokens that keep the previous loop's
+expert, for loops 2 / 3 / 4, is 0.858 / 0.872 / 0.885 and 0.847 / 0.858 / 0.878 for E8,
+and 0.736 / 0.767 / 0.822 and 0.700 / 0.733 / 0.792 for E16. That is within the range
+of §5b.
+
+**CPU decoding speed** (`scripts/lm_adaptive_eval.py timing`, same setup as §6: seed-0
+models, batch 1, KV cache, 1 thread, 3 prompts × 10 rounds. Results:
+`results/phase9_lm_moe_supmid/b1c37d2713/timing.json`)
+
+| Model | T=1 | T=2 | T=3 | T=4 |
+|---|---|---|---|---|
+| `std_L6` (6 blocks) | — | — | — | 2.68 |
+| `loop_moe_E8` | 1.85 | 2.48 | 3.01 | 3.53 |
+| `loop_moe_E8_supmid` | 1.89 | 2.42 | 3.11 | 3.48 |
+| `loop_moe_E16` | 1.98 | 2.51 | 3.10 | 3.61 |
+| `loop_moe_E16_supmid` | 1.96 | 2.52 | 3.04 | 3.55 |
+
+ms per generated token, mean (medians in the JSON).
+- This is a separate session from §6. Every model is 7–13 % slower than in §6 (for
+  example `std_L6` 2.68 vs 2.50 ms), so only compare within this table.
+- Models with the same architecture (with and without deep supervision) differ by up
+  to 3 % at the same T. That is a rough size for the timing noise.
+
+**Observations**
+- **Deep supervision costs the MoE models about as much at T=4 as it costs the dense
+  model.** +0.007 (E8) and +0.009 (E16) on average vs +0.012 for `loop_sup_mid` vs
+  `loop_T4`. E8 falls back to a tie with `std_L6`; E16 stays ahead (−0.015 on average).
+- **In exchange, the best loop count moves down to T=3, and T=2 becomes nearly as good.**
+  - E16 with deep supervision is 1.669 at T=3 and 1.682 at T=2. Without it, these were
+    1.698 and 1.879.
+  - E8: 1.684 at T=3 and 1.696 at T=2, vs 1.716 and 1.901.
+  - T=3 is within 0.002 (E8) and 0.004 (E16) of the same model without deep
+    supervision at T=4.
+- **T=1 stays usable, unlike dense `loop_sup_mid`.** 1.877 / 1.865 vs 2.012 for
+  `loop_sup_mid`, although loop 1 was never supervised in any of them. The cause was not
+  measured.
+- **The models degrade much less above T=4:** at T=8, 1.758 / 1.736 vs 1.808 / 1.786
+  without deep supervision.
+- **E16 with deep supervision at T=2 is the first looped model here that beats `std_L6`
+  in loss and is not slower on CPU.**
+  - Loss: 1.682 vs 1.689 (−0.006; per seed −0.010 / −0.003).
+  - Speed: 2.52 vs 2.68 ms per token (−6 %; medians 2.46 vs 2.58 ms, −5 %).
+  - Both margins are small. The speed margin is about twice the timing noise above,
+    measured in one session.
+  - It has 1.95× the parameters of `std_L6` (43 MB vs 22 MB of fp32 weights).
+- **Training costs +32 to +35 % time and about +0.6 GB peak memory** over the MoE models
+  without deep supervision (6.4–6.6 h vs 4.8–5.0 h).
+
 ### 6. CPU decoding speed of the looped MoE models
 
 Script: `scripts/lm_adaptive_eval.py timing`. Results:
@@ -418,6 +498,9 @@ The `std_*` rows are placed under their block count.
   - The MoE version also keeps working at other loop counts.
   - With 8 or 16 experts the looped model beats `std_L6` at the same FLOPs (−0.006 and
     −0.024 on average, §5b). It does so with more parameters.
+  - Adding the cheap deep-supervision loss to the 16-expert model costs 0.009 at T=4, but
+    lets it run at T=2 with a loss (1.682) still below `std_L6`. At batch 1 on CPU that
+    is about 5 % faster than `std_L6` (§5c), the only wall-clock win in this phase.
 - **The anytime property carries over, the accuracy gain of deep supervision does not.**
   - Deep supervision makes every loop count from 1 to 8 usable (1.84 → 1.76 → 1.84).
   - It no longer improves the best loss, and it doubles training time because the

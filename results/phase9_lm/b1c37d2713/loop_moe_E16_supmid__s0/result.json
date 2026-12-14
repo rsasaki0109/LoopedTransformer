@@ -1,0 +1,302 @@
+{
+ "name": "loop_moe_E16_supmid__s0",
+ "variant": "loop_moe_E16_supmid",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "sweep": false,
+  "variants": null,
+  "variant": "loop_moe_E16_supmid",
+  "root": "results/phase9_lm",
+  "jobs": 4,
+  "seeds": [
+   0
+  ],
+  "seed": 0,
+  "steps": 5000,
+  "batch": 32,
+  "seq": 256,
+  "lr": 0.001,
+  "wd": 0.1,
+  "d_model": 256,
+  "heads": 4,
+  "threads": 1,
+  "n_eval": 512,
+  "eval_every": 500,
+  "max_test_loops": 8,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase9_lm/b1c37d2713/loop_moe_E16_supmid__s0"
+ },
+ "config": {
+  "arch": "looped",
+  "vocab_size": 4096,
+  "d_model": 256,
+  "n_heads": 4,
+  "d_ff": 1024,
+  "dropout": 0.0,
+  "max_seq_len": 256,
+  "pos_encoding": "rope",
+  "causal": true,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": true,
+  "n_layers": 4,
+  "n_prelude": 1,
+  "n_shared": 1,
+  "n_coda": 1,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "core_mlp": "moe",
+  "moe_experts": 16,
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "256 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "504 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v1607-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "source": "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-{train,valid}.txt",
+  "train_mb": 300,
+  "bpe_mb": 50,
+  "vocab": 4096,
+  "eot_id": 0,
+  "train": {
+   "stories": 384130,
+   "tokens": 78036400,
+   "chars_per_token": 3.973189850084228
+  },
+  "valid": {
+   "stories": 27629,
+   "tokens": 5579439,
+   "chars_per_token": 3.974795787319811
+  },
+  "sha256_train.txt": "5a989762f1a35f5ea0325708d80aac910e3f16183273602cc2d28a0e02dd2fa2",
+  "sha256_valid.txt": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+  "sha256_tokenizer.json": "f4f56ca56bf7aa1536ffe8478fb5b16d779eb012b2759d5281b07c3cc5ba8cb6",
+  "sha256_train.bin": "a3c050674f51bb8440f2f19e3813ac6cf0661a084282672ea357f3759dec01c1",
+  "sha256_valid.bin": "51d50060e83fd37f2508f164b0b0fb9f6c7a6a5b3d214443d419405c69c9c43a"
+ },
+ "params_total": 11305984,
+ "effective_depth": 6,
+ "train_time_s": 23878.711910009384,
+ "resumed": 7,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2954.39453125,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 2.5687150955200195,
+   "val_loss": 2.623249053955078,
+   "time_s": 2435.8199470043182
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.254754066467285,
+   "val_loss": 2.2364020347595215,
+   "time_s": 4923.052185058594
+  },
+  {
+   "step": 1500,
+   "train_loss": 2.0248093605041504,
+   "val_loss": 2.061654806137085,
+   "time_s": 7403.015263795853
+  },
+  {
+   "step": 2000,
+   "train_loss": 1.9721795320510864,
+   "val_loss": 1.9546388387680054,
+   "time_s": 9817.018069028854
+  },
+  {
+   "step": 2500,
+   "train_loss": 1.8331680297851562,
+   "val_loss": 1.8729567527770996,
+   "time_s": 12184.249370336533
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.8300466537475586,
+   "val_loss": 1.8130348920822144,
+   "time_s": 14513.207980155945
+  },
+  {
+   "step": 3500,
+   "train_loss": 1.749177098274231,
+   "val_loss": 1.7526183128356934,
+   "time_s": 16803.367032289505
+  },
+  {
+   "step": 4000,
+   "train_loss": 1.6093147993087769,
+   "val_loss": 1.7153311967849731,
+   "time_s": 19097.095915794373
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.6700061559677124,
+   "val_loss": 1.6910496950149536,
+   "time_s": 21502.627440452576
+  },
+  {
+   "step": 5000,
+   "train_loss": 1.7308539152145386,
+   "val_loss": 1.6846020221710205,
+   "time_s": 23878.501974582672
+  }
+ ],
+ "val_loss": 1.6724475622177124,
+ "val_loss_by_loops": {
+  "1": 1.8686156272888184,
+  "2": 1.6811655759811401,
+  "3": 1.6679961681365967,
+  "4": 1.6724475622177124,
+  "5": 1.683345079421997,
+  "6": 1.6977403163909912,
+  "7": 1.7136632204055786,
+  "8": 1.730676293373108
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball. Lily loved to play with her ball every day. One day, she saw a new boy named Tim. Tim was sad.\nLily went",
+   "Tom and his mom went to the park. They saw a big slide. Tom wanted to go on the slide. He asked his mom, \"Can I go on the slide?\" His mom said, \"Yes, but be careful.",
+   "The cat was sad because he had no friends. He wanted to play with the ball.\nThe cat went to the park and saw a big dog. The dog was not happy. The cat was sad. The dog wanted"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball that she loved to play with. One day, she saw a big, red ball in the park. Lily wanted to play with the ball,",
+   "Tom and his mom went to the park. They saw a big slide. Tom wanted to go on the slide. He asked his mom, \"Can I go on the slide?\" His mom said, \"Yes, but be careful.\"",
+   "The cat was sad because it had no friends. The cat was sad too. The cat went away and the cat was still sad."
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and have fun. One day, she found a big, red ball in her room. She was very happy and wanted to play with it.",
+   "Tom and his mom went to the park. They saw a big slide and ran to it. Tom was very happy. He wanted to go down the slide. He ran to the slide and climbed up. He was ready to slide down",
+   "The cat was sad because it could not find its way home. The cat saw the cat and wanted to help. The cat said, \"I will help you find your home.\"\nThe cat and the cat looked for the"
+  ]
+ },
+ "val_ppl": 5.32518558279716,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.05279541015625,
+    0.0687255859375,
+    0.0548095703125,
+    0.094970703125,
+    0.05389404296875,
+    0.0731201171875,
+    0.03021240234375,
+    0.0679931640625,
+    0.073974609375,
+    0.06195068359375,
+    0.06610107421875,
+    0.05828857421875,
+    0.07305908203125,
+    0.02777099609375,
+    0.05462646484375,
+    0.08770751953125
+   ],
+   [
+    0.07073974609375,
+    0.070556640625,
+    0.046630859375,
+    0.0926513671875,
+    0.05560302734375,
+    0.068115234375,
+    0.03759765625,
+    0.065185546875,
+    0.0750732421875,
+    0.06060791015625,
+    0.05413818359375,
+    0.0628662109375,
+    0.0648193359375,
+    0.050048828125,
+    0.0518798828125,
+    0.073486328125
+   ],
+   [
+    0.06439208984375,
+    0.0689697265625,
+    0.052001953125,
+    0.0906982421875,
+    0.054931640625,
+    0.06866455078125,
+    0.03564453125,
+    0.064697265625,
+    0.07281494140625,
+    0.06121826171875,
+    0.053466796875,
+    0.06402587890625,
+    0.06695556640625,
+    0.04620361328125,
+    0.0518798828125,
+    0.08343505859375
+   ],
+   [
+    0.0628662109375,
+    0.06793212890625,
+    0.05322265625,
+    0.0904541015625,
+    0.05535888671875,
+    0.06683349609375,
+    0.03741455078125,
+    0.065673828125,
+    0.07476806640625,
+    0.0633544921875,
+    0.05682373046875,
+    0.0614013671875,
+    0.06610107421875,
+    0.04278564453125,
+    0.05255126953125,
+    0.08245849609375
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.735595703125,
+   0.76666259765625,
+   0.8216552734375
+  ]
+ }
+}

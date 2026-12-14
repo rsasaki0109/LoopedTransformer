@@ -73,6 +73,7 @@ Details and measured results: [docs/phase9_lm.md](phase9_lm.md).
 | Longer training, larger models, WikiText-2, Japanese | ⬜ |
 | Looped MoE with 8 / 16 experts, same FLOPs | ✅ beats `std_L6`: −0.006 / −0.024 mean loss (more params: 7.1M / 11.3M vs 5.8M) |
 | Looped MoE (top-1, 4 experts) vs per-loop MLPs, same FLOPs | ✅ both cut the gap to `std_L6` from +0.066 to ~+0.02; MoE also robust to the test-time loop count |
+| Looped MoE (8 / 16 experts) + cheap deep supervision | ✅ E16 at T=2: 1.682 vs `std_L6` 1.689 and ~5 % faster at batch 1 on CPU; costs +0.009 at T=4 and +33 % training time |
 | Cheaper deep supervision (one extra loop loss) | ✅ final + loop 2 matches every-loop supervision for T=2–6 at 62 % of the training time |
 | Per-token adaptive depth at generation time (KV cache) | ✅ no gain: hand-set rules match or trail a fixed T and are slower at batch 1 (`scripts/lm_adaptive_eval.py`) |
 
