@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ループする言語モデルをブラウザで動かす</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>ループする言語モデルをブラウザで動かす</h1>
+  <p class="lead">
+    1つの Transformer ブロックを T 回くり返して使う小さな言語モデル（1130万パラメータ）です。
+    くり返すブロックの MLP は「トークンごとに16個の専門家から1つを選ぶ」MoE になっています。
+    ループ回数 T を変えると、同じ重みのまま計算量（深さ）だけが変わります。T を変えて、文章の質と速さがどう変わるかを試せます。
+    計算はすべてこのブラウザの中で行います。
+  </p>
+  <p class="credits">
+    このリポジトリの Phase 9 で学習したモデルです（<a href="../../phase9_lm.html">結果のページ</a>）。
+    学習データは英語の短い物語 <a href="https://huggingface.co/datasets/roneneldan/TinyStories">TinyStories</a>
+    （CDLA-Sharing-1.0）の 4100万トークンだけなので、英語の子ども向けの話しか書けません。
+    推論コードは JavaScript で書き直したもので、PyTorch と同じ出力になることを確認しています。
+  </p>
+</header>
+
+<main>
+  <section class="panel">
+    <h2>1. モデルを選んで読み込む</h2>
+    <fieldset class="model-pick">
+      <label><input type="radio" name="model" value="loop_moe_E16_supmid" checked>
+        <b>深層監視あり</b>（学習中にループ2の出力にも損失をかけたモデル。少ないループでも使える）</label>
+      <label><input type="radio" name="model" value="loop_moe_E16">
+        <b>深層監視なし</b>（ループ4の出力だけで学習。T=4 では少し良いが、T=1〜2 では崩れる）</label>
+    </fieldset>
+    <button id="load-btn" type="button">読み込む（約22 MB）</button>
+    <div class="progress" hidden><div class="bar"></div></div>
+    <p id="load-status" class="status" aria-live="polite"></p>
+  </section>
+
+  <section class="panel" id="gen-panel">
+    <h2>2. 文章を生成する</h2>
+    <label for="prompt" class="block-label">書き出し（英語）</label>
+    <textarea id="prompt" rows="2">Once upon a time, there was a little</textarea>
+    <div class="chips" id="chips"></div>
+    <div class="controls">
+      <span class="ctl-label">ループ回数 T</span>
+      <div class="loop-tabs" id="loop-tabs" role="radiogroup" aria-label="ループ回数"></div>
+    </div>
+    <div class="controls">
+      <label>温度 <input id="temp" type="range" min="0" max="1.5" step="0.1" value="0"> <output id="temp-out">0（貪欲）</output></label>
+      <label>最大トークン数 <input id="max-new" type="number" min="1" max="250" value="80"></label>
+    </div>
+    <div class="controls buttons">
+      <button id="gen-btn" type="button" disabled>生成</button>
+      <button id="compare-btn" type="button" class="secondary" disabled>T=1〜4 を並べて比べる</button>
+      <button id="stop-btn" type="button" class="secondary" disabled>停止</button>
+    </div>
+    <p class="hint">トークンにカーソルを合わせる（スマホではタップする）と、そのトークンが各ループでどの専門家に送られたかが出ます。
+      点線の下線は、ループの途中で専門家が変わったトークンです。</p>
+
+    <div id="single" class="out-card" hidden>
+      <div class="out-head"><b id="single-title"></b><span id="single-stats" class="stats"></span></div>
+      <div id="single-text" class="gen-text"></div>
+    </div>
+    <div id="compare" class="compare-grid" hidden></div>
+    <p id="token-info" class="token-info" aria-live="polite"></p>
+  </section>
+
+  <section class="panel">
+    <h2>3. ループ回数ごとの検証 loss（実測）</h2>
+    <p>TinyStories の検証データ 512 区間（13万トークン）での次トークン予測の loss です（小さいほど良い）。
+      このページで使う float16 の重みで、PyTorch で測りました。float32 との差は 0.0001 以下でした。</p>
+    <table class="by-loop" id="loss-table">
+      <thead><tr><th>モデル</th><th>T=1</th><th>T=2</th><th>T=3</th><th>T=4（学習時）</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <p class="hint">比較の目安: ループしない6層の普通の Transformer（計算量は T=4 と同じ、パラメータ 579万）は 1.689 です（2 seed の平均。このページのモデルは seed 0 の1つ）。</p>
+  </section>
+</main>
+
+<footer>
+  <p>ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/looped-lm">docs/demo/looped-lm</a> ·
+    <a href="../vision-looped-moe/">画像版のデモ（Vision Looped MoE）</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

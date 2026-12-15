@@ -1,0 +1,26 @@
+/* Additions to ../vision-looped-moe/style.css for the language-model demo. */
+.model-pick { border: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.block-label { display: block; font-weight: 600; margin-bottom: 4px; }
+textarea {
+  width: 100%; font: inherit; padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink); resize: vertical;
+}
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 12px; }
+.chips .chip { padding: 2px 10px; font-size: 0.85rem; }
+.controls { margin: 8px 0; }
+.ctl-label { font-weight: 600; }
+.controls .loop-tabs { margin: 0; }
+.loop-tabs button[aria-checked="false"] { background: transparent; color: var(--accent); }
+.controls input[type="number"] { width: 5em; font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.buttons { margin-top: 12px; }
+.out-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-top: 12px; }
+.out-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.stats, .loss { color: var(--ink-2); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.compare-grid .out-card { margin-top: 12px; }
+.gen-text { white-space: pre-wrap; margin-top: 6px; line-height: 1.7; }
+.prompt-text { color: var(--ink-2); }
+.tok { border-radius: 3px; cursor: default; }
+.tok:hover, .tok:focus, .tok.sel { background: color-mix(in srgb, var(--accent) 22%, transparent); outline: none; }
+.tok.switched { text-decoration: underline dotted var(--changed); text-underline-offset: 3px; }
+.token-info { min-height: 1.4em; font-size: 0.9rem; font-variant-numeric: tabular-nums; margin: 10px 0 0; }

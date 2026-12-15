@@ -8,6 +8,7 @@ CPU-first experiments with looped (recurrent-depth) Transformers. Source: [githu
 
 ## Demo
 
+- [Looped language model in the browser](demo/looped-lm/): generate TinyStories text with this repo's looped MoE LM (11.3M parameters, 16 experts) and change the number of loops T from 1 to 8; compare T=1–4 side by side.
 - [Vision Looped MoE Transformer in the browser](demo/vision-looped-moe/): classify images or your camera feed with the 100M model of alfredplpl/Vision-Looped-MoE-Transfomer, and watch the expert routing change from loop to loop.
 
 ## Reports (measured results)
