@@ -17,7 +17,7 @@ from .config import ModelConfig
 class StandardTransformer(SequenceModel):
     def __init__(self, cfg: ModelConfig) -> None:
         super().__init__(cfg)
-        self.blocks = nn.ModuleList(TransformerBlock(cfg) for _ in range(cfg.n_layers))
+        self.blocks = nn.ModuleList(TransformerBlock(cfg, None, cfg.core_mlp) for _ in range(cfg.n_layers))
         self.init_weights()
 
     def forward(

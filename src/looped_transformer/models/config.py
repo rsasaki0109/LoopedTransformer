@@ -50,10 +50,10 @@ class ModelConfig:
     # (one KV cache per loop); "input" = from the loop-invariant input e (one KV cache per
     # shared layer for all loops; train/inference consistent).
     kv_source: str = "state"  # state | input
-    # MLP of the shared core blocks (looped only): "dense" = one MLP; "moe" = top-1 sparse
+    # MLP of the shared core blocks (looped) or of every block (standard): "dense" = one MLP; "moe" = top-1 sparse
     # mixture of ``moe_experts`` MLPs of width d_ff (same FLOPs per token, more params);
     # "per_loop" = loop t uses its own MLP (the control for "moe": as many MLPs, routed by
-    # loop index instead of by token).
+    # loop index instead of by token; looped only).
     core_mlp: str = "dense"  # dense | moe | per_loop
     moe_experts: int = 4
 
@@ -77,6 +77,8 @@ class ModelConfig:
         ):
             if getattr(self, name) not in allowed:
                 raise ValueError(f"{name}={getattr(self, name)!r} not in {sorted(allowed)}")
+        if self.arch == "standard" and self.core_mlp == "per_loop":
+            raise ValueError("core_mlp='per_loop' needs a looped model")
 
     @property
     def effective_depth(self) -> int:

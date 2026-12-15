@@ -179,3 +179,25 @@ def test_per_loop_mlp_uses_loop_index_and_streams():
             cache = mm.new_cache(2, 8)
             inc = torch.cat([mm.step(idx[:, i : i + 1], cache).logits for i in range(8)], 1)
         torch.testing.assert_close(inc, full, atol=1e-4, rtol=1e-4)
+
+
+def test_standard_moe_control_params_routing_and_streaming():
+    m = _tiny("std_L6_moe_E2").eval()
+    dense = _tiny("std_L6")
+    d, ff = 32, 128
+    assert m.num_params() - dense.num_params() == 6 * ((2 * d * ff + ff + d) + d * 2)
+    idx = torch.randint(0, 50, (2, 8))
+    with torch.no_grad():
+        full = m(idx).logits
+        cache = m.new_cache(2, 8)
+        inc = torch.cat([m.step(idx[:, i : i + 1], cache).logits for i in range(8)], 1)
+    torch.testing.assert_close(inc, full, atol=1e-4, rtol=1e-4)
+    data = np.random.default_rng(0).integers(0, 50, 400).astype(np.uint16)
+    r = lm.routing_stats(m, data, torch.tensor([0, 100]), 8)
+    assert len(r["fraction_by_layer"]) == 6
+    assert all(abs(sum(f) - 1) < 1e-5 for f in r["fraction_by_layer"])
+    try:
+        ModelConfig(arch="standard", core_mlp="per_loop")
+        raise AssertionError("per_loop must be rejected for a standard model")
+    except ValueError:
+        pass

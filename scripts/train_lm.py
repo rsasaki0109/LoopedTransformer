@@ -27,6 +27,9 @@ Variants (d=256, 4 heads, RoPE, tied embeddings):
   supervision of ``loop_sup_mid`` (final loop + loop T/2, 0.5 / 0.5);
 * ``loop_perloop`` - the control: 4 MLPs in the shared block, loop t uses MLP t (routed by
   loop index instead of by token); attention stays shared.
+* ``std_L6_moe_E2`` / ``std_L6_moe_E3`` - the control for the looped MoE: ``std_L6`` with a
+  top-1 mixture of 2 / 3 experts in every block (same FLOPs as ``std_L6``; 8.9M / 12.1M
+  params, i.e. at least the params of ``loop_moe_E8`` / ``loop_moe_E16``).
 
 Reported (valid, last step, no checkpoint selection): loss / perplexity at the trained loop
 count and, for looped models, for every loop count 1..``--max_test_loops``; train time;
@@ -55,6 +58,8 @@ from looped_transformer.utils.monitor import ResourceMonitor
 
 VARIANTS = {
     "std_L6": dict(arch="standard", n_layers=6),
+    "std_L6_moe_E2": dict(arch="standard", n_layers=6, core_mlp="moe", moe_experts=2),
+    "std_L6_moe_E3": dict(arch="standard", n_layers=6, core_mlp="moe", moe_experts=3),
     "std_L3": dict(arch="standard", n_layers=3),
     "loop_T4": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4),
     "loop_sup_lin": dict(arch="looped", n_prelude=1, n_shared=1, n_coda=1, num_loops=4, deep_sup="linear"),
@@ -129,7 +134,14 @@ def routing_stats(model, data, starts, seq: int) -> dict:
     from looped_transformer.models.blocks import SparseMoE
 
     model.eval()
-    moe = [m for m in model.modules() if isinstance(m, SparseMoE)][0]
+    mods = [m for m in model.modules() if isinstance(m, SparseMoE)]
+    if len(mods) > 1:  # standard model: one MoE per layer, report the load of each layer
+        x, _ = batch(data, starts, seq)
+        model(x)
+        E = len(mods[0].experts)
+        return {"fraction_by_layer": [torch.bincount(m.last_routes.flatten(), minlength=E).float()
+                                      .div(m.last_routes.numel()).tolist() for m in mods]}
+    moe = mods[0]
     routes: list[torch.Tensor] = []
     hook = moe.register_forward_hook(lambda m, i, o: routes.append(m.last_routes.clone()))
     x, _ = batch(data, starts, seq)

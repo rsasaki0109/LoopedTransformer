@@ -71,7 +71,7 @@ validation loss (lower is better). "Looped" means prelude + 1 shared block × 4 
 
 ```bash
 pip install -e ".[dev]"      # torch (CPU build is fine), numpy, pyyaml, psutil; + pytest, matplotlib, pandas
-pytest -q                    # 144 tests, a few seconds on CPU
+pytest -q                    # 145 tests, a few seconds on CPU
 ```
 
 ## Quickstart
