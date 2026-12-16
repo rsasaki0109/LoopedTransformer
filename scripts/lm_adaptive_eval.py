@@ -66,8 +66,8 @@ def step(m, idx, cache, rule: str, thr: float | None, T: int):
     if not m.is_looped:
         out = m.step(idx, cache)
         return out.logits, torch.zeros(idx.shape[0], dtype=torch.long)
-    if rule == "fixed":
-        out = adaptive_step(m, idx, cache, "fixed", max_loops=T)
+    if rule == "fixed":  # the plain cached step (same output as the adaptive runner)
+        out = m.step(idx, cache, num_loops=T)
     else:
         out = adaptive_step(m, idx, cache, rule, threshold=thr, max_loops=T)
     return out.logits, out.loops_used

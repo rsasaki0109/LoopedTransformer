@@ -137,18 +137,27 @@ def adaptive_step(
     T = int(max_loops or model.cfg.num_loops)
     b, t = idx.shape
     e, rope = model.encode(idx, model.step_positions(cache, t), cache)
-    h = model.init_state(e).clone()
+    h = model.init_state(e)
     kvp = model.core_kv(e, rope, cache)
     active = torch.ones(b, dtype=torch.bool)
     loops_used = torch.zeros(b, dtype=torch.long)
     prev_logp: torch.Tensor | None = None
     for i in range(T):
-        ids = active.nonzero(as_tuple=True)[0]
-        if ids.numel() == 0:
-            break
-        h_prev = h[ids]
-        h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids, kv_slots, kv_pre=kvp)
-        h[ids] = h_new
+        if bool(active.all()):
+            # every stream still runs (always the case at batch 1): no gather/scatter, and
+            # the caches are read as views instead of advanced-indexing copies
+            ids, sel = torch.arange(b), None
+            h_prev = h
+            h_new = model.loop_step(h, e, i, rope, cache, None, kv_slots, kv_pre=kvp)
+            h = h_new
+        else:
+            ids = active.nonzero(as_tuple=True)[0]
+            if ids.numel() == 0:
+                break
+            sel = ids
+            h_prev = h[ids]
+            h_new = model.loop_step(h_prev, e[ids], i, rope, cache, ids, kv_slots, kv_pre=kvp)
+            h[ids] = h_new
         loops_used[ids] += 1
         if criterion == "fixed":
             continue
@@ -157,7 +166,7 @@ def adaptive_step(
             halt = delta.mean(-1) < threshold
         else:
             # coda K/V written here for this position are overwritten by the final decode
-            logits = model.decode(h_new, rope, cache, ids).float()
+            logits = model.decode(h_new, rope, cache, sel).float()
             if criterion == "confidence":
                 halt = F.softmax(logits, -1).max(-1).values.min(-1).values >= threshold
             else:
