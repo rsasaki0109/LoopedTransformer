@@ -1,0 +1,69 @@
+{"step": 500, "train_loss": 2.5424108505249023, "val_loss": 2.676995277404785, "time_s": 2197.662963628769}
+resumed at step 801
+{"step": 1000, "train_loss": 2.1518988609313965, "val_loss": 2.250868320465088, "time_s": 4231.108129262924}
+{"step": 1500, "train_loss": 2.0170412063598633, "val_loss": 2.061213970184326, "time_s": 6241.727214813232}
+resumed at step 1601
+{"step": 2000, "train_loss": 1.829034686088562, "val_loss": 1.9390175342559814, "time_s": 8317.276249170303}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.8767157793045044, "val_loss": 1.8637577295303345, "time_s": 10352.297028779984}
+{"step": 3000, "train_loss": 1.8035457134246826, "val_loss": 1.8025214672088623, "time_s": 12546.082960367203}
+resumed at step 3201
+{"step": 3500, "train_loss": 1.7558138370513916, "val_loss": 1.7550557851791382, "time_s": 14463.409315109253}
+{"step": 4000, "train_loss": 1.7402021884918213, "val_loss": 1.721213936805725, "time_s": 16471.466497421265}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.627514123916626, "val_loss": 1.6898744106292725, "time_s": 18580.464579343796}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.6454108953475952, "val_loss": 1.6826187372207642, "time_s": 20581.251846313477}
+{
+ "name": "std_L6_moe_E3__s5",
+ "variant": "std_L6_moe_E3",
+ "params_total": 12099072,
+ "effective_depth": 6,
+ "train_time_s": 20581.472457647324,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2489.56640625,
+ "val_loss": 1.6650441884994507,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and make a big mess. One day, she found a small, shiny rock in her room. She was very happy and wanted to show her",
+   "Tom and his mom went to the store. They wanted to buy a new toy for Tom. Tom was very happy.\nAt the store, Tom saw a big, red ball. He wanted to play with it. But when he",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat had an idea. It would use its long tail to push the cat out of the tree. The cat"
+  ]
+ },
+ "val_ppl": 5.285906820890798,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.50543212890625,
+    0.18133544921875,
+    0.313232421875
+   ],
+   [
+    0.32257080078125,
+    0.374267578125,
+    0.30316162109375
+   ],
+   [
+    0.34808349609375,
+    0.3631591796875,
+    0.28875732421875
+   ],
+   [
+    0.34130859375,
+    0.323974609375,
+    0.334716796875
+   ],
+   [
+    0.22900390625,
+    0.40625,
+    0.36474609375
+   ],
+   [
+    0.345458984375,
+    0.248046875,
+    0.406494140625
+   ]
+  ]
+ }
+}

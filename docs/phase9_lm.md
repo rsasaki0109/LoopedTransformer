@@ -158,16 +158,29 @@ Script: `scripts/lm_adaptive_eval.py`. Results: `results/phase9_lm_adaptive/b1c3
 | `loop_T4` | hidden 0.45 / 0.33 | 2.99 / 3.64 | 1.797 / 1.771 |
 
 **Generation speed** (seed 0, batch 1, 1 thread, greedy, 3 prompts × 5 rounds in
-shuffled paired order, 62 timed tokens per prompt, prefill excluded)
+shuffled paired order, 62 timed tokens per prompt, prefill excluded. Results:
+`results/phase9_lm_timing2/b1c37d2713/adaptive_timing.json`)
 
-| Model / rule | Mean loops | ms per token |
+| Model / rule | Mean loops | ms per token (mean) |
 |---|---|---|
-| `std_L3` | — | 1.48 |
-| `std_L6` | — | 2.54 |
-| `loop_sup_lin` fixed T=1 / 2 / 3 / 4 | 1 / 2 / 3 / 4 | 1.60 / 2.03 / 2.36 / 2.92 |
-| `loop_sup_lin` output (KL) 0.1 | 2.15 | 3.21 |
-| `loop_sup_lin` hidden 0.45 | 2.92 | 2.61 |
-| `loop_sup_lin` confidence 0.9 | 3.24 | 4.88 |
+| `std_L3` | — | 1.50 |
+| `std_L6` | — | 2.90 (median 2.62) |
+| `loop_sup_lin` fixed T=1 / 2 / 3 / 4 | 1 / 2 / 3 / 4 | 1.54 / 1.90 / 2.26 / 2.72 |
+| `loop_sup_lin` output (KL) 0.1 | 2.15 | 3.80 |
+| `loop_sup_lin` hidden 0.45 | 2.92 | 2.83 |
+| `loop_sup_lin` confidence 0.9 | 3.24 | 5.10 |
+
+These times were re-measured after a fix:
+- In the first measurement (`results/phase9_lm_adaptive/b1c37d2713/timing.json`), the
+  fixed loop counts also ran through the adaptive runner.
+- That runner gathered and scattered the hidden state and copied the KV cache at every
+  loop (advanced indexing). The fixed loop counts now use the model's plain cached step.
+- The adaptive runner now skips the gather/scatter while every stream is still active,
+  which is always the case at batch 1. It gives the same outputs; the streaming tests
+  cover it.
+- In a direct comparison on the same model, the new runner was 3–10 % faster than the old
+  one for each rule.
+- The `std_L6` mean in this run is pulled up by a few slow tokens; its median is 2.62 ms.
 
 **Observations.**
 - **No rule beats the fixed-T curve of the deep-supervised model.**
@@ -185,14 +198,14 @@ shuffled paired order, 62 timed tokens per prompt, prefill excluded)
   - Linear interpolation between fixed T=3 and T=4 gives 1.784 and 1.766 at those loop
     counts. The gain is 0.004–0.006, the same sign in both seeds.
 - **At batch 1 on CPU, adaptive halting is slower than fixed T.**
-  - KL with 2.15 mean loops (3.21 ms) is slower than fixed T=4 (2.92 ms). Confidence
-    with 3.24 loops (4.88 ms) is 1.7× fixed T=4.
+  - KL with 2.15 mean loops (3.80 ms) is slower than fixed T=4 (2.72 ms). Confidence
+    with 3.24 loops (5.10 ms) is 1.9× fixed T=4.
   - Both rules run the coda and the 4096-way output projection after every loop. The
     hidden rule avoids this, but at 2.92 loops it is still slower than fixed T=3
-    (2.61 vs 2.36 ms).
+    (2.83 vs 2.26 ms).
   - The fastest way to use fewer loops is to choose a smaller fixed T. `loop_sup_lin` at
-    T=2 gives 1.772 at 2.03 ms. `std_L3` gives 1.791 at 1.48 ms, and `std_L6` gives
-    1.692 at 2.54 ms.
+    T=2 gives 1.772 at 1.90 ms. `std_L3` gives 1.791 at 1.50 ms, and `std_L6` gives
+    1.692 at 2.62 ms (median).
 
 ### 4. Cheaper deep supervision: one extra loss instead of three
 
@@ -404,23 +417,9 @@ expert, for loops 2 / 3 / 4, is 0.858 / 0.872 / 0.885 and 0.847 / 0.858 / 0.878 
 and 0.736 / 0.767 / 0.822 and 0.700 / 0.733 / 0.792 for E16. That is within the range
 of §5b.
 
-**CPU decoding speed** (`scripts/lm_adaptive_eval.py timing`, same setup as §6: seed-0
-models, batch 1, KV cache, 1 thread, 3 prompts × 10 rounds. Results:
-`results/phase9_lm_moe_supmid/b1c37d2713/timing.json`)
-
-| Model | T=1 | T=2 | T=3 | T=4 |
-|---|---|---|---|---|
-| `std_L6` (6 blocks) | — | — | — | 2.68 |
-| `loop_moe_E8` | 1.85 | 2.48 | 3.01 | 3.53 |
-| `loop_moe_E8_supmid` | 1.89 | 2.42 | 3.11 | 3.48 |
-| `loop_moe_E16` | 1.98 | 2.51 | 3.10 | 3.61 |
-| `loop_moe_E16_supmid` | 1.96 | 2.52 | 3.04 | 3.55 |
-
-ms per generated token, mean (medians in the JSON).
-- This is a separate session from §6. Every model is 7–13 % slower than in §6 (for
-  example `std_L6` 2.68 vs 2.50 ms), so only compare within this table.
-- Models with the same architecture (with and without deep supervision) differ by up
-  to 3 % at the same T. That is a rough size for the timing noise.
+**CPU decoding speed:** see §6. It was re-measured there for all models in one session,
+after a fix to the looped models' timing path. The first measurement for this section
+is kept in `results/phase9_lm_moe_supmid/b1c37d2713/timing.json` but is superseded.
 
 **Observations**
 - **Deep supervision costs the MoE models about as much at T=4 as it costs the dense
@@ -437,12 +436,9 @@ ms per generated token, mean (medians in the JSON).
   measured.
 - **The models degrade much less above T=4:** at T=8, 1.758 / 1.736 vs 1.808 / 1.786
   without deep supervision.
-- **E16 with deep supervision at T=2 is the first looped model here that beats `std_L6`
-  in loss and is not slower on CPU.**
+- **E16 with deep supervision at T=2 beats `std_L6` in loss and is faster on CPU (§6).**
   - Loss: 1.682 vs 1.689 (−0.006; per seed −0.010 / −0.003).
-  - Speed: 2.52 vs 2.68 ms per token (−6 %; medians 2.46 vs 2.58 ms, −5 %).
-  - Both margins are small. The speed margin is about twice the timing noise above,
-    measured in one session.
+  - Speed: 2.30 vs 2.67 ms per token (−14 %).
   - It has 1.95× the parameters of `std_L6` (43 MB vs 22 MB of fp32 weights).
 - **Training costs +32 to +35 % time and about +0.6 GB peak memory** over the MoE models
   without deep supervision (6.4–6.6 h vs 4.8–5.0 h).
@@ -483,49 +479,35 @@ Setup:
   50 %) and 53–63 % in E3 (uniform: 33 %).
 - One block of `std_L6_moe_E3` seed 1 sends only 5.7 % of tokens to one of its experts.
 
-**CPU decoding speed** (`scripts/lm_adaptive_eval.py timing`, same setup as §6: seed-0
-models, batch 1, KV cache, 1 thread, 3 prompts × 10 rounds. Results:
-`results/phase9_lm_stdmoe/b1c37d2713/timing.json`)
-
-| Model | T=1 | T=2 | T=3 | T=4 |
-|---|---|---|---|---|
-| `std_L6` (6 blocks) | — | — | — | 2.46 |
-| `std_L6_moe_E2` (6 blocks) | — | — | — | 3.14 |
-| `std_L6_moe_E3` (6 blocks) | — | — | — | 3.25 |
-| `loop_moe_E8` | 1.79 | 2.33 | 2.87 | 3.38 |
-| `loop_moe_E16` | 1.77 | 2.41 | 2.92 | 3.55 |
-| `loop_moe_E16_supmid` | 1.81 | 2.47 | 2.95 | 3.49 |
-
-ms per generated token, mean (medians in the JSON). A first run of this session with
-5 of the 6 models gave times within 5 % of these. That run was overwritten by this one.
+**CPU decoding speed:** see §6. It was re-measured there for all models in one session,
+after a fix to the looped models' timing path. The first measurement for this section
+is kept in `results/phase9_lm_stdmoe/b1c37d2713/timing.json` but is superseded.
 
 **Observations**
 - **The MoE alone explains only part of the looped model's gain.**
-  - In the standard model, experts help a little: −0.016 (E2) and −0.014 (E3) vs dense
-    `std_L6`. E3 is no better than E2.
+  - In the standard model, experts help a little: −0.016 (E2) and −0.013 (E3, 6 seeds)
+    vs dense `std_L6`. E3 is no better than E2.
   - In the looped model they help much more: −0.073 (E8) and −0.090 (E16) vs dense
     `loop_T4` (1.755).
 - **At about 7–9M parameters the standard MoE is better.**
   - `std_L6_moe_E2` beats `loop_moe_E8` in both seeds (−0.002 / −0.018), with 26 % more
     parameters.
-- **At about 11–12M parameters the looped MoE is better, in all 4 seeds** (see the
-  4-seed table below).
-  - `loop_moe_E16` beats `std_L6_moe_E3` by 0.018 on average, with 7 % fewer parameters.
-    It is the best model of this phase.
-  - With 2 seeds the margins (−0.007 / −0.012) were about the size of the seed spread,
-    so two more seeds were trained for this pair.
-- **The standard MoE is slower per token than its parameter count suggests.**
-  - It has a router and an expert dispatch in all 6 blocks, so at batch 1 it is 28–32 %
-    slower than `std_L6`.
-  - The looped MoE at T=4 is a further 4–9 % slower than the standard MoE.
-- **Per millisecond, the looped models with fewer loops do best here.**
-  - `loop_moe_E16_supmid` at T=3: 1.669 at 2.95 ms (2 seeds). `std_L6_moe_E3`: 1.681 at
-    3.25 ms (4 seeds; 1.674 for seeds 0–1). So it matches or beats the standard MoE at
-    9 % less time per token. Per seed for seeds 0–1: 1.668 vs 1.668, and 1.671 vs 1.680.
-  - At T=2 (2.47 ms, the time of dense `std_L6`) it is 1.682: about the 4-seed mean of
-    `std_L6_moe_E3`, and 0.006 ahead of dense `std_L6`.
+- **At about 11–12M parameters the looped MoE is slightly better on average, but not
+  reliably** (6 seeds, table below).
+  - `loop_moe_E16` is 0.010 better on average, with 7 % fewer parameters. It has the
+    lowest mean loss of this phase.
+  - It wins in 4 of 6 seeds. The difference is not significant (paired t-test p = 0.18).
+  - After 2 seeds (−0.007 / −0.012) and after 4 seeds (all better, p = 0.059) it looked
+    clearer. Seeds 4–5 went the other way.
+- **Per millisecond, the looped models are faster than the standard MoE** (timing in §6).
+  - The standard MoE has a router and an expert dispatch in all 6 blocks. At batch 1
+    it is 30–35 % slower than `std_L6`.
+  - `loop_moe_E16` at T=4 takes 3.32 ms vs 3.62 ms for `std_L6_moe_E3` (−8 %).
+    `loop_moe_E8` takes 3.16 ms vs 3.48 ms for `std_L6_moe_E2` (−9 %).
+  - `loop_moe_E16_supmid` at T=3 gives 1.669 (2 seeds) at 2.79 ms. `std_L6_moe_E3`
+    gives 1.676 (6 seeds) at 3.62 ms, 30 % more time per token.
 
-**Two more seeds for the ~12M pair** (seeds 2 and 3; same setup, resumed 6 times)
+**Four more seeds for the ~12M pair** (seeds 2–5; same setup, resumed 6 times each)
 
 | Seed | `loop_moe_E16` (11.31M) | `std_L6_moe_E3` (12.10M) | Difference |
 |---|---|---|---|
@@ -533,62 +515,84 @@ ms per generated token, mean (medians in the JSON). A first run of this session 
 | 1 | 1.6687 | 1.6803 | −0.0116 |
 | 2 | 1.6622 | 1.6969 | −0.0347 |
 | 3 | 1.6597 | 1.6791 | −0.0194 |
-| Mean (SD) | **1.6630** (0.0039) | 1.6811 (0.0118) | **−0.0181** (0.0122) |
+| 4 | 1.6746 | 1.6655 | +0.0092 |
+| 5 | 1.6678 | 1.6650 | +0.0027 |
+| Mean (SD) | **1.6658** (0.0056) | 1.6758 (0.0123) | **−0.0101** (0.0157) |
 
-- The looped MoE is better in 4 of 4 seeds. A paired t-test over the 4 seeds gives
-  t(3) = −2.97, two-sided p = 0.059. That is not below 0.05, so a few more seeds would
-  be needed for a firm claim.
-- The looped MoE varies less across seeds (SD 0.004 vs 0.012).
-- Its loss by test-time loop count for seeds 2–3 matches seeds 0–1. The 4-seed means at
-  T = 1 / 2 / 3 / 4 / 8 are 2.896 / 1.878 / 1.696 / 1.663 / 1.776.
-- Routing of the standard MoE in seeds 2–3:
-  - the most-used expert takes 34–68 % of a block's tokens (uniform: 33 %);
-  - one block of seed 3 sends only 4.6 % of tokens to one of its experts.
-- Training time for seeds 2–3: 5.8 h (looped) and 5.5 h (standard). Seeds 0–1 took
-  5.0 h and 5.4 h. The run windows were shared between the 4 runs and the load varied,
-  so these times are only rough.
+- The looped MoE is better in 4 of 6 seeds.
+  - Paired t-test: t(5) = −1.57, two-sided p = 0.18. Wilcoxon signed-rank: p = 0.22.
+  - So at this budget, the two are not reliably different in loss.
+  - After 4 seeds the comparison had looked one-sided (4 of 4, p = 0.059).
+- The looped MoE varies less across seeds: SD 0.006 vs 0.012.
+  - The standard MoE has both the best single run (1.6650) and the worst (1.6969).
+- In the standard MoE, the seeds with the most balanced routing did best.
+  - Seeds 4 and 5 (1.6655, 1.6650) are the two where its least-used expert in any block
+    still gets ≥ 17.7 % of tokens.
+  - In seeds 0–3 (1.668–1.697) that share is 4.6–13.5 %.
+  - This is an observation on 6 runs, not a tested cause.
+- The looped MoE's loss by test-time loop count is the same in all seeds. The 6-seed
+  means at T = 1 / 2 / 3 / 4 / 8 are 2.860 / 1.877 / 1.698 / 1.666 / 1.779.
+- Training time for seeds 2–5: 5.8–6.0 h (looped) and 5.5–5.8 h (standard). Seeds 0–1
+  took 5.0 h and 5.4 h. The run windows were shared between the 4 runs and the load
+  varied, so these times are only rough.
 
 ### 6. CPU decoding speed of the looped MoE models
 
 Script: `scripts/lm_adaptive_eval.py timing`. Results:
-`results/phase9_lm_moe/b1c37d2713/timing.json`.
+`results/phase9_lm_timing2/b1c37d2713/timing.json`.
 
 **Setup**
 - Seed-0 models, greedy generation at batch 1 with the KV cache, 1 thread.
 - 3 prompts × 10 rounds in shuffled paired order, 62 timed tokens per prompt (prefill
   excluded).
-- Measured on an otherwise idle machine. A first run, made before a container restart
-  and before the single-token MoE fast path below, gave noisier times (e.g. `loop_T4`
-  slower at T=2 than at T=3), so it was repeated. Only the repeat is reported.
+- All models in one session, on an otherwise idle machine.
+- Looped models at a fixed T run the model's plain cached step.
 - For one token, the MoE calls the chosen expert directly instead of sorting and
   splitting tokens by expert. The output is identical; the streaming tests cover it.
 
+**Correction.** The first version of this section
+(`results/phase9_lm_moe/b1c37d2713/timing.json`), and the speed tables first given in
+§5c and §5d, timed the looped models through the adaptive-halting runner.
+- That runner gathered and scattered the hidden state and copied the KV cache at every
+  loop. Most of the "looping costs 14 % per token" reported there was this copying, not
+  looping.
+- The runner is fixed (see §3), and the fixed-T timing now uses the plain step.
+- The old files are kept but superseded by this table.
+
 **ms per generated token** (mean; median in the JSON) and fp32 weight size
 
-| Model | Weights | T=1 | T=2 | T=3 | T=4 | Loss at T=4 (mean of 2 seeds) |
+| Model | Weights | T=1 | T=2 | T=3 | T=4 | Loss at T=4 (mean) |
 |---|---:|---|---|---|---|---|
-| `std_L3` | 13.0 MB | — | — | 1.48 | — | 1.786 (3 blocks) |
-| `std_L6` | 22.1 MB | — | — | — | 2.50 (6 blocks) | 1.689 |
-| `loop_T4` | 13.0 MB | 1.47 | 1.97 | 2.51 | 2.85 | 1.755 |
-| `loop_moe_E4` | 19.1 MB | 1.64 | 2.14 | 2.70 | 3.12 | 1.710 |
-| `loop_moe_E8` | 27.1 MB | 1.75 | 2.11 | 2.60 | 3.15 | 1.682 |
-| `loop_moe_E16` | 43.1 MB | 1.60 | 2.25 | 2.65 | 3.28 | 1.665 |
+| `std_L3` | 13.0 MB | — | — | 1.50 (3 blocks) | — | 1.786 |
+| `std_L6` | 22.1 MB | — | — | — | 2.67 (6 blocks) | 1.689 |
+| `std_L6_moe_E2` | 35.8 MB | — | — | — | 3.48 (6 blocks) | 1.673 |
+| `std_L6_moe_E3` | 48.4 MB | — | — | — | 3.62 (6 blocks) | 1.676 (6 seeds) |
+| `loop_T4` | 13.0 MB | 1.52 | 1.90 | 2.27 | 2.60 | 1.755 |
+| `loop_moe_E4` | 19.1 MB | 1.66 | 2.16 | 2.57 | 3.03 | 1.710 |
+| `loop_moe_E8` | 27.1 MB | 1.67 | 2.24 | 2.70 | 3.16 | 1.682 |
+| `loop_moe_E16` | 43.1 MB | 1.72 | 2.35 | 2.83 | 3.32 | 1.666 (6 seeds) |
+| `loop_moe_E16_supmid` | 43.1 MB | 1.78 | 2.30 | 2.79 | 3.29 | 1.674 (T=3: 1.669, T=2: 1.682) |
 
-The `std_*` rows are placed under their block count.
+The `std_*` rows are placed under their block count. Losses are means over 2 seeds
+unless noted.
 
 **Observations**
-- **Looping costs about 14 % per token at batch 1, at the same FLOPs.** `loop_T4` at T=4
-  takes 2.85 ms vs 2.50 ms for `std_L6`. The looped step path has extra per-loop work
-  (input injection, per-loop cache slots).
-- **The MoE adds 9–15 % more** (3.12–3.28 ms at T=4), almost independent of the number
-  of experts. One expert runs per token, and the router is tiny. The weights grow from
-  13 MB to 43 MB without a measurable effect on speed at this size. The cause was not
-  measured.
-- **Per millisecond, the MoE models do not beat `std_L6` on this machine.**
-  - E16 at T=4 is 0.024 better in loss, but 31 % slower per token (3.28 vs 2.50 ms).
-  - E16 at T=3 (2.65 ms, 6 % slower) is 0.009 worse (1.698 vs 1.689).
-  - The FLOP match of §5b does not turn into a wall-clock match, because of the looped
-    and MoE overheads at batch 1.
+- **Looping itself costs nothing measurable per token.** `loop_T4` at T=4 takes 2.60 ms,
+  vs 2.67 ms for `std_L6` with the same FLOPs.
+- **The MoE costs 17–28 % at T=4, more with more experts.**
+  - Looped: 3.03 / 3.16 / 3.32 ms for 4 / 8 / 16 experts, vs 2.60 ms dense.
+  - Standard: 3.48 / 3.62 ms for 2 / 3 experts per block, vs 2.67 ms dense (+30 / +35 %).
+    That model routes in all 6 blocks.
+  - At the same FLOPs and about the same parameters, the looped MoE is 8–9 % faster per
+    token than the standard MoE.
+  - The cause of the per-expert-count growth was not measured.
+- **Per millisecond, the deep-supervised looped MoE at a reduced T is the best model
+  here.**
+  - At T=2: 1.682 at 2.30 ms, i.e. 0.006 better and 14 % faster than `std_L6`.
+  - At T=3: 1.669 at 2.79 ms, i.e. 0.019 better than `std_L6` at 4 % more time, and 0.007
+    better than `std_L6_moe_E3` at 23 % less time.
+  - Without deep supervision, `loop_moe_E16` at T=4 is 0.023 better than `std_L6` but
+    24 % slower (3.32 vs 2.67 ms).
 
 ## What this says
 
@@ -601,12 +605,15 @@ The `std_*` rows are placed under their block count.
   - With 8 or 16 experts the looped model beats `std_L6` at the same FLOPs (−0.006 and
     −0.024 on average, §5b). It does so with more parameters.
   - A standard model with the same MoE in every block (§5d) gains much less from it
-    (−0.014 to −0.016). Matched by parameters, it is 0.010 better than the 8-expert looped
-    model (2 seeds), but worse than the 16-expert one in all 4 seeds (by 0.018 on average;
-    paired t-test p = 0.059).
+    (−0.013 to −0.016). Matched by parameters, it is 0.010 better than the 8-expert looped
+    model (2 seeds). Against the 16-expert one it is 0.010 worse on average, but this is
+    not significant over 6 seeds (4 of 6 seeds, p = 0.18).
   - Adding the cheap deep-supervision loss to the 16-expert model costs 0.009 at T=4, but
     lets it run at T=2 with a loss (1.682) still below `std_L6`. At batch 1 on CPU that
-    is about 5 % faster than `std_L6` (§5c), the only wall-clock win in this phase.
+    is 14 % faster than `std_L6` (§6).
+- **On CPU at batch 1, looping costs no time per token; the MoE does** (§6, after a fix
+  to the timing path). The MoE adds 17–28 % in the looped model and 30–35 % in the
+  standard one.
 - **The anytime property carries over, the accuracy gain of deep supervision does not.**
   - Deep supervision makes every loop count from 1 to 8 usable (1.84 → 1.76 → 1.84).
   - It no longer improves the best loss, and it doubles training time because the

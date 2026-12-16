@@ -1,0 +1,69 @@
+{"step": 500, "train_loss": 2.6422011852264404, "val_loss": 2.6539504528045654, "time_s": 2226.1838924884796}
+resumed at step 801
+{"step": 1000, "train_loss": 2.178927421569824, "val_loss": 2.2329630851745605, "time_s": 4277.435128927231}
+{"step": 1500, "train_loss": 1.9958994388580322, "val_loss": 2.0631513595581055, "time_s": 6301.9081881046295}
+resumed at step 1601
+{"step": 2000, "train_loss": 1.9829660654067993, "val_loss": 1.9357911348342896, "time_s": 8397.46088218689}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.847825288772583, "val_loss": 1.8592835664749146, "time_s": 10448.507564783096}
+{"step": 3000, "train_loss": 1.7288333177566528, "val_loss": 1.792240858078003, "time_s": 12667.250482559204}
+resumed at step 3201
+{"step": 3500, "train_loss": 1.7259641885757446, "val_loss": 1.7441524267196655, "time_s": 14608.179901123047}
+{"step": 4000, "train_loss": 1.6380860805511475, "val_loss": 1.727689266204834, "time_s": 16642.962182044983}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.6292821168899536, "val_loss": 1.6954114437103271, "time_s": 18759.432729005814}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.6681113243103027, "val_loss": 1.6904137134552002, "time_s": 20772.48189663887}
+{
+ "name": "std_L6_moe_E3__s4",
+ "variant": "std_L6_moe_E3",
+ "params_total": 12099072,
+ "effective_depth": 6,
+ "train_time_s": 20772.68902015686,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2442.5078125,
+ "val_loss": 1.6654592752456665,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and have fun. One day, she found a big box in her room. She was very excited and wanted to see what was inside.\n",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. They wanted to see what was inside.\n\"Let's go in the hole!\" Tom said. \"Maybe there is a treasure inside",
+   "The cat was sad because he could not play with the ball. The cat wanted to help the cat.\nThe cat had an idea. The cat found a big stick. The cat used the stick to push the ball."
+  ]
+ },
+ "val_ppl": 5.288101386189856,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.532470703125,
+    0.29010009765625,
+    0.17742919921875
+   ],
+   [
+    0.3052978515625,
+    0.36920166015625,
+    0.32550048828125
+   ],
+   [
+    0.2843017578125,
+    0.38446044921875,
+    0.33123779296875
+   ],
+   [
+    0.3175048828125,
+    0.33868408203125,
+    0.34381103515625
+   ],
+   [
+    0.30230712890625,
+    0.3660888671875,
+    0.33160400390625
+   ],
+   [
+    0.1851806640625,
+    0.48199462890625,
+    0.33282470703125
+   ]
+  ]
+ }
+}
