@@ -1,0 +1,62 @@
+{"step": 500, "train_loss": 2.6392107009887695, "val_loss": 2.704566240310669, "time_s": 2136.4739034175873}
+resumed at step 801
+{"step": 1000, "train_loss": 2.3137707710266113, "val_loss": 2.2603321075439453, "time_s": 4110.530165672302}
+{"step": 1500, "train_loss": 2.057377576828003, "val_loss": 2.0925798416137695, "time_s": 6038.189354658127}
+resumed at step 1701
+{"step": 2000, "train_loss": 1.9772897958755493, "val_loss": 1.9734681844711304, "time_s": 7946.862671136856}
+{"step": 2500, "train_loss": 1.8370641469955444, "val_loss": 1.8897160291671753, "time_s": 9917.2776825428}
+resumed at step 2501
+{"step": 3000, "train_loss": 1.8226349353790283, "val_loss": 1.8216780424118042, "time_s": 11820.828209400177}
+resumed at step 3401
+{"step": 3500, "train_loss": 1.7540090084075928, "val_loss": 1.764357328414917, "time_s": 13619.891017913818}
+{"step": 4000, "train_loss": 1.6160788536071777, "val_loss": 1.733911156654358, "time_s": 15527.491528272629}
+resumed at step 4301
+{"step": 4500, "train_loss": 1.6833109855651855, "val_loss": 1.7071675062179565, "time_s": 17438.565060138702}
+{"step": 5000, "train_loss": 1.7420631647109985, "val_loss": 1.7007840871810913, "time_s": 19336.418910503387}
+{
+ "name": "std_L6_moe_E2__s0",
+ "variant": "std_L6_moe_E2",
+ "params_total": 8944128,
+ "effective_depth": 6,
+ "train_time_s": 19336.57742547989,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2423.37890625,
+ "val_loss": 1.6826348304748535,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and make new friends. One day, she found a big box in her room. She was very excited and wanted to see what was inside.",
+   "Tom and his mom went to the park. They saw a big tree. Tom wanted to climb the tree. His mom said, \"Be careful, Tom. Don't go too far.\"\nTom climbed the tree. He climbed up",
+   "The cat was sad because it could not find its home. The cat had an idea. The cat said, \"I will help you find your home.\"\nThe cat and the cat looked for the bird's home. They"
+  ]
+ },
+ "val_ppl": 5.379711942612142,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.18304443359375,
+    0.81695556640625
+   ],
+   [
+    0.4820556640625,
+    0.5179443359375
+   ],
+   [
+    0.49981689453125,
+    0.50018310546875
+   ],
+   [
+    0.494873046875,
+    0.505126953125
+   ],
+   [
+    0.48309326171875,
+    0.51690673828125
+   ],
+   [
+    0.4041748046875,
+    0.5958251953125
+   ]
+  ]
+ }
+}

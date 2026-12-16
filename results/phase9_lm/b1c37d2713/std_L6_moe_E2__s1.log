@@ -1,0 +1,62 @@
+{"step": 500, "train_loss": 2.691842555999756, "val_loss": 2.681732177734375, "time_s": 2137.737007856369}
+resumed at step 801
+{"step": 1000, "train_loss": 2.121913194656372, "val_loss": 2.2421398162841797, "time_s": 4110.695918798447}
+{"step": 1500, "train_loss": 2.01733660697937, "val_loss": 2.0461456775665283, "time_s": 6029.910725593567}
+resumed at step 1701
+{"step": 2000, "train_loss": 1.9204899072647095, "val_loss": 1.9404797554016113, "time_s": 7915.099913597107}
+{"step": 2500, "train_loss": 1.8147752285003662, "val_loss": 1.864817500114441, "time_s": 9851.454557418823}
+resumed at step 2601
+{"step": 3000, "train_loss": 1.6968814134597778, "val_loss": 1.7936091423034668, "time_s": 11773.755192041397}
+{"step": 3500, "train_loss": 1.7063053846359253, "val_loss": 1.7463489770889282, "time_s": 13575.87043428421}
+resumed at step 3501
+{"step": 4000, "train_loss": 1.7796874046325684, "val_loss": 1.7070317268371582, "time_s": 15475.637786626816}
+resumed at step 4401
+{"step": 4500, "train_loss": 1.6570688486099243, "val_loss": 1.6898456811904907, "time_s": 17370.564680099487}
+{"step": 5000, "train_loss": 1.6173510551452637, "val_loss": 1.684049367904663, "time_s": 19269.14692091942}
+{
+ "name": "std_L6_moe_E2__s1",
+ "variant": "std_L6_moe_E2",
+ "params_total": 8944128,
+ "effective_depth": 6,
+ "train_time_s": 19269.30616211891,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2415.19140625,
+ "val_loss": 1.6628036499023438,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play outside in the sun. One day, she saw a big, red ball in the park. She wanted to play with it, but it was too high for",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to play on the swing, but his mom said, \"No, Tom. The swing is too high.\"\nTom was sad,",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat said, \"I will help you find your home.\" The cat looked and looked. The cat found the"
+  ]
+ },
+ "val_ppl": 5.274076800395547,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.29010009765625,
+    0.70989990234375
+   ],
+   [
+    0.5037841796875,
+    0.4962158203125
+   ],
+   [
+    0.437255859375,
+    0.562744140625
+   ],
+   [
+    0.4698486328125,
+    0.5301513671875
+   ],
+   [
+    0.4930419921875,
+    0.5069580078125
+   ],
+   [
+    0.66021728515625,
+    0.33978271484375
+   ]
+  ]
+ }
+}

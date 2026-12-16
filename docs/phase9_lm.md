@@ -38,6 +38,7 @@ thread, up to 4 processes in parallel, on a 4-core Intel Xeon @ 2.30 GHz (machin
 | `loop_perloop` = `loop_T4`, shared MLP → one MLP per loop index (§5) | 6 | 3 (+3 MLPs) | 5.00M |
 | `loop_moe_E8`, `loop_moe_E16` = `loop_moe_E4` with 8 / 16 experts (§5b) | 6 | 3 (+7 / +15 MLPs) | 7.10M / 11.31M |
 | `loop_moe_E8_supmid`, `loop_moe_E16_supmid` = `loop_moe_E8` / `E16` + the loss of `loop_sup_mid` (§5c) | 6 | 3 (+7 / +15 MLPs) | 7.10M / 11.31M |
+| `std_L6_moe_E2`, `std_L6_moe_E3` = `std_L6` with a top-1 mixture of 2 / 3 expert MLPs in every block (§5d) | 6 | 6 (+6 / +12 MLPs) | 8.94M / 12.10M |
 
 So the looped models match the FLOPs of `std_L6` and the parameters of `std_L3`.
 
@@ -446,6 +447,83 @@ ms per generated token, mean (medians in the JSON).
 - **Training costs +32 to +35 % time and about +0.6 GB peak memory** over the MoE models
   without deep supervision (6.4–6.6 h vs 4.8–5.0 h).
 
+### 5d. Control: the same MoE in a standard model
+
+§5b compared the looped MoE with a dense `std_L6`. A standard model can also take a MoE,
+so §5b alone does not say whether looping helps or whether the MoE does all the work.
+The control gives every block of `std_L6` a top-1 mixture of experts, with the same
+router, gate and balance loss (0.01):
+
+- `std_L6_moe_E2`: 2 experts per block, 8.94M parameters, vs `loop_moe_E8` (7.10M);
+- `std_L6_moe_E3`: 3 experts per block, 12.10M parameters, vs `loop_moe_E16` (11.31M).
+
+Each control has the FLOPs of `std_L6` and at least the parameters of the looped model
+it is compared with (+26 % and +7 %).
+
+Setup:
+- Same data, schedule and batches as §1. 2 seeds, 4 runs in parallel.
+- Resumed 5 times, including once after a container restart.
+- During the first hour, the browser demo was exported and tested on the same machine.
+  So the training times are slightly high.
+
+**Validation loss** (512 windows)
+
+| Variant | Params | Seed 0 | Seed 1 | Mean | Train time | Peak RSS |
+|---|---:|---|---|---|---|---|
+| `std_L6` (dense) | 5.79M | 1.6906 | 1.6867 | 1.6886 | 4.6–5.2 h | 2.1–2.2 GB |
+| `std_L6_moe_E2` | 8.94M | 1.6826 | 1.6628 | 1.6727 | 5.4 h | 2.4 GB |
+| `loop_moe_E8` (§5b) | 7.10M | 1.6846 | 1.6803 | 1.6824 | 4.8 h | 2.2 GB |
+| `std_L6_moe_E3` | 12.10M | 1.6682 | 1.6803 | 1.6743 | 5.4 h | 2.5 GB |
+| `loop_moe_E16` (§5b) | 11.31M | 1.6614 | 1.6687 | **1.6651** | 5.0 h | 2.3 GB |
+| `loop_moe_E16_supmid` (§5c) at T=3 | 11.31M | 1.668 | 1.671 | 1.669 | 6.6 h | 2.9–3.1 GB |
+
+**Routing**
+- The standard models spread tokens less evenly than the looped ones.
+- Per block and seed, the most-used expert takes 71–82 % of tokens in E2 (uniform:
+  50 %) and 53–63 % in E3 (uniform: 33 %).
+- One block of `std_L6_moe_E3` seed 1 sends only 5.7 % of tokens to one of its experts.
+
+**CPU decoding speed** (`scripts/lm_adaptive_eval.py timing`, same setup as §6: seed-0
+models, batch 1, KV cache, 1 thread, 3 prompts × 10 rounds. Results:
+`results/phase9_lm_stdmoe/b1c37d2713/timing.json`)
+
+| Model | T=1 | T=2 | T=3 | T=4 |
+|---|---|---|---|---|
+| `std_L6` (6 blocks) | — | — | — | 2.46 |
+| `std_L6_moe_E2` (6 blocks) | — | — | — | 3.14 |
+| `std_L6_moe_E3` (6 blocks) | — | — | — | 3.25 |
+| `loop_moe_E8` | 1.79 | 2.33 | 2.87 | 3.38 |
+| `loop_moe_E16` | 1.77 | 2.41 | 2.92 | 3.55 |
+| `loop_moe_E16_supmid` | 1.81 | 2.47 | 2.95 | 3.49 |
+
+ms per generated token, mean (medians in the JSON). A first run of this session with
+5 of the 6 models gave times within 5 % of these. That run was overwritten by this one.
+
+**Observations**
+- **The MoE alone explains only part of the looped model's gain.**
+  - In the standard model, experts help a little: −0.016 (E2) and −0.014 (E3) vs dense
+    `std_L6`. E3 is no better than E2.
+  - In the looped model they help much more: −0.073 (E8) and −0.090 (E16) vs dense
+    `loop_T4` (1.755).
+- **At about 7–9M parameters the standard MoE is better.**
+  - `std_L6_moe_E2` beats `loop_moe_E8` in both seeds (−0.002 / −0.018), with 26 % more
+    parameters.
+- **At about 11–12M parameters the looped MoE is better.**
+  - `loop_moe_E16` beats `std_L6_moe_E3` in both seeds (−0.007 / −0.012), with 7 % fewer
+    parameters. It is the best model of this phase.
+  - The margins are about the size of the seed-to-seed spread of the standard MoE
+    models (0.012–0.020). 2 seeds cannot settle this.
+- **The standard MoE is slower per token than its parameter count suggests.**
+  - It has a router and an expert dispatch in all 6 blocks, so at batch 1 it is 28–32 %
+    slower than `std_L6`.
+  - The looped MoE at T=4 is a further 4–9 % slower than the standard MoE.
+- **Per millisecond, the looped models with fewer loops do best here.**
+  - `loop_moe_E16_supmid` at T=3: 1.669 at 2.95 ms. That is the loss of
+    `std_L6_moe_E3` (1.674 at 3.25 ms) at 9 % less time per token. Per seed: 1.668 vs
+    1.668, and 1.671 vs 1.680.
+  - At T=2 (2.47 ms, the time of dense `std_L6`) it is 0.008 behind `std_L6_moe_E3`
+    and 0.006 ahead of dense `std_L6`.
+
 ### 6. CPU decoding speed of the looped MoE models
 
 Script: `scripts/lm_adaptive_eval.py timing`. Results:
@@ -498,6 +576,9 @@ The `std_*` rows are placed under their block count.
   - The MoE version also keeps working at other loop counts.
   - With 8 or 16 experts the looped model beats `std_L6` at the same FLOPs (−0.006 and
     −0.024 on average, §5b). It does so with more parameters.
+  - A standard model with the same MoE in every block (§5d) gains much less from it
+    (−0.014 to −0.016). Matched by parameters, it is 0.010 better than the 8-expert looped
+    model, but 0.009 worse than the 16-expert one. Both are small margins for 2 seeds.
   - Adding the cheap deep-supervision loss to the 16-expert model costs 0.009 at T=4, but
     lets it run at T=2 with a loss (1.682) still below `std_L6`. At batch 1 on CPU that
     is about 5 % faster than `std_L6` (§5c), the only wall-clock win in this phase.

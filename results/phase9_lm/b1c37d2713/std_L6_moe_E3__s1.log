@@ -1,0 +1,68 @@
+{"step": 500, "train_loss": 2.6883320808410645, "val_loss": 2.67643404006958, "time_s": 2153.280696630478}
+resumed at step 801
+{"step": 1000, "train_loss": 2.1085994243621826, "val_loss": 2.2470638751983643, "time_s": 4172.4484095573425}
+{"step": 1500, "train_loss": 2.0183157920837402, "val_loss": 2.0514402389526367, "time_s": 6126.782765865326}
+resumed at step 1601
+{"step": 2000, "train_loss": 1.9330698251724243, "val_loss": 1.9463634490966797, "time_s": 8077.328239917755}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.8246694803237915, "val_loss": 1.867000699043274, "time_s": 10068.941831111908}
+{"step": 3000, "train_loss": 1.6930112838745117, "val_loss": 1.8018560409545898, "time_s": 11972.41269493103}
+resumed at step 3301
+{"step": 3500, "train_loss": 1.7166798114776611, "val_loss": 1.7480562925338745, "time_s": 13799.957266330719}
+{"step": 4000, "train_loss": 1.8010478019714355, "val_loss": 1.7159712314605713, "time_s": 15737.604261398315}
+resumed at step 4101
+{"step": 4500, "train_loss": 1.6730234622955322, "val_loss": 1.7048349380493164, "time_s": 17655.470633029938}
+{"step": 5000, "train_loss": 1.632564663887024, "val_loss": 1.6987444162368774, "time_s": 19534.68946456909}
+{
+ "name": "std_L6_moe_E3__s1",
+ "variant": "std_L6_moe_E3",
+ "params_total": 12099072,
+ "effective_depth": 6,
+ "train_time_s": 19534.89806509018,
+ "resumed": 5,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2583.5390625,
+ "val_loss": 1.6803290843963623,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and make her friends laugh. One day, she found a big, red ball in her yard. She was so happy and wanted to play with",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom said, \"Mom, can we go in the hole?\" His mom said, \"Yes, we can go.\"\nTom and",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat find its home.\nThe cat looked and looked, but it could not find the cat's home. The cat was very"
+  ]
+ },
+ "val_ppl": 5.367321982437326,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.41644287109375,
+    0.05657958984375,
+    0.5269775390625
+   ],
+   [
+    0.299560546875,
+    0.33721923828125,
+    0.36322021484375
+   ],
+   [
+    0.3026123046875,
+    0.3758544921875,
+    0.321533203125
+   ],
+   [
+    0.330322265625,
+    0.356689453125,
+    0.31298828125
+   ],
+   [
+    0.30828857421875,
+    0.33203125,
+    0.35968017578125
+   ],
+   [
+    0.247314453125,
+    0.28118896484375,
+    0.47149658203125
+   ]
+  ]
+ }
+}
