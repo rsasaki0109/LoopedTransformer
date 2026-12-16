@@ -1,0 +1,69 @@
+{"step": 500, "train_loss": 2.8014214038848877, "val_loss": 2.6965274810791016, "time_s": 1992.4822452068329}
+resumed at step 801
+{"step": 1000, "train_loss": 2.2831814289093018, "val_loss": 2.2658731937408447, "time_s": 3947.4289264678955}
+{"step": 1500, "train_loss": 1.9555944204330444, "val_loss": 2.087162494659424, "time_s": 5920.1372945308685}
+resumed at step 1601
+{"step": 2000, "train_loss": 2.078697443008423, "val_loss": 1.9715747833251953, "time_s": 7903.681035995483}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.8402472734451294, "val_loss": 1.8874893188476562, "time_s": 9865.387437343597}
+{"step": 3000, "train_loss": 1.6692051887512207, "val_loss": 1.8230128288269043, "time_s": 11818.249661922455}
+resumed at step 3201
+{"step": 3500, "train_loss": 1.8412470817565918, "val_loss": 1.7706587314605713, "time_s": 13843.260707378387}
+{"step": 4000, "train_loss": 1.6885268688201904, "val_loss": 1.7328730821609497, "time_s": 15793.270612716675}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.7667065858840942, "val_loss": 1.7129181623458862, "time_s": 17858.548580169678}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.6715061664581299, "val_loss": 1.707233190536499, "time_s": 19931.41540455818}
+{
+ "name": "std_L6_moe_E3__s3",
+ "variant": "std_L6_moe_E3",
+ "params_total": 12099072,
+ "effective_depth": 6,
+ "train_time_s": 19931.634346961975,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2514.74609375,
+ "val_loss": 1.6790969371795654,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys. One day, she found a big, red ball in her room. She was very happy and wanted to play it.\nLily's friend",
+   "Tom and his mom went to the park. They saw a big tree with a lot of leaves. Tom wanted to climb the tree, but his mom said, \"No, Tom. The tree is too high. You might fall.\"",
+   "The cat was sad because he could not find his toy. The cat wanted to help the cat.\nThe cat looked for the toy. The cat looked in the house. The cat looked in the house. The cat looked"
+  ]
+ },
+ "val_ppl": 5.360712724220745,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.273193359375,
+    0.68072509765625,
+    0.04608154296875
+   ],
+   [
+    0.2783203125,
+    0.35723876953125,
+    0.36444091796875
+   ],
+   [
+    0.37017822265625,
+    0.3221435546875,
+    0.30767822265625
+   ],
+   [
+    0.315185546875,
+    0.3414306640625,
+    0.3433837890625
+   ],
+   [
+    0.3214111328125,
+    0.3330078125,
+    0.3455810546875
+   ],
+   [
+    0.36407470703125,
+    0.2847900390625,
+    0.35113525390625
+   ]
+  ]
+ }
+}

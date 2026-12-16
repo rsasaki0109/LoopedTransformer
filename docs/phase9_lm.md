@@ -508,21 +508,45 @@ ms per generated token, mean (medians in the JSON). A first run of this session 
 - **At about 7–9M parameters the standard MoE is better.**
   - `std_L6_moe_E2` beats `loop_moe_E8` in both seeds (−0.002 / −0.018), with 26 % more
     parameters.
-- **At about 11–12M parameters the looped MoE is better.**
-  - `loop_moe_E16` beats `std_L6_moe_E3` in both seeds (−0.007 / −0.012), with 7 % fewer
-    parameters. It is the best model of this phase.
-  - The margins are about the size of the seed-to-seed spread of the standard MoE
-    models (0.012–0.020). 2 seeds cannot settle this.
+- **At about 11–12M parameters the looped MoE is better, in all 4 seeds** (see the
+  4-seed table below).
+  - `loop_moe_E16` beats `std_L6_moe_E3` by 0.018 on average, with 7 % fewer parameters.
+    It is the best model of this phase.
+  - With 2 seeds the margins (−0.007 / −0.012) were about the size of the seed spread,
+    so two more seeds were trained for this pair.
 - **The standard MoE is slower per token than its parameter count suggests.**
   - It has a router and an expert dispatch in all 6 blocks, so at batch 1 it is 28–32 %
     slower than `std_L6`.
   - The looped MoE at T=4 is a further 4–9 % slower than the standard MoE.
 - **Per millisecond, the looped models with fewer loops do best here.**
-  - `loop_moe_E16_supmid` at T=3: 1.669 at 2.95 ms. That is the loss of
-    `std_L6_moe_E3` (1.674 at 3.25 ms) at 9 % less time per token. Per seed: 1.668 vs
-    1.668, and 1.671 vs 1.680.
-  - At T=2 (2.47 ms, the time of dense `std_L6`) it is 0.008 behind `std_L6_moe_E3`
-    and 0.006 ahead of dense `std_L6`.
+  - `loop_moe_E16_supmid` at T=3: 1.669 at 2.95 ms (2 seeds). `std_L6_moe_E3`: 1.681 at
+    3.25 ms (4 seeds; 1.674 for seeds 0–1). So it matches or beats the standard MoE at
+    9 % less time per token. Per seed for seeds 0–1: 1.668 vs 1.668, and 1.671 vs 1.680.
+  - At T=2 (2.47 ms, the time of dense `std_L6`) it is 1.682: about the 4-seed mean of
+    `std_L6_moe_E3`, and 0.006 ahead of dense `std_L6`.
+
+**Two more seeds for the ~12M pair** (seeds 2 and 3; same setup, resumed 6 times)
+
+| Seed | `loop_moe_E16` (11.31M) | `std_L6_moe_E3` (12.10M) | Difference |
+|---|---|---|---|
+| 0 | 1.6614 | 1.6682 | −0.0068 |
+| 1 | 1.6687 | 1.6803 | −0.0116 |
+| 2 | 1.6622 | 1.6969 | −0.0347 |
+| 3 | 1.6597 | 1.6791 | −0.0194 |
+| Mean (SD) | **1.6630** (0.0039) | 1.6811 (0.0118) | **−0.0181** (0.0122) |
+
+- The looped MoE is better in 4 of 4 seeds. A paired t-test over the 4 seeds gives
+  t(3) = −2.97, two-sided p = 0.059. That is not below 0.05, so a few more seeds would
+  be needed for a firm claim.
+- The looped MoE varies less across seeds (SD 0.004 vs 0.012).
+- Its loss by test-time loop count for seeds 2–3 matches seeds 0–1. The 4-seed means at
+  T = 1 / 2 / 3 / 4 / 8 are 2.896 / 1.878 / 1.696 / 1.663 / 1.776.
+- Routing of the standard MoE in seeds 2–3:
+  - the most-used expert takes 34–68 % of a block's tokens (uniform: 33 %);
+  - one block of seed 3 sends only 4.6 % of tokens to one of its experts.
+- Training time for seeds 2–3: 5.8 h (looped) and 5.5 h (standard). Seeds 0–1 took
+  5.0 h and 5.4 h. The run windows were shared between the 4 runs and the load varied,
+  so these times are only rough.
 
 ### 6. CPU decoding speed of the looped MoE models
 
@@ -578,7 +602,8 @@ The `std_*` rows are placed under their block count.
     −0.024 on average, §5b). It does so with more parameters.
   - A standard model with the same MoE in every block (§5d) gains much less from it
     (−0.014 to −0.016). Matched by parameters, it is 0.010 better than the 8-expert looped
-    model, but 0.009 worse than the 16-expert one. Both are small margins for 2 seeds.
+    model (2 seeds), but worse than the 16-expert one in all 4 seeds (by 0.018 on average;
+    paired t-test p = 0.059).
   - Adding the cheap deep-supervision loss to the 16-expert model costs 0.009 at T=4, but
     lets it run at T=2 with a loss (1.682) still below `std_L6`. At batch 1 on CPU that
     is about 5 % faster than `std_L6` (§5c), the only wall-clock win in this phase.

@@ -1,0 +1,69 @@
+{"step": 500, "train_loss": 2.663296937942505, "val_loss": 2.6700525283813477, "time_s": 1974.8244006633759}
+resumed at step 801
+{"step": 1000, "train_loss": 2.1919922828674316, "val_loss": 2.227452278137207, "time_s": 3917.2634353637695}
+{"step": 1500, "train_loss": 1.9646766185760498, "val_loss": 2.076533317565918, "time_s": 5885.978934764862}
+resumed at step 1601
+{"step": 2000, "train_loss": 1.9015110731124878, "val_loss": 1.9598422050476074, "time_s": 7847.624805450439}
+resumed at step 2401
+{"step": 2500, "train_loss": 1.8659274578094482, "val_loss": 1.88133704662323, "time_s": 9793.397461652756}
+{"step": 3000, "train_loss": 1.7949837446212769, "val_loss": 1.8189951181411743, "time_s": 11716.934225559235}
+resumed at step 3201
+{"step": 3500, "train_loss": 1.7537044286727905, "val_loss": 1.784615159034729, "time_s": 13737.327797412872}
+{"step": 4000, "train_loss": 1.7304673194885254, "val_loss": 1.7415244579315186, "time_s": 15696.520060777664}
+resumed at step 4001
+{"step": 4500, "train_loss": 1.7055562734603882, "val_loss": 1.7218234539031982, "time_s": 17733.55927848816}
+resumed at step 4801
+{"step": 5000, "train_loss": 1.7577372789382935, "val_loss": 1.714328408241272, "time_s": 19791.65279865265}
+{
+ "name": "std_L6_moe_E3__s2",
+ "variant": "std_L6_moe_E3",
+ "params_total": 12099072,
+ "effective_depth": 6,
+ "train_time_s": 19791.891976594925,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2508.92578125,
+ "val_loss": 1.6968786716461182,
+ "samples": {
+  "T": [
+   "Once upon a time, there was a little girl named Lily. She had a big, red ball. She loved to play with her ball every day. One day, she saw a small, red ball in the park. Lily wanted to play",
+   "Tom and his mom went to the park. They saw a big tree with a swing. Tom wanted to swing on the swing, but his mom said, \"No, Tom. You can't swing on the swing.\"\nTom was",
+   "The cat was sad because it could not find its way home. The cat wanted to help the cat.\nThe cat and the cat looked for the cat's home. They looked under the bed, behind the door, and"
+  ]
+ },
+ "val_ppl": 5.456888042291618,
+ "moe_routing": {
+  "fraction_by_layer": [
+   [
+    0.40484619140625,
+    0.4761962890625,
+    0.11895751953125
+   ],
+   [
+    0.26605224609375,
+    0.363037109375,
+    0.37091064453125
+   ],
+   [
+    0.2669677734375,
+    0.39306640625,
+    0.3399658203125
+   ],
+   [
+    0.3465576171875,
+    0.31304931640625,
+    0.34039306640625
+   ],
+   [
+    0.2850341796875,
+    0.361083984375,
+    0.3538818359375
+   ],
+   [
+    0.3177490234375,
+    0.2913818359375,
+    0.390869140625
+   ]
+  ]
+ }
+}

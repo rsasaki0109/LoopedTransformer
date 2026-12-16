@@ -1,0 +1,302 @@
+{
+ "name": "loop_moe_E16__s2",
+ "variant": "loop_moe_E16",
+ "args": {
+  "data": "/tmp/claude-0/s/084261899191/scratchpad/tinystories",
+  "sweep": false,
+  "variants": null,
+  "variant": "loop_moe_E16",
+  "root": "results/phase9_lm",
+  "jobs": 4,
+  "seeds": [
+   0
+  ],
+  "seed": 2,
+  "steps": 5000,
+  "batch": 32,
+  "seq": 256,
+  "lr": 0.001,
+  "wd": 0.1,
+  "d_model": 256,
+  "heads": 4,
+  "threads": 1,
+  "n_eval": 512,
+  "eval_every": 500,
+  "max_test_loops": 8,
+  "checkpoint": true,
+  "ckpt_every": 100,
+  "out": "results/phase9_lm/b1c37d2713/loop_moe_E16__s2"
+ },
+ "config": {
+  "arch": "looped",
+  "vocab_size": 4096,
+  "d_model": 256,
+  "n_heads": 4,
+  "d_ff": 1024,
+  "dropout": 0.0,
+  "max_seq_len": 256,
+  "pos_encoding": "rope",
+  "causal": true,
+  "norm": "layernorm",
+  "bias": true,
+  "tie_embeddings": true,
+  "n_layers": 4,
+  "n_prelude": 1,
+  "n_shared": 1,
+  "n_coda": 1,
+  "num_loops": 4,
+  "max_loops": 64,
+  "loop_embedding": "none",
+  "input_injection": "add",
+  "residual_scale": "none",
+  "kv_source": "state",
+  "core_mlp": "moe",
+  "moe_experts": 16,
+  "extra": {}
+ },
+ "env": {
+  "machine_id": "b1c37d2713",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu_count_logical": 4,
+  "cpu_flags": [
+   "amx_bf16",
+   "amx_int8",
+   "amx_tile",
+   "avx",
+   "avx2",
+   "avx512_bf16",
+   "avx512_bitalg",
+   "avx512_fp16",
+   "avx512_vbmi2",
+   "avx512_vnni",
+   "avx512_vpopcntdq",
+   "avx512bw",
+   "avx512cd",
+   "avx512dq",
+   "avx512f",
+   "avx512ifma",
+   "avx512vbmi",
+   "avx512vl",
+   "avx_vnni",
+   "f16c",
+   "fma",
+   "sse4_2"
+  ],
+  "caches": {
+   "L1d cache": "192 KiB (4 instances)",
+   "L1i cache": "128 KiB (4 instances)",
+   "L2 cache": "8 MiB (4 instances)",
+   "L3 cache": "260 MiB (1 instance)"
+  },
+  "ram_gb": 15.71,
+  "torch_threads": 1,
+  "python": "3.13.18",
+  "platform": "Linux-6.18.44-fc-v2641-x86_64-with-glibc2.39",
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.3",
+  "mkldnn": true,
+  "mkl": true,
+  "cuda_available": false,
+  "cpu_capability": "AVX512"
+ },
+ "data_meta": {
+  "source": "https://huggingface.co/datasets/roneneldan/TinyStories/resolve/main/TinyStoriesV2-GPT4-{train,valid}.txt",
+  "train_mb": 300,
+  "bpe_mb": 50,
+  "vocab": 4096,
+  "eot_id": 0,
+  "train": {
+   "stories": 384130,
+   "tokens": 78036400,
+   "chars_per_token": 3.973189850084228
+  },
+  "valid": {
+   "stories": 27629,
+   "tokens": 5579439,
+   "chars_per_token": 3.974795787319811
+  },
+  "sha256_train.txt": "5a989762f1a35f5ea0325708d80aac910e3f16183273602cc2d28a0e02dd2fa2",
+  "sha256_valid.txt": "6874bae9a4c1a4e7edcf0e53b86c17817e9cf881fc75ff2368da457b80c0585d",
+  "sha256_tokenizer.json": "f4f56ca56bf7aa1536ffe8478fb5b16d779eb012b2759d5281b07c3cc5ba8cb6",
+  "sha256_train.bin": "a3c050674f51bb8440f2f19e3813ac6cf0661a084282672ea357f3759dec01c1",
+  "sha256_valid.bin": "51d50060e83fd37f2508f164b0b0fb9f6c7a6a5b3d214443d419405c69c9c43a"
+ },
+ "params_total": 11305984,
+ "effective_depth": 6,
+ "train_time_s": 20757.508594751358,
+ "resumed": 6,
+ "tokens_seen": 40960000,
+ "peak_rss_mb": 2331.6875,
+ "log": [
+  {
+   "step": 500,
+   "train_loss": 2.5866317749023438,
+   "val_loss": 2.610490560531616,
+   "time_s": 2072.411599636078
+  },
+  {
+   "step": 1000,
+   "train_loss": 2.164543867111206,
+   "val_loss": 2.209439754486084,
+   "time_s": 4105.884354352951
+  },
+  {
+   "step": 1500,
+   "train_loss": 1.9514228105545044,
+   "val_loss": 2.0588183403015137,
+   "time_s": 6186.450180768967
+  },
+  {
+   "step": 2000,
+   "train_loss": 1.9066948890686035,
+   "val_loss": 1.948448896408081,
+   "time_s": 8278.265179634094
+  },
+  {
+   "step": 2500,
+   "train_loss": 1.8557994365692139,
+   "val_loss": 1.87505042552948,
+   "time_s": 10334.608788251877
+  },
+  {
+   "step": 3000,
+   "train_loss": 1.7818067073822021,
+   "val_loss": 1.805939793586731,
+   "time_s": 12357.509392499924
+  },
+  {
+   "step": 3500,
+   "train_loss": 1.7203562259674072,
+   "val_loss": 1.7470393180847168,
+   "time_s": 14459.992050409317
+  },
+  {
+   "step": 4000,
+   "train_loss": 1.6934406757354736,
+   "val_loss": 1.7052385807037354,
+   "time_s": 16489.76801943779
+  },
+  {
+   "step": 4500,
+   "train_loss": 1.6807299852371216,
+   "val_loss": 1.680497646331787,
+   "time_s": 18618.677800893784
+  },
+  {
+   "step": 5000,
+   "train_loss": 1.7224310636520386,
+   "val_loss": 1.6749889850616455,
+   "time_s": 20757.306433200836
+  }
+ ],
+ "val_loss": 1.6622257232666016,
+ "val_loss_by_loops": {
+  "1": 3.1037886142730713,
+  "2": 1.8893110752105713,
+  "3": 1.6941694021224976,
+  "4": 1.6622257232666016,
+  "5": 1.672609567642212,
+  "6": 1.6977510452270508,
+  "7": 1.728454828262329,
+  "8": 1.7606201171875
+ },
+ "samples": {
+  "T1": [
+   "Once upon a time, there was a little girl.\nOne day, the cloud was very very very very very the sky. the cloud and the little girl, and the cloud and the cloud started to shake the cloud.\nBut the cloud",
+   "Tom and his mom went to the elevator.\nWhen the tour opened, the to tore the door to the elevator. Tom and the door opened. Inside, there was a big room with a door. Tom and the door",
+   "The cat was sad because it did not know the word it was right.\nThen, a little boy saw the cat. The cat wanted to play with the boy. The boy and the cat played and had fun.,"
+  ],
+  "T2": [
+   "Once upon a time, there was a little girl named Lily. Lily loved to play outside in the sun. One day, it was very cold outside. Lily put on her warm coat and went out to play.\nAs Lily played, she",
+   "Tom and his mom went to the store. They saw a big box with a bow on it. Tom's mom said, \"Let's open the box and see what's inside.\" They opened the box and found a lot of toys",
+   "The cat was sad because it did not want to play with the ball. It wanted to play with the ball.\nThe cat saw a little boy playing with the ball. The cat wanted to play too. The cat and"
+  ],
+  "T4": [
+   "Once upon a time, there was a little girl named Lily. She loved to play with her toys and eat yummy food. One day, she found a big, red apple on the table. She was very happy and wanted to eat it.",
+   "Tom and his mom went to the park. They saw a big tree with a hole in it. Tom was curious and wanted to see what was inside.\nTom's mom said, \"Tom, let's go inside and see what",
+   "The cat was sad because it could not play with the ball. The cat wanted to help the cat. So, the cat went to the cat and said, \"Can I play with you?\" The cat said, \"Yes"
+  ]
+ },
+ "val_ppl": 5.271029651532706,
+ "moe_routing": {
+  "fraction_by_loop": [
+   [
+    0.0772705078125,
+    0.09027099609375,
+    0.04534912109375,
+    0.0372314453125,
+    0.0621337890625,
+    0.04852294921875,
+    0.06317138671875,
+    0.055908203125,
+    0.0867919921875,
+    0.06805419921875,
+    0.07159423828125,
+    0.04052734375,
+    0.06512451171875,
+    0.05743408203125,
+    0.0650634765625,
+    0.0655517578125
+   ],
+   [
+    0.0897216796875,
+    0.109619140625,
+    0.046630859375,
+    0.03948974609375,
+    0.0679931640625,
+    0.04803466796875,
+    0.05718994140625,
+    0.050048828125,
+    0.08050537109375,
+    0.058837890625,
+    0.0760498046875,
+    0.04144287109375,
+    0.0611572265625,
+    0.06060791015625,
+    0.05615234375,
+    0.0565185546875
+   ],
+   [
+    0.08734130859375,
+    0.113037109375,
+    0.040283203125,
+    0.0430908203125,
+    0.069091796875,
+    0.0465087890625,
+    0.057861328125,
+    0.04803466796875,
+    0.0859375,
+    0.06121826171875,
+    0.074951171875,
+    0.04327392578125,
+    0.065185546875,
+    0.0592041015625,
+    0.04437255859375,
+    0.06060791015625
+   ],
+   [
+    0.08319091796875,
+    0.115234375,
+    0.040283203125,
+    0.0411376953125,
+    0.06866455078125,
+    0.04754638671875,
+    0.0565185546875,
+    0.05047607421875,
+    0.084228515625,
+    0.05792236328125,
+    0.07080078125,
+    0.043212890625,
+    0.06304931640625,
+    0.06195068359375,
+    0.0460205078125,
+    0.06976318359375
+   ]
+  ],
+  "same_as_previous_loop": [
+   0.724365234375,
+   0.772705078125,
+   0.81475830078125
+  ]
+ }
+}
