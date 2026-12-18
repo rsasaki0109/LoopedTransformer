@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>スマホのカメラでリアルタイム分類（ループする ViT）</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>スマホのカメラでリアルタイム分類</h1>
+  <p class="lead">カメラの映像を小さなループする ViT で毎フレーム分類します。計算はこの端末の中だけで行います。</p>
+</header>
+
+<main>
+  <section class="panel live-panel">
+    <div class="cam-top">
+      <button id="cam-start" type="button" disabled>モデルを読み込み中…</button>
+      <button id="cam-switch" type="button" class="secondary" hidden>前後カメラ切替</button>
+      <button id="cam-pause" type="button" class="secondary" hidden>一時停止</button>
+      <label class="upload secondary-btn">写真を選ぶ<input id="file" type="file" accept="image/*" hidden></label>
+    </div>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <div class="live-grid">
+      <div class="camera-wrap" id="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <img id="photo" alt="" hidden>
+        <div class="crop-guide"></div>
+        <div class="badge" id="badge" hidden>
+          <span class="badge-label" id="badge-label"></span>
+          <span class="badge-meta" id="badge-meta"></span>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="seen">
+          <canvas id="small" width="32" height="32" aria-label="モデルに入る32×32の画像"></canvas>
+          <p class="hint">モデルが実際に見ている 32×32 画像（点線の枠の中を縮めたもの）</p>
+        </div>
+        <dl class="speed">
+          <div><dt>使ったループ</dt><dd id="s-loops">–</dd></div>
+          <div><dt>推論時間</dt><dd id="s-ms">–</dd></div>
+          <div><dt>処理 fps</dt><dd id="s-fps">–</dd></div>
+        </dl>
+        <h3>上位3クラス</h3>
+        <ol class="top5" id="top3"></ol>
+      </div>
+    </div>
+
+    <h3>ループごとの答え（いまのフレーム）</h3>
+    <div class="loops" id="loops"></div>
+
+    <div class="controls mode">
+      <fieldset>
+        <legend>ループのしかた</legend>
+        <label><input type="radio" name="mode" value="early" checked> 早期終了（最大4ループ）</label>
+        <label><input type="radio" name="mode" value="fixed"> 固定回数</label>
+      </fieldset>
+      <label id="tau-ctl">しきい値 τ <input id="tau" type="range" min="0.5" max="0.99" step="0.01" value="0.9"> <output id="tau-out">0.90</output></label>
+      <label id="fixed-ctl" hidden>ループ回数 T <input id="fixed" type="range" min="1" max="8" step="1" value="4"> <output id="fixed-out">4</output></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>しくみ</h2>
+  <p class="expl">
+    カメラの映像を 32×32 画素に縮めて、61万パラメータの小さな「ループする ViT」で毎フレーム分類します。
+    1つのブロックをくり返し使い、ループごとに答えを出します。自信（確率の最大値）がしきい値 τ を超えたら、そこでループを打ち切ります（早期終了）。
+    簡単な画像は少ないループで、迷う画像は多いループで答えます。計算はすべてこの端末の中で行い、映像はどこにも送りません。
+  </p>
+  <p class="credits">
+    このリポジトリの Phase 8 で CIFAR-10 で学習したモデルです（<a href="../../phase8_vit.html">結果のページ</a>）。
+    わかるのは次の10種類だけです: 飛行機・自動車・鳥・猫・鹿・犬・カエル・馬・船・トラック。
+    それ以外のものを写しても、10種類のどれかに当てはめて答えます。
+  </p>
+  </section>
+
+  <section class="panel">
+    <h2>CIFAR-10 テスト画像での精度（実測）</h2>
+    <p>CIFAR-10 のテスト画像1万枚での正解率です。このページの float16 の重みで、PyTorch で測りました。
+      学習は4ループで行っています（5ループ以上は学習していない回数）。</p>
+    <table class="by-loop" id="acc-table"><thead></thead><tbody></tbody></table>
+    <h3>早期終了（最大4ループ）</h3>
+    <table class="by-loop" id="ee-table"><thead></thead><tbody></tbody></table>
+    <p class="hint">
+      この数字は CIFAR-10 のテスト画像（もともと 32×32 の写真）でのものです。
+      スマホのカメラで撮った実物の正解率は測っていません。写り方（背景・明るさ・大きさ・切り抜き方）が CIFAR-10 と違うと、ずっと悪くなることがあります。
+      このページの JavaScript の推論が PyTorch と同じ出力になること（ロジットの差 3×10<sup>−6</sup> 以下、テスト画像1000枚で正解率が一致）は確認しています。
+    </p>
+  </section>
+</main>
+
+<footer>
+  <p>ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/looped-vit-camera">docs/demo/looped-vit-camera</a> ·
+    <a href="../vision-looped-moe/">画像版のデモ（Vision Looped MoE, 1億パラメータ）</a> ·
+    <a href="../looped-lm/">言語モデル版のデモ</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

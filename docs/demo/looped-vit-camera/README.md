@@ -1,0 +1,42 @@
+# Real-time camera classification with the looped ViT
+
+A page that classifies the phone or PC camera feed frame by frame with the Phase 8 looped
+ViT (`loop_sup_lin`, d=128, 60 epochs, seed 0, 0.61M parameters, CIFAR-10; see
+[docs/phase8_vit.md](../../phase8_vit.md)). The centre square of each frame is shrunk to
+32×32 and run in a Web Worker. After every loop the coda and head give a prediction; with
+early exit the run stops at the first loop whose top softmax probability is ≥ τ (at most
+4 loops), otherwise a fixed number of loops (1–8) is run. A photo can also be chosen
+instead of the camera. Nothing leaves the device.
+
+Files:
+- `vit.js`: the forward pass (4×4 patches → linear + learned positions → prelude →
+  shared block × T with additive input injection → coda → LayerNorm → mean → linear;
+  pre-norm blocks, bidirectional attention, exact-erf GELU).
+- `kernel.c` → `kernel.wasm.js` (`./build_kernel.sh`, clang `--target=wasm32 -msimd128`):
+  a WebAssembly SIMD matmul used for every linear layer and for the two attention
+  products. Without WebAssembly SIMD `vit.js` falls back to plain JS.
+- `worker.js`, `app.js`, `index.html`, `style.css` (reuses `../vision-looped-moe/style.css`).
+- `models/`: float16 weights and manifest from `scripts/export_vit_demo.py` (1.2 MB). The
+  manifest stores the CIFAR-10 test accuracy (10,000 images) measured in PyTorch with
+  fp32 and with the fp16-rounded weights.
+
+Checks (run in this repository):
+- `python docs/demo/looped-vit-camera/test/make_reference.py --run <run dir>` writes
+  per-loop logits from PyTorch (fp16-rounded weights) for 8 synthetic images (seeded noise
+  and gradients; no dataset images are stored). `node docs/demo/looped-vit-camera/test/check_against_pytorch.mjs`
+  compares: max |logit difference| 2.35e-6 (WASM SIMD) and 1.91e-6 (plain JS) over 64
+  (image, loop) pairs, 0 argmax differences, early-exit loop counts identical.
+- With `--cifar <cifar-10-batches-py dir> --n 1000` the same script measures accuracy in JS
+  on the first 1000 CIFAR-10 test images: by loops 1–8
+  0.784 0.807 0.811 0.813 0.809 0.805 0.802 0.792, identical to PyTorch on the same
+  images; early exit τ=0.9 (max 4): 0.813 with 2.33 loops on average.
+
+Speed (measured on this repository's 4-core cloud container, not on a phone):
+- Node 22, WASM SIMD: 8.0 ms for 1 loop, 26.5 ms for 4, 44.1 ms for 8 (one image, after
+  warm-up). Plain JS was 30 / 93 / 186 ms; before register blocking 60 / 182 / 354 ms.
+- Headless Chromium with a fake camera: early exit τ=0.9 used 1 loop on the test pattern,
+  7–8 ms per frame, 48 processed frames/s; fixed T=4: 22–25 ms, 31–34 frames/s.
+
+Limits: CIFAR-10 has 10 classes (airplane, automobile, bird, cat, deer, dog, frog, horse,
+ship, truck) of 32×32 images. Accuracy on real camera images was not measured and may be
+much lower than on the CIFAR-10 test set.

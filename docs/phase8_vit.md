@@ -574,3 +574,7 @@ disagree, the 60-epoch runs are the ones to go by.
 - Per-token (rather than per-image) adaptive depth.
 - Batch-1 timing that avoids decoding after every loop (e.g. deciding the exit from the
   core state), which §6 identified as the cost that cancels the saved loops.
+
+## Browser demo
+
+`loop_sup_lin` (d=128, 60 epochs, seed 0) runs in the browser on the phone or PC camera, with per-loop predictions and confidence early exit: [demo/looped-vit-camera](demo/looped-vit-camera/). Export: `scripts/export_vit_demo.py` (fp16 weights; CIFAR-10 test accuracy with fp16 weights 0.7849 / 0.8115 / 0.8173 / 0.8187 at 1–4 loops, early exit τ=0.9 with at most 4 loops 0.8192 at 2.29 loops on average). The JS checks and speed are in the demo README.
