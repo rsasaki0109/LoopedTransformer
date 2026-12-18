@@ -10,8 +10,9 @@ CPU-first experiments with looped (recurrent-depth) Transformers. Source: [githu
 
 All demos: [demo/](demo/) (Japanese UI).
 
-- [Teach it anything](demo/looped-vit-teach/): show a few examples of anything to the camera and it tells them apart, by nearest class mean on the looped ViT's per-loop features (no training). Measured on classes the model never saw: 5-way 5-shot 54.3 % at loop 4, improving with every loop.
+- [Teach it anything](demo/looped-vit-teach/): show a few examples of anything to the camera and it tells them apart, by nearest class mean on the looped ViT's per-loop features (no training). Features from the CIFAR-100 model by default. Measured on classes the model never saw (CIFAR-10): 5-way 5-shot 57.4 % at loop 4, improving with every loop.
 - [Handwritten digits](demo/looped-vit-draw/?m=digits): draw a digit with your finger (or show one written on paper to the camera); a 0.61M-parameter looped ViT trained on MNIST answers while you draw, loop by loop, with an evidence heat map.
+- [100 everyday things with the camera](demo/looped-vit-camera/?m=c100): CIFAR-100 looped ViT (48.4 % top-1, 77.7 % top-5 on the CIFAR-100 test set at 4 loops), showing the top 5.
 - [Read a digit with the camera](demo/looped-vit-camera/?m=svhn): one digit filling a guide box, read every frame by a looped ViT trained on SVHN (84.9 % on the SVHN test set at 4 loops).
 - [Sketch guessing, 30 classes](demo/looped-vit-draw/?m=sketch): draw an apple, a cat, a house…; a looped ViT trained on Quick, Draw! (30 classes, 85.3 % on held-out drawings at 4 loops) guesses while you draw, with a game mode.
 - [Real-time camera classification with a looped ViT](demo/looped-vit-camera/): point your phone camera at something; this repo's 0.61M-parameter looped ViT (CIFAR-10, 10 classes) classifies every frame on the device, shows the answer after each loop and stops early once confident.

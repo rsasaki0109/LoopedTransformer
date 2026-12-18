@@ -59,3 +59,10 @@ was about 45 % of the frame height, 7 and 5 were both read as "4"; when it fille
 frame height, 7, 5 and 2 were read correctly and a very wide 8 was read as "5". The page
 therefore shows a tall guide box and asks for the digit to fill it. Not a measurement on
 real photos.
+
+`?m=c100`: 100 everyday classes. Model: CIFAR-100, `scripts/train_vit_demo.py --dataset
+cifar100` (45k train / 5k validation, horizontal flips added to the augmentation), 12000
+steps × 128 (about 34 epochs), 75 minutes, seed 0. Test (10,000 images, fp16 weights)
+top-1 by loops 1–4: 0.4463 / 0.4804 / 0.4862 / 0.4836; top-5: 0.738 / 0.772 / 0.777 /
+0.777 (`results/demo_models/cifar100_top5.json`); early exit τ=0.9 (max 4): 0.4836 at
+3.74 loops. Photo check: a CIFAR-100 test apple, enlarged, was answered "りんご".

@@ -55,14 +55,15 @@
       <label>しきい値 τ <input id="tau" type="range" min="0.5" max="0.99" step="0.01" value="0.9"> <output id="tau-out">0.90</output></label>
       <label>特徴を取るモデル
         <select id="backbone">
-          <option value="cifar10">CIFAR-10 で学習したもの</option>
+          <option value="cifar100">CIFAR-100（100種類）で学習したもの</option>
+          <option value="cifar10">CIFAR-10（10種類）で学習したもの</option>
         </select></label>
     </div>
   </section>
 
   <section class="panel">
     <h2>しくみ</h2>
-    <p class="expl">CIFAR-10 で学習したループする ViT（61万パラメータ）から「答えを出す直前の特徴」（128個の数の並び）を取り出して使います。
+    <p class="expl"><span id="expl-model"></span>から「答えを出す直前の特徴」（128個の数の並び）を取り出して使います。
       教えた画像の特徴を種類ごとに平均しておき、いまの映像の特徴がどの平均にいちばん近いか（コサイン類似度）で答えます。学習（重みの更新）はしていません。
       ループするたびに特徴が作り直されるので、ループごとの答えを出し、十分に自信がついたら（確率がしきい値 τ 以上）そこで打ち切ります。</p>
     <h3>どれくらい見分けられるか（実測）</h3>
@@ -70,6 +71,7 @@
     <table class="by-loop" id="fs-table"><thead></thead><tbody></tbody></table>
     <p id="fs-ee"></p>
     <p class="hint">ループを重ねるほど特徴が良くなり、どの条件でもループ4がいちばん正解率が高くなりました。</p>
+    <p class="hint">2つのモデルを同じ条件で比べるため、どちらも学習していない SVHN（番地の数字の写真）でも測りました。5種類×5枚で CIFAR-100 のモデル 27.3%、CIFAR-10 のモデル 23.4%（でたらめに答えると 20%、ループ4、各300回）。数字のように学習した写真と性質が違うものは苦手です。</p>
     <p class="hint">32×32 の小さな写真での数字です。カメラで実物を写した場合の正解率は測っていません。背景や明るさが変わると間違えやすくなります。</p>
   </section>
 </main>

@@ -64,6 +64,9 @@ def load_target(name: str, root: str, exclude_classes=()) -> tuple[torch.Tensor,
     if name == "cifar10":
         d = train_vit.load_cifar10(root)
         names = ["airplane", "automobile", "bird", "cat", "deer", "dog", "frog", "horse", "ship", "truck"]
+    elif name == "svhn":
+        d = train_vit_demo.load_svhn(Path(root))
+        names = d["classes"]
     else:
         d = train_vit_demo.load_cifar100(Path(root))
         names = d["classes"]
@@ -125,14 +128,14 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--model_dataset", choices=["cifar10", "cifar100"], required=True)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--target", choices=["cifar10", "cifar100"], required=True)
+    ap.add_argument("--target", choices=["cifar10", "cifar100", "svhn"], required=True)
     ap.add_argument("--target_data", required=True)
     ap.add_argument("--loops", type=int, default=4)
     ap.add_argument("--episodes", type=int, default=600)
     ap.add_argument("--queries", type=int, default=15)
     ap.add_argument("--out", required=True)
     args = ap.parse_args()
-    torch.set_num_threads(2)
+    torch.set_num_threads(4)
     model, norm = load_model(args.model_dataset, Path(args.run))
     x, y, names = load_target(args.target, args.target_data)
     feat = features(model, norm, x, args.loops)

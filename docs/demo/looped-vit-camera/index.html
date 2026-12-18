@@ -11,6 +11,7 @@
 <header>
   <nav class="switch" id="switch">
     <a href="?m=cifar" data-m="cifar">もの（10種類）</a>
+    <a href="?m=c100" data-m="c100">身近なもの100種類</a>
     <a href="?m=svhn" data-m="svhn">数字を読む</a>
   </nav>
   <h1 id="title">スマホのカメラでリアルタイム分類</h1>
@@ -51,7 +52,7 @@
           <div><dt>推論時間</dt><dd id="s-ms">–</dd></div>
           <div><dt>処理 fps</dt><dd id="s-fps">–</dd></div>
         </dl>
-        <h3>上位3クラス</h3>
+        <h3 id="top-title">上位3クラス</h3>
         <ol class="top5" id="top3"></ol>
       </div>
     </div>

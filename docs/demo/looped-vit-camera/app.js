@@ -6,8 +6,17 @@ import { evidence, paint } from "./evidence.js";
 const $ = (id) => document.getElementById(id);
 const JA = { airplane: "飛行機", automobile: "自動車", bird: "鳥", cat: "猫", deer: "鹿", dog: "犬",
   frog: "カエル", horse: "馬", ship: "船", truck: "トラック" };
+const JA100 = {"apple": "りんご", "aquarium_fish": "観賞魚", "baby": "赤ちゃん", "bear": "クマ", "beaver": "ビーバー", "bed": "ベッド", "bee": "ハチ", "beetle": "カブトムシ・甲虫", "bicycle": "自転車", "bottle": "ボトル", "bowl": "ボウル・おわん", "boy": "男の子", "bridge": "橋", "bus": "バス", "butterfly": "ちょうちょ", "camel": "ラクダ", "can": "缶", "castle": "城", "caterpillar": "いもむし", "cattle": "牛", "chair": "いす", "chimpanzee": "チンパンジー", "clock": "時計", "cloud": "雲", "cockroach": "ゴキブリ", "couch": "ソファ", "crab": "カニ", "crocodile": "ワニ", "cup": "カップ", "dinosaur": "恐竜", "dolphin": "イルカ", "elephant": "ゾウ", "flatfish": "カレイ・ヒラメ", "forest": "森", "fox": "キツネ", "girl": "女の子", "hamster": "ハムスター", "house": "家", "kangaroo": "カンガルー", "keyboard": "キーボード", "lamp": "ランプ", "lawn_mower": "芝刈り機", "leopard": "ヒョウ", "lion": "ライオン", "lizard": "トカゲ", "lobster": "ロブスター", "man": "男の人", "maple_tree": "カエデの木", "motorcycle": "バイク", "mountain": "山", "mouse": "ネズミ", "mushroom": "きのこ", "oak_tree": "オークの木", "orange": "オレンジ", "orchid": "ラン（花）", "otter": "カワウソ", "palm_tree": "ヤシの木", "pear": "洋なし", "pickup_truck": "ピックアップトラック", "pine_tree": "松の木", "plain": "草原", "plate": "お皿", "poppy": "ケシの花", "porcupine": "ヤマアラシ", "possum": "ポッサム", "rabbit": "うさぎ", "raccoon": "アライグマ", "ray": "エイ", "road": "道路", "rocket": "ロケット", "rose": "バラ", "sea": "海", "seal": "アザラシ", "shark": "サメ", "shrew": "トガリネズミ", "skunk": "スカンク", "skyscraper": "高層ビル", "snail": "カタツムリ", "snake": "ヘビ", "spider": "クモ", "squirrel": "リス", "streetcar": "路面電車", "sunflower": "ひまわり", "sweet_pepper": "ピーマン・パプリカ", "table": "テーブル", "tank": "戦車", "telephone": "電話", "television": "テレビ", "tiger": "トラ", "tractor": "トラクター", "train": "電車", "trout": "マス", "tulip": "チューリップ", "turtle": "カメ", "wardrobe": "洋服だんす", "whale": "クジラ", "willow_tree": "ヤナギの木", "wolf": "オオカミ", "woman": "女の人", "worm": "ミミズ"};
 const MODES = {
   cifar: { model: "models/loop_sup_lin_d128" },
+  c100: {
+    model: "models/cifar100_loop_sup_lin_d128", names: JA100, top: 5,
+    title: "カメラで身近なもの100種類を当てる",
+    credits: "CIFAR-100（100種類 × 600枚の 32×32 の写真）で学習した、61万パラメータのループする ViT です。りんご・いす・時計・ボトル・キーボード・電話・テレビ・自転車など、身近なもの・動物・植物・景色の100種類から答えます。それ以外のものを写しても、100種類のどれかに当てはめて答えます。",
+    accTitle: "CIFAR-100 テスト画像での精度（実測）",
+    accNote: "CIFAR-100 のテスト画像1万枚での正解率（1位が正解の割合）です。このページの float16 の重みで、PyTorch で測りました。学習は4ループで行っています。",
+    caveat: "この数字は CIFAR-100 のテスト画像（32×32 の写真）でのものです。スマホのカメラで写した実物の正解率は測っていません。100種類あるので1位が外れても上位5つに入っていることがよくあります（同じテスト画像で、正解が上位5つに入る割合は 77.7%、4ループ）。",
+  },
   svhn: {
     model: "models/svhn_loop_sup_lin_d128",
     title: "カメラで数字を読む（1けた）",
@@ -17,7 +26,8 @@ const MODES = {
     caveat: "この数字は SVHN のテスト画像（番地の写真、32×32）でのものです。スマホのカメラで写した数字の正解率は測っていません。",
   },
 };
-const mkey = new URLSearchParams(location.search).get("m") === "svhn" && MODES.svhn.ready !== false ? "svhn" : "cifar";
+const want = new URLSearchParams(location.search).get("m");
+const mkey = MODES[want] && MODES[want].ready !== false ? want : "cifar";
 document.querySelectorAll("#switch a").forEach((a) => { if (MODES[a.dataset.m].ready === false) a.hidden = true; });
 if (Object.values(MODES).every((m, i) => i === 0 || m.ready === false)) document.getElementById("switch").hidden = true;
 const MODE = MODES[mkey];
@@ -25,7 +35,8 @@ const MODEL = MODE.model;
 document.querySelectorAll("#switch a").forEach((a) => a.dataset.m === mkey && a.setAttribute("aria-current", "page"));
 if (MODE.title) {
   document.getElementById("digit-guide").hidden = mkey !== "svhn";
-  document.querySelector(".lead").textContent = "数字1つを白い縦長の枠の上下いっぱいに写すと、小さなループする ViT が毎フレーム読み取ります。計算はこの端末の中だけで行います。";
+  if (MODE.top) document.getElementById("top-title").textContent = `上位${MODE.top}つ`;
+  if (mkey === "svhn") document.querySelector(".lead").textContent = "数字1つを白い縦長の枠の上下いっぱいに写すと、小さなループする ViT が毎フレーム読み取ります。計算はこの端末の中だけで行います。";
   document.getElementById("title").textContent = MODE.title;
   document.title = MODE.title + "（ループする ViT）";
   document.getElementById("credits").textContent = MODE.credits;
@@ -48,7 +59,7 @@ const opts = () => {
   const fixed = document.querySelector('input[name="mode"]:checked').value === "fixed";
   return fixed ? { maxLoops: +$("fixed").value, tau: 2, fixed: true } : { maxLoops: 4, tau: +$("tau").value, fixed: false };
 };
-const name = (k) => JA[classes[k]] || classes[k];
+const name = (k) => (MODE.names || JA)[classes[k]] || classes[k];
 const argmax = (p) => p.reduce((b, v, i) => (v > p[b] ? i : b), 0);
 const pct = (x) => `${(100 * x).toFixed(0)}%`;
 
@@ -130,7 +141,7 @@ function show({ perLoop, ms, tokenLogits, grid }) {
   $("s-loops").textContent = `${perLoop.length} / ${o.maxLoops}`;
   $("s-ms").textContent = `${ms.toFixed(1)} ms`;
   $("s-fps").textContent = fps ? fps.toFixed(1) : "–";
-  const order = final.map((v, i) => i).sort((a, b) => final[b] - final[a]).slice(0, 3);
+  const order = final.map((v, i) => i).sort((a, b) => final[b] - final[a]).slice(0, MODE.top || 3);
   $("top3").innerHTML = order.map((i) =>
     `<li><span>${name(i)}</span><span class="track"><span class="fill" style="width:${(100 * final[i]).toFixed(1)}%"></span></span><span>${pct(final[i])}</span></li>`).join("");
   const cards = [];

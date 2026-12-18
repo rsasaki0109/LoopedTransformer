@@ -2,13 +2,18 @@
 // features, taught from the camera (or photos) in the page. No weights are changed.
 const $ = (id) => document.getElementById(id);
 const BACKBONES = {
-  cifar10: { model: "../looped-vit-camera/models/loop_sup_lin_d128", fewshot: "fewshot_cifar10.json" },
+  cifar100: { model: "../looped-vit-camera/models/cifar100_loop_sup_lin_d128", fewshot: "fewshot_cifar100.json",
+    expl: "CIFAR-100（身近なもの・動物・植物など100種類）で学習したループする ViT（61万パラメータ）",
+    note: "モデルが学習していない CIFAR-10 の10種類（飛行機・車・鳥・猫…）から、ランダムに選んだ種類を少ない例で見分けた正解率です（各条件600回の平均）。" },
+  cifar10: { model: "../looped-vit-camera/models/loop_sup_lin_d128", fewshot: "fewshot_cifar10.json",
+    expl: "CIFAR-10（10種類）で学習したループする ViT（61万パラメータ）",
+    note: "モデルが学習していない CIFAR-100 の100種類から、ランダムに選んだ種類を少ない例で見分けた正解率です（各条件600回の平均）。" },
 };
 const TEMP = 10; // softmax temperature on cosine similarity (display and early exit only)
 const LOOPS = 4;
 const STORE = "looped-vit-teach-v1";
 
-let backbone = "cifar10";
+let backbone = "cifar100";
 let worker = null, ready = false, busy = false, frameId = 0, fpsT = [];
 let stream = null, facing = "environment", photoTest = null;
 let classes = []; // {name, feats: [[Float32Array per loop]], thumbs: [dataURL]}
@@ -263,6 +268,8 @@ $("test-file").onchange = (ev) => {
 
 // ---- few-shot table (measured offline) ----
 async function fillFewshot() {
+  $("fs-note").textContent = BACKBONES[backbone].note;
+  $("expl-model").textContent = BACKBONES[backbone].expl;
   try {
     const r = await (await fetch(BACKBONES[backbone].fewshot)).json();
     const rows = r.results;
