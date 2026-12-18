@@ -37,6 +37,16 @@ for (let i = 0; i < ref.logits.length; i++) {
   const want = ref.logits[i].slice(0, 4).findIndex((l) => { const m = Math.max(...l); const s = l.reduce((a, v) => a + Math.exp(v - m), 0); return 1 / s >= 0.9; });
   if (early.length !== (want < 0 ? 4 : want + 1)) { console.log("early-exit mismatch on image", i); process.exitCode = 1; }
 }
+{ // per-patch logits average to the logits (head has no bias in this model)
+  const per = model.run(toHWC(ref.images_chw_uint8[0]), { maxLoops: 3 });
+  let dec = 0;
+  for (const r of per) for (let k = 0; k < model.C; k++) {
+    let m = 0; for (let i = 0; i < model.N; i++) m += r.tokenLogits[i * model.C + k];
+    dec = Math.max(dec, Math.abs(m / model.N + (model.headL.b ? model.headL.b[k] : 0) - r.logits[k]));
+  }
+  console.log(`[${model.backend}] per-patch logit decomposition: max |mean - logit| ${dec.toExponential(2)}`);
+  if (dec > 1e-4) process.exitCode = 1;
+}
 console.log(`[${model.backend}] logits: max |diff| ${maxDiff.toExponential(2)} over ${total} (image, loop) pairs, argmax mismatches ${argmaxMis}`);
 if (maxDiff > 1e-3 || argmaxMis) process.exitCode = 1;
 }

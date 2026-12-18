@@ -103,7 +103,7 @@ export class LoopedViT {
     let floats = 0;
     for (const t of manifest.tensors) floats += t.shape.reduce((x, y) => x * y, 1);
     const d0 = cfg.d_model, N0 = (manifest.image_size / manifest.patch) ** 2;
-    floats += 2 * floats + N0 * (16 * d0 + 2 * cfg.d_ff + 3 * 3 * manifest.patch ** 2); // transposes + activations
+    floats += 2 * floats + N0 * (16 * d0 + 2 * cfg.d_ff + 3 * 3 * manifest.patch ** 2 + 2 * N0); // transposes + activations
     this.kernel = opts.simd === false ? null : loadKernel(floats * 4);
     this.backend = this.kernel ? "wasm-simd" : "js";
     const alloc = this.kernel ? this.kernel.alloc : (n) => new Float32Array(n);
@@ -126,7 +126,8 @@ export class LoopedViT {
     this.size = manifest.image_size; this.patch = manifest.patch;
     this.grid = this.size / this.patch;
     this.N = this.grid * this.grid;
-    this.P = 3 * this.patch * this.patch;
+    this.C_in = manifest.channels || 3; // 1 = grayscale, read from the red channel of the input
+    this.P = this.C_in * this.patch * this.patch;
     const d = (this.d = cfg.d_model);
     this.H = cfg.n_heads; this.hd = d / this.H; this.ff = cfg.d_ff; this.C = this.classes.length;
     this.trainedLoops = cfg.num_loops;
@@ -198,7 +199,10 @@ export class LoopedViT {
     for (let i = 0; i < N * d; i++) x[i] += a[i];
   }
 
-  // Coda + head on a copy of the state: class probabilities.
+  // Coda + head on a copy of the state: class probabilities, and the per-patch logits
+  // tokenLogits [N, C] = head(norm_f(x_i)) without bias. Because the classifier is linear
+  // after mean pooling, logits = mean_i tokenLogits[i] + bias exactly, so a patch's row
+  // says how much that patch pushes each class (used for the evidence heat map).
   decode(h) {
     const N = this.N, d = this.d, x = this.dec;
     x.set(h);
@@ -214,7 +218,9 @@ export class LoopedViT {
     let s = 0;
     const p = logits.map((v) => { const e = Math.exp(v - mx); s += e; return e; });
     for (let i = 0; i < p.length; i++) p[i] /= s;
-    return { logits, probs: p };
+    const tokenLogits = new Float32Array(N * this.C);
+    linear(this.a, N, d, this.headL.W, null, this.C, tokenLogits);
+    return { logits, probs: p, tokenLogits };
   }
 
   // rgb: Uint8 RGBA (or RGB with channels=3) of a size x size image.
@@ -222,7 +228,7 @@ export class LoopedViT {
     const S = this.size, P = this.patch, G = this.grid, d = this.d, pt = this.patches;
     for (let py = 0; py < G; py++) for (let px = 0; px < G; px++) {
       const o = (py * G + px) * this.P;
-      for (let c = 0; c < 3; c++) for (let dy = 0; dy < P; dy++) for (let dx = 0; dx < P; dx++) {
+      for (let c = 0; c < this.C_in; c++) for (let dy = 0; dy < P; dy++) for (let dx = 0; dx < P; dx++) {
         const v = rgb[((py * P + dy) * S + px * P + dx) * channels + c] / 255;
         pt[o + (c * P + dy) * P + dx] = (v - this.mean[c]) / this.std[c];
       }
@@ -244,8 +250,9 @@ export class LoopedViT {
     for (let t = 0; t < maxLoops; t++) {
       if (t > 0) for (let i = 0; i < h.length; i++) h[i] += e[i];
       for (const B of this.shared) this.block(B, h);
-      const { probs, logits } = this.decode(h);
-      perLoop.push({ probs, logits });
+      const r = this.decode(h);
+      perLoop.push(r);
+      const probs = r.probs;
       if (Math.max(...probs) >= tau) break;
     }
     return perLoop;

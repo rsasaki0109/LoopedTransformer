@@ -19,7 +19,8 @@ onmessage = async ({ data }) => {
       const t0 = performance.now();
       const per = model.run(data.pixels, { maxLoops: data.maxLoops, tau: data.tau });
       const ms = performance.now() - t0;
-      postMessage({ type: "result", id: data.id, ms, perLoop: per.map((p) => Array.from(p.probs)) });
+      postMessage({ type: "result", id: data.id, ms, perLoop: per.map((p) => Array.from(p.probs)),
+        tokenLogits: per.map((p) => p.tokenLogits), grid: model.grid });
     }
   } catch (err) {
     postMessage({ type: "error", message: String((err && err.message) || err) });

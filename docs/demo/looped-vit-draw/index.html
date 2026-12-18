@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指で描いてリアルタイム認識（ループする ViT）</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="../looped-vit-camera/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <nav class="switch" id="switch">
+    <a href="?m=digits" data-m="digits">手書き数字</a>
+    <a href="?m=sketch" data-m="sketch">お絵かき当て（30種類）</a>
+  </nav>
+  <h1 id="title"></h1>
+  <p class="lead" id="lead"></p>
+</header>
+
+<main>
+  <section class="panel live-panel">
+    <div class="cam-top">
+      <button id="clear" type="button" disabled>消す</button>
+      <button id="undo" type="button" class="secondary" disabled>1つ戻す</button>
+      <button id="cam" type="button" class="secondary" hidden>紙に書いた数字をカメラで読む</button>
+      <button id="theme" type="button" class="secondary" hidden>お題を出して</button>
+    </div>
+    <p id="theme-line" class="theme-line" hidden></p>
+    <p id="status" class="status" aria-live="polite">モデルを読み込み中…</p>
+
+    <div class="live-grid">
+      <div class="pad-wrap" id="pad-wrap">
+        <canvas id="pad" width="560" height="560" aria-label="ここに描く"></canvas>
+        <video id="video" playsinline muted hidden></video>
+        <div class="pad-hint" id="pad-hint">ここに指（マウス）で描く</div>
+        <div class="badge" id="badge" hidden>
+          <span class="badge-label" id="badge-label"></span>
+          <span class="badge-meta" id="badge-meta"></span>
+        </div>
+      </div>
+
+      <div class="side">
+        <div class="seen">
+          <div class="small-wrap"><canvas id="small" width="32" height="32" aria-label="モデルに入る32×32の画像"></canvas>
+            <canvas id="ev-small" class="ev-small" width="32" height="32"></canvas></div>
+          <p class="hint" id="seen-hint">モデルが実際に見ている画像（描いた線を学習データと同じ大きさ・位置にそろえて 28×28 に縮めたもの）</p>
+        </div>
+        <dl class="speed">
+          <div><dt>使ったループ</dt><dd id="s-loops">–</dd></div>
+          <div><dt>推論時間</dt><dd id="s-ms">–</dd></div>
+          <div><dt>処理 fps</dt><dd id="s-fps">–</dd></div>
+        </dl>
+        <h3>上位5つ</h3>
+        <ol class="top5" id="top5"></ol>
+      </div>
+    </div>
+
+    <h3>ループごとの答え</h3>
+    <p class="hint">右上の小さな画像に重ねた色は「根拠マップ」です。オレンジのマスは平均的なマスよりその答えを強く押した部分、青は弱かった部分。カードを押すとそのループのマップに切り替わります。数字では、線のない場所（空白）も判断の根拠になります。</p>
+    <div class="loops" id="loops"></div>
+
+    <div class="controls mode">
+      <fieldset>
+        <legend>ループのしかた</legend>
+        <label><input type="radio" name="mode" value="early" checked> 早期終了（最大4ループ）</label>
+        <label><input type="radio" name="mode" value="fixed"> 固定回数</label>
+      </fieldset>
+      <label id="tau-ctl">しきい値 τ <input id="tau" type="range" min="0.5" max="0.99" step="0.01" value="0.9"> <output id="tau-out">0.90</output></label>
+      <label><input type="checkbox" id="ev-on" checked> 根拠マップを重ねる</label>
+      <label id="fixed-ctl" hidden>ループ回数 T <input id="fixed" type="range" min="1" max="8" step="1" value="4"> <output id="fixed-out">4</output></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>しくみ</h2>
+    <p class="expl" id="expl"></p>
+    <p class="credits" id="credits"></p>
+  </section>
+
+  <section class="panel">
+    <h2 id="acc-title">テスト画像での精度（実測）</h2>
+    <p id="acc-note"></p>
+    <table class="by-loop" id="acc-table"><thead></thead><tbody></tbody></table>
+    <h3>早期終了（最大4ループ）</h3>
+    <table class="by-loop" id="ee-table"><thead></thead><tbody></tbody></table>
+    <p class="hint" id="acc-caveat"></p>
+  </section>
+</main>
+
+<footer>
+  <p>ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/looped-vit-draw">docs/demo/looped-vit-draw</a> ·
+    <a href="../">デモ一覧</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,10 +1,36 @@
 // Real-time camera classification with the looped ViT. The main thread grabs the centre
 // square of the camera frame, shrinks it to 32x32 and posts it to the worker; a new frame
 // is sent as soon as the previous result is back (frames in between are skipped).
+import { evidence, paint } from "./evidence.js";
+
 const $ = (id) => document.getElementById(id);
-const MODEL = "models/loop_sup_lin_d128";
 const JA = { airplane: "飛行機", automobile: "自動車", bird: "鳥", cat: "猫", deer: "鹿", dog: "犬",
   frog: "カエル", horse: "馬", ship: "船", truck: "トラック" };
+const MODES = {
+  cifar: { model: "models/loop_sup_lin_d128" },
+  svhn: {
+    model: "models/svhn_loop_sup_lin_d128", ready: false,
+    title: "カメラで数字を読む（1けた）",
+    credits: "SVHN（Google ストリートビューの家の番地の写真から切り出した数字、7万3千枚）で学習した、61万パラメータのループする ViT です。点線の枠の真ん中に数字が1つ大きく写るようにしてください（左右に別の数字が少し写っていても構いません。学習データもそうなっています）。0〜9 以外のものを写しても、どれかの数字として答えます。",
+    accTitle: "SVHN テスト画像での精度（実測）",
+    accNote: "SVHN のテスト画像 26,032 枚での正解率です。このページの float16 の重みで、PyTorch で測りました。学習は4ループで行っています（5ループ以上は学習していない回数）。",
+    caveat: "この数字は SVHN のテスト画像（番地の写真、32×32）でのものです。スマホのカメラで写した数字の正解率は測っていません。",
+  },
+};
+const mkey = new URLSearchParams(location.search).get("m") === "svhn" && MODES.svhn.ready !== false ? "svhn" : "cifar";
+document.querySelectorAll("#switch a").forEach((a) => { if (MODES[a.dataset.m].ready === false) a.hidden = true; });
+if (Object.values(MODES).every((m, i) => i === 0 || m.ready === false)) document.getElementById("switch").hidden = true;
+const MODE = MODES[mkey];
+const MODEL = MODE.model;
+document.querySelectorAll("#switch a").forEach((a) => a.dataset.m === mkey && a.setAttribute("aria-current", "page"));
+if (MODE.title) {
+  document.getElementById("title").textContent = MODE.title;
+  document.title = MODE.title + "（ループする ViT）";
+  document.getElementById("credits").textContent = MODE.credits;
+  document.getElementById("acc-title").textContent = MODE.accTitle;
+  document.getElementById("acc-note").textContent = MODE.accNote;
+  document.getElementById("acc-caveat").textContent = MODE.caveat;
+}
 
 const worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
 const video = $("video"), photo = $("photo"), small = $("small");
@@ -14,13 +40,13 @@ mid.width = mid.height = 128;
 const mctx = mid.getContext("2d");
 let classes = [], stream = null, facing = "environment", busy = false, paused = false, frameId = 0;
 let source = null; // "camera" | "photo"
-let fpsT = [], lastResult = null;
+let fpsT = [], lastResult = null, shownLoop = null; // null = the adopted (last) loop
 
 const opts = () => {
   const fixed = document.querySelector('input[name="mode"]:checked').value === "fixed";
   return fixed ? { maxLoops: +$("fixed").value, tau: 2, fixed: true } : { maxLoops: 4, tau: +$("tau").value, fixed: false };
 };
-const name = (k) => `${JA[classes[k]]}`;
+const name = (k) => JA[classes[k]] || classes[k];
 const argmax = (p) => p.reduce((b, v, i) => (v > p[b] ? i : b), 0);
 const pct = (x) => `${(100 * x).toFixed(0)}%`;
 
@@ -67,8 +93,29 @@ function classify() {
   worker.postMessage({ type: "frame", id: ++frameId, pixels: px, maxLoops: o.maxLoops, tau: o.tau });
 }
 
-function show({ perLoop, ms }) {
-  lastResult = { perLoop, ms };
+function showEvidence() {
+  const r = lastResult;
+  const on = $("ev-on").checked && r;
+  $("ev-big").hidden = !on || source !== "camera" && source !== "photo";
+  $("ev-small").hidden = !on;
+  if (!on) return;
+  const t = shownLoop !== null && shownLoop < r.perLoop.length ? shownLoop : r.perLoop.length - 1;
+  const ev = evidence(r.tokenLogits[t], classes.length, argmax(r.perLoop[t]));
+  paint($("ev-big"), ev, r.grid, 0.45);
+  paint($("ev-small"), ev, r.grid);
+  document.querySelectorAll(".loop-card").forEach((el, i) => el.classList.toggle("shown", i === t));
+}
+$("ev-on").onchange = showEvidence;
+$("loops").onclick = (ev) => {
+  const card = ev.target.closest(".loop-card");
+  if (!card || card.classList.contains("skipped")) return;
+  const i = [...$("loops").children].indexOf(card);
+  shownLoop = lastResult && i === lastResult.perLoop.length - 1 ? null : i;
+  showEvidence();
+};
+
+function show({ perLoop, ms, tokenLogits, grid }) {
+  lastResult = { perLoop, ms, tokenLogits, grid };
   const o = opts();
   const final = perLoop[perLoop.length - 1];
   const k = argmax(final);
@@ -96,6 +143,7 @@ function show({ perLoop, ms }) {
     }
   }
   $("loops").innerHTML = cards.join("");
+  showEvidence();
 }
 
 async function startCamera() {

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ループする Transformer のブラウザデモ</title>
+<link rel="stylesheet" href="vision-looped-moe/style.css">
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin: 16px 0; }
+  .card { display: block; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; color: var(--ink); text-decoration: none; }
+  .card:hover { border-color: var(--accent); }
+  .card h2 { color: var(--accent); margin-bottom: 4px; }
+  .card p { margin: 0; font-size: 0.92rem; }
+  .card .meta { color: var(--ink-2); font-size: 0.8rem; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>ループする Transformer のブラウザデモ</h1>
+  <p class="lead">1つのブロックをくり返し使う「ループする Transformer」を、ブラウザの中だけで動かすデモです。スマホでも動きます。
+    データやカメラ映像はどこにも送りません。</p>
+</header>
+<main>
+  <div class="cards" id="cards">
+    <a class="card" href="looped-vit-camera/"><h2>カメラでリアルタイム分類</h2>
+      <p>スマホのカメラ映像を毎フレーム10種類（飛行機・車・鳥・猫…）に分類。自信がつけば少ないループで打ち切る様子が見られます。</p>
+      <p class="meta">CIFAR-10 · 61万パラメータ · 1.2 MB</p></a>
+    <a class="card" href="looped-vit-draw/?m=digits"><h2>手書き数字</h2>
+      <p>指で描いた数字を、描いている途中から当てます。紙に書いた数字をカメラで読むこともできます。</p>
+      <p class="meta">MNIST · 61万パラメータ</p></a>
+    <a class="card" href="vision-looped-moe/"><h2>Vision Looped MoE</h2>
+      <p>alfredplpl さんの1億パラメータのモデル。ループごとに専門家（MoE）の選び方が変わる様子を表示します。</p>
+      <p class="meta">外部モデル · 約400 MB（PC向け）</p></a>
+    <a class="card" href="looped-lm/"><h2>ループする言語モデル</h2>
+      <p>英語の短い物語を生成。ループ回数 T を変えると文章の質と速さがどう変わるか比べられます。</p>
+      <p class="meta">TinyStories · 1130万パラメータ · 22 MB</p></a>
+  </div>
+</main>
+<footer><p>ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer">rsasaki0109/LoopedTransformer</a> · <a href="../">実験結果のページ</a></p></footer>
+</body>
+</html>

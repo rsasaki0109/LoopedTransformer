@@ -40,3 +40,10 @@ Speed (measured on this repository's 4-core cloud container, not on a phone):
 Limits: CIFAR-10 has 10 classes (airplane, automobile, bird, cat, deer, dog, frog, horse,
 ship, truck) of 32×32 images. Accuracy on real camera images was not measured and may be
 much lower than on the CIFAR-10 test set.
+
+Evidence map (added later): the classifier is linear after mean pooling, so the class
+logits are exactly the mean over patches of per-patch logits (`vit.js` returns them as
+`tokenLogits`; the test checks the decomposition to 2e-7). The page colours each 4×4
+patch by its logit for the shown class minus its mean over classes, minus the mean over
+patches; a loop card can be tapped to show that loop's map. `?m=svhn` (reading digits,
+SVHN model) is prepared in `app.js` and enabled once its model is trained and exported.
