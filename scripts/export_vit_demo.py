@@ -55,7 +55,7 @@ def summarise(pred, conf, y, taus) -> dict:
 
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--dataset", choices=["cifar10", "mnist", "quickdraw", "svhn"], default="cifar10")
+    ap.add_argument("--dataset", choices=["cifar10", "mnist", "quickdraw", "svhn", "cifar100"], default="cifar10")
     ap.add_argument("--data", required=True)
     ap.add_argument("--run", required=True)
     ap.add_argument("--out", required=True)

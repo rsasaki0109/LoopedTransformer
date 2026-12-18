@@ -220,7 +220,7 @@ export class LoopedViT {
     for (let i = 0; i < p.length; i++) p[i] /= s;
     const tokenLogits = new Float32Array(N * this.C);
     linear(this.a, N, d, this.headL.W, null, this.C, tokenLogits);
-    return { logits, probs: p, tokenLogits };
+    return { logits, probs: p, tokenLogits, pooled };
   }
 
   // rgb: Uint8 RGBA (or RGB with channels=3) of a size x size image.
@@ -240,8 +240,9 @@ export class LoopedViT {
   }
 
   // Runs up to maxLoops loops; stops after the first loop whose top probability is
-  // >= tau (tau > 1 never stops early). Returns the per-loop probabilities.
-  run(rgb, { maxLoops = 4, tau = 2, channels = 4 } = {}) {
+  // >= tau (tau > 1 never stops early), or, if given, when stop(result, loopIndex) is true.
+  // Returns per loop: probs, logits, tokenLogits [N, C], pooled (the head's input) [d].
+  run(rgb, { maxLoops = 4, tau = 2, channels = 4, stop = null } = {}) {
     const e = this.embed(rgb, channels);
     for (const B of this.prelude) this.block(B, e);
     const h = this.h;
@@ -252,8 +253,7 @@ export class LoopedViT {
       for (const B of this.shared) this.block(B, h);
       const r = this.decode(h);
       perLoop.push(r);
-      const probs = r.probs;
-      if (Math.max(...probs) >= tau) break;
+      if (stop ? stop(r, t) : Math.max(...r.probs) >= tau) break;
     }
     return perLoop;
   }

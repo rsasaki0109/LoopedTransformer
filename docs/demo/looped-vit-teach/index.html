@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>なんでも覚えさせる（ループする ViT）</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="../looped-vit-camera/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>なんでも覚えさせる</h1>
+  <p class="lead">カメラに見せて「これは A」「これは B」と数枚ずつ教えると、その場で見分けられるようになります。
+    コップとペン、自分の手のグーとパー、など何でも試せます。計算も覚えたデータもこの端末の中だけです。</p>
+</header>
+
+<main>
+  <section class="panel live-panel">
+    <div class="cam-top">
+      <button id="cam-start" type="button" disabled>モデルを読み込み中…</button>
+      <button id="cam-switch" type="button" class="secondary" hidden>前後カメラ切替</button>
+      <button id="add-class" type="button" class="secondary">＋ 種類を追加</button>
+      <label class="upload secondary-btn">写真で試す<input id="test-file" type="file" accept="image/*" hidden></label>
+      <button id="reset" type="button" class="secondary">ぜんぶ忘れる</button>
+    </div>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <div class="live-grid">
+      <div class="camera-wrap" id="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <img id="photo" alt="" hidden>
+        <div class="crop-guide"></div>
+        <div class="badge" id="badge" hidden>
+          <span class="badge-label" id="badge-label"></span>
+          <span class="badge-meta" id="badge-meta"></span>
+        </div>
+      </div>
+      <div class="side">
+        <h3>教える</h3>
+        <p class="hint">見せたいものを枠に入れて、その種類のボタンを押します（押しっぱなしで連続して覚えます）。各5〜20枚が目安。角度や距離を少しずつ変えると強くなります。</p>
+        <div id="classes" class="classes"></div>
+        <dl class="speed">
+          <div><dt>使ったループ</dt><dd id="s-loops">–</dd></div>
+          <div><dt>推論時間</dt><dd id="s-ms">–</dd></div>
+          <div><dt>処理 fps</dt><dd id="s-fps">–</dd></div>
+        </dl>
+      </div>
+    </div>
+
+    <h3>ループごとの答え</h3>
+    <div class="loops" id="loops"></div>
+
+    <div class="controls mode">
+      <label>しきい値 τ <input id="tau" type="range" min="0.5" max="0.99" step="0.01" value="0.9"> <output id="tau-out">0.90</output></label>
+      <label>特徴を取るモデル
+        <select id="backbone">
+          <option value="cifar10">CIFAR-10 で学習したもの</option>
+        </select></label>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>しくみ</h2>
+    <p class="expl">CIFAR-10 で学習したループする ViT（61万パラメータ）から「答えを出す直前の特徴」（128個の数の並び）を取り出して使います。
+      教えた画像の特徴を種類ごとに平均しておき、いまの映像の特徴がどの平均にいちばん近いか（コサイン類似度）で答えます。学習（重みの更新）はしていません。
+      ループするたびに特徴が作り直されるので、ループごとの答えを出し、十分に自信がついたら（確率がしきい値 τ 以上）そこで打ち切ります。</p>
+    <h3>どれくらい見分けられるか（実測）</h3>
+    <p id="fs-note">モデルが学習していない CIFAR-100 の100種類から、ランダムに選んだ種類を少ない例で見分けた正解率です（各条件600回の平均）。</p>
+    <table class="by-loop" id="fs-table"><thead></thead><tbody></tbody></table>
+    <p id="fs-ee"></p>
+    <p class="hint">ループを重ねるほど特徴が良くなり、どの条件でもループ4がいちばん正解率が高くなりました。</p>
+    <p class="hint">32×32 の小さな写真での数字です。カメラで実物を写した場合の正解率は測っていません。背景や明るさが変わると間違えやすくなります。</p>
+  </section>
+</main>
+<footer>
+  <p>ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/looped-vit-teach">docs/demo/looped-vit-teach</a> · <a href="../">デモ一覧</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>

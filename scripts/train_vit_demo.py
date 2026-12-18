@@ -15,6 +15,8 @@ Data:
   the 10k test images only for the reported numbers.
 * quickdraw: the first 11,500 drawings of each class file (the simplified 28x28 bitmaps),
   split per class 10,000 train / 500 validation / 1,000 test.
+* cifar100: the 50k training images split 45k train / 5k validation (fixed permutation),
+  10k test; 100 fine classes. Augmentation adds horizontal flips.
 * svhn: the 73,257 "train" images split 68,257 train / 5,000 validation (fixed permutation);
   the 26,032 "test" images only for the reported numbers ("extra" is not used). Label 10
   is digit 0.
@@ -105,10 +107,31 @@ def load_svhn(root: Path) -> dict:
             "classes": [str(i) for i in range(10)]}
 
 
-LOADERS = {"mnist": load_mnist, "quickdraw": load_quickdraw, "svhn": load_svhn}
+def load_cifar100(root: Path) -> dict:
+    """The python release (cifar-100-python): 50k train split 45k / 5k validation, 10k test,
+    fine labels (100 classes)."""
+    import pickle
+
+    def read(n):
+        with open(root / n, "rb") as f:
+            d = pickle.load(f, encoding="latin1")
+        return torch.from_numpy(d["data"]).view(-1, 3, 32, 32), torch.tensor(d["fine_labels"])
+
+    x, y = read("train")
+    perm = torch.randperm(len(x), generator=torch.Generator().manual_seed(0))
+    tr, va = perm[:45000], perm[45000:]
+    xt, yt = read("test")
+    with open(root / "meta", "rb") as f:
+        names = pickle.load(f, encoding="latin1")["fine_label_names"]
+    return {"x_train": x[tr], "y_train": y[tr], "x_val": x[va], "y_val": y[va], "x_test": xt, "y_test": yt,
+            "classes": names}
 
 
-def augment(x: torch.Tensor, g: torch.Generator) -> torch.Tensor:
+LOADERS = {"mnist": load_mnist, "quickdraw": load_quickdraw, "svhn": load_svhn, "cifar100": load_cifar100}
+FLIP = {"cifar100"}  # datasets where a mirrored image is still a valid example
+
+
+def augment(x: torch.Tensor, g: torch.Generator, flip: bool = False) -> torch.Tensor:
     """Random affine (scale 0.8-1.15, rotation +-12 deg, shift +-3 px) on a uint8 batch."""
     b = x.shape[0]
     s = 0.8 + 0.35 * torch.rand(b, generator=g)
@@ -117,7 +140,11 @@ def augment(x: torch.Tensor, g: torch.Generator) -> torch.Tensor:
     cos, sin = torch.cos(r) / s, torch.sin(r) / s
     theta = torch.stack([torch.stack([cos, -sin, t[:, 0]], 1), torch.stack([sin, cos, t[:, 1]], 1)], 1)
     grid = F.affine_grid(theta, list(x.shape), align_corners=False)
-    return F.grid_sample(x.float(), grid, align_corners=False).round().clamp(0, 255).to(torch.uint8)
+    out = F.grid_sample(x.float(), grid, align_corners=False).round().clamp(0, 255).to(torch.uint8)
+    if flip:
+        f = torch.rand(b, generator=g) < 0.5
+        out[f] = out[f].flip(-1)
+    return out
 
 
 def make_normalize(mean, std):
@@ -188,7 +215,7 @@ def main() -> None:
     for step in range(start, args.steps + 1):
         model.train()
         i = torch.randint(len(xtr), (args.batch,), generator=g)
-        lgs = model(norm(augment(xtr[i], g)), return_all=True).all_logits
+        lgs = model(norm(augment(xtr[i], g, args.dataset in FLIP)), return_all=True).all_logits
         loss = train_vit.deep_sup_loss(lgs, ytr[i], "linear", args.label_smoothing)
         opt.zero_grad(set_to_none=True)
         loss.backward()

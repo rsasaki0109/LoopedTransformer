@@ -10,6 +10,7 @@ CPU-first experiments with looped (recurrent-depth) Transformers. Source: [githu
 
 All demos: [demo/](demo/) (Japanese UI).
 
+- [Teach it anything](demo/looped-vit-teach/): show a few examples of anything to the camera and it tells them apart, by nearest class mean on the looped ViT's per-loop features (no training). Measured on classes the model never saw: 5-way 5-shot 54.3 % at loop 4, improving with every loop.
 - [Handwritten digits](demo/looped-vit-draw/?m=digits): draw a digit with your finger (or show one written on paper to the camera); a 0.61M-parameter looped ViT trained on MNIST answers while you draw, loop by loop, with an evidence heat map.
 - [Read a digit with the camera](demo/looped-vit-camera/?m=svhn): one digit filling a guide box, read every frame by a looped ViT trained on SVHN (84.9 % on the SVHN test set at 4 loops).
 - [Sketch guessing, 30 classes](demo/looped-vit-draw/?m=sketch): draw an apple, a cat, a house…; a looped ViT trained on Quick, Draw! (30 classes, 85.3 % on held-out drawings at 4 loops) guesses while you draw, with a game mode.
