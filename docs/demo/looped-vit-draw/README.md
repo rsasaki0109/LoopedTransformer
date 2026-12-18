@@ -9,9 +9,18 @@ Models (both: `loop_sup_lin` layout, d=128, 4×4 patches of a 32×32 input, 1 ch
 0.61M parameters, trained with `scripts/train_vit_demo.py` on this repository's 4-core
 CPU container, seed 0; exported with `scripts/export_vit_demo.py`):
 
-- digits: MNIST, 3000 steps × 128 (about 7 epochs), 30 minutes.
+- digits: MNIST, 3000 steps × 128 (about 7 epochs), 30 minutes. Test accuracy (10,000
+  images, fp16 weights) by loops 1–4: 0.9799 / 0.9832 / 0.9839 / 0.9829; early exit
+  τ=0.9 (max 4): 0.9829 with 1.62 loops on average.
 - sketch: Quick, Draw! (CC BY 4.0), 30 classes, the first 10,000 drawings per class for
-  training (500 validation, 1,000 test). Being trained; the page hides this mode until its model is exported.
+  training (500 validation, 1,000 test), 8000 steps × 128 (about 3.4 epochs), 78 minutes.
+  Test accuracy (30,000 drawings, fp16 weights) by loops 1–4: 0.8391 / 0.8530 / 0.8542 /
+  0.8525; early exit τ=0.9 (max 4): 0.8526 with 2.88 loops on average.
+
+Browser checks (headless Chromium, synthetic mouse strokes, this container): digits 7, 1,
+0, 4 and a synthetic photo of a "3" on paper (fake camera) were classified correctly;
+sketches of a house, a sun and a star were classified correctly (1–2 loops, 21–27 ms).
+These are a few hand-made inputs, not an accuracy measurement on real drawings.
 
 `prep.js` puts the input in the form the training data has: strokes are rendered with
 the bounding box scaled to 20×20 and the centre of mass moved to the centre (MNIST), or

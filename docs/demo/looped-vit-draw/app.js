@@ -21,7 +21,7 @@ const MODES = {
     caveat: "この数字は MNIST のテスト画像でのものです。このページで描いた数字やカメラで読んだ数字の正解率は測っていません。",
   },
   sketch: {
-    model: "models/quickdraw_loop_sup_lin_d128", style: "quickdraw", camera: false, theme: true, ready: false,
+    model: "models/quickdraw_loop_sup_lin_d128", style: "quickdraw", camera: false, theme: true,
     title: "お絵かき当て（30種類）",
     lead: "下の30種類のどれかを指で描くと、描いている途中から小さなループする ViT が何の絵かを当てます。「お題を出して」で遊べます。計算はこの端末の中だけで行います。",
     name: (c) => SKETCH_JA[c] || c,
