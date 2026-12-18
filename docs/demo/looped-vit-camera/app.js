@@ -9,9 +9,9 @@ const JA = { airplane: "飛行機", automobile: "自動車", bird: "鳥", cat: "
 const MODES = {
   cifar: { model: "models/loop_sup_lin_d128" },
   svhn: {
-    model: "models/svhn_loop_sup_lin_d128", ready: false,
+    model: "models/svhn_loop_sup_lin_d128",
     title: "カメラで数字を読む（1けた）",
-    credits: "SVHN（Google ストリートビューの家の番地の写真から切り出した数字、7万3千枚）で学習した、61万パラメータのループする ViT です。点線の枠の真ん中に数字が1つ大きく写るようにしてください（左右に別の数字が少し写っていても構いません。学習データもそうなっています）。0〜9 以外のものを写しても、どれかの数字として答えます。",
+    credits: "SVHN（Google ストリートビューの家の番地の写真から切り出した数字、7万3千枚）で学習した、61万パラメータのループする ViT です。数字1つが白い縦長の枠の上下いっぱいに写るようにしてください（学習データの数字は画像の高さいっぱいに写っています。小さく写すとほぼ当たりません）。左右に別の数字が少し写っていても構いません。0〜9 以外のものを写しても、どれかの数字として答えます。",
     accTitle: "SVHN テスト画像での精度（実測）",
     accNote: "SVHN のテスト画像 26,032 枚での正解率です。このページの float16 の重みで、PyTorch で測りました。学習は4ループで行っています（5ループ以上は学習していない回数）。",
     caveat: "この数字は SVHN のテスト画像（番地の写真、32×32）でのものです。スマホのカメラで写した数字の正解率は測っていません。",
@@ -24,6 +24,8 @@ const MODE = MODES[mkey];
 const MODEL = MODE.model;
 document.querySelectorAll("#switch a").forEach((a) => a.dataset.m === mkey && a.setAttribute("aria-current", "page"));
 if (MODE.title) {
+  document.getElementById("digit-guide").hidden = mkey !== "svhn";
+  document.querySelector(".lead").textContent = "数字1つを白い縦長の枠の上下いっぱいに写すと、小さなループする ViT が毎フレーム読み取ります。計算はこの端末の中だけで行います。";
   document.getElementById("title").textContent = MODE.title;
   document.title = MODE.title + "（ループする ViT）";
   document.getElementById("credits").textContent = MODE.credits;

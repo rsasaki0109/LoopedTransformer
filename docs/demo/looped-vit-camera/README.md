@@ -45,5 +45,17 @@ Evidence map (added later): the classifier is linear after mean pooling, so the 
 logits are exactly the mean over patches of per-patch logits (`vit.js` returns them as
 `tokenLogits`; the test checks the decomposition to 2e-7). The page colours each 4×4
 patch by its logit for the shown class minus its mean over classes, minus the mean over
-patches; a loop card can be tapped to show that loop's map. `?m=svhn` (reading digits,
-SVHN model) is prepared in `app.js` and enabled once its model is trained and exported.
+patches; a loop card can be tapped to show that loop's map. 
+
+`?m=svhn`: reading one digit with the camera. Model: `loop_sup_lin` layout, 3 channels,
+0.61M parameters, trained with `scripts/train_vit_demo.py --dataset svhn` on SVHN
+(68,257 train / 5,000 validation from the "train" split; "extra" not used), 8000 steps ×
+128 (about 15 epochs), 71 minutes on this 4-core container, seed 0. Test accuracy (26,032
+images, fp16 weights) by loops 1–4: 0.8354 / 0.8467 / 0.8486 / 0.8495; early exit τ=0.9
+(max 4): 0.8495 with 2.85 loops on average. This is well below published SVHN results
+for larger, longer-trained models.
+Browser check with a fake camera showing a synthetic sign (one bold digit): when the digit
+was about 45 % of the frame height, 7 and 5 were both read as "4"; when it filled the
+frame height, 7, 5 and 2 were read correctly and a very wide 8 was read as "5". The page
+therefore shows a tall guide box and asks for the digit to fill it. Not a measurement on
+real photos.
