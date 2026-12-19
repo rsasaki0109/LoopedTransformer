@@ -1,0 +1,18 @@
+/* Additions for the CLIP camera demo. */
+.quality { margin-left: auto; font-size: 0.9rem; }
+select { font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.progress { height: 6px; background: var(--line); border-radius: 3px; margin-top: 10px; overflow: hidden; }
+.progress div { height: 100%; width: 0; background: var(--accent); transition: width 0.2s; }
+.top5 li { grid-template-columns: 7.5em 1fr 3.8em; }
+.top5 li span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sets { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.sets button { padding: 4px 12px; border-radius: 999px; border: 1px solid var(--accent); background: transparent; color: var(--accent); font-size: 0.9rem; }
+.sets button[aria-selected="true"] { background: var(--accent); color: #fff; }
+.add-form { display: flex; gap: 8px; max-width: 460px; }
+.add-form input { flex: 1; min-width: 0; font: inherit; padding: 7px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.suggest { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.suggest button { padding: 3px 10px; font-size: 0.85rem; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; max-height: 210px; overflow-y: auto; }
+.chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 0.9rem; }
+.chip.ro { padding-right: 10px; font-size: 0.82rem; color: var(--ink-2); }
+.chip button { border: none; background: transparent; color: var(--ink-2); padding: 0 6px; font-size: 1rem; line-height: 1; cursor: pointer; }

@@ -10,6 +10,7 @@ CPU-first experiments with looped (recurrent-depth) Transformers. Source: [githu
 
 All demos: [demo/](demo/) (Japanese UI).
 
+- [Name it and the camera finds it](demo/clip-camera/) (baseline, **not looped**): CLIP ViT-B/32 zero-shot classification in the browser over a candidate list you choose (≈350-word Japanese/English vocabulary with precomputed text embeddings, or free English text). Measured zero-shot on the first 1000 test images: CIFAR-10 83.6 % / CIFAR-100 60.0 % (8-bit, 89 MB) and 88.1 % / 64.8 % (fp16, 176 MB). The target for distilling into a small looped model later.
 - [Teach it anything](demo/looped-vit-teach/): show a few examples of anything to the camera and it tells them apart, by nearest class mean on the looped ViT's per-loop features (no training). Features from the CIFAR-100 model by default. Measured on classes the model never saw (CIFAR-10): 5-way 5-shot 57.4 % at loop 4, improving with every loop.
 - [Handwritten digits](demo/looped-vit-draw/?m=digits): draw a digit with your finger (or show one written on paper to the camera); a 0.61M-parameter looped ViT trained on MNIST answers while you draw, loop by loop, with an evidence heat map.
 - [100 everyday things with the camera](demo/looped-vit-camera/?m=c100): CIFAR-100 looped ViT (48.4 % top-1, 77.7 % top-5 on the CIFAR-100 test set at 4 loops), showing the top 5.

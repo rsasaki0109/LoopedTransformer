@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>名前で当てるカメラ（CLIP）</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="../looped-vit-camera/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>名前で当てるカメラ</h1>
+  <p class="lead">見分けたいものの名前を並べておくと、カメラに写ったものがどれかを答えます。
+    その名前の写真を学習させる必要はありません。候補は約350語の単語帳から選ぶか、英語で自由に入力できます。
+    計算はこの端末の中だけで行います（最初にモデルを一度ダウンロードします）。</p>
+</header>
+
+<main>
+  <section class="panel live-panel">
+    <div class="cam-top">
+      <button id="cam-start" type="button" disabled>モデルを読み込み中…</button>
+      <button id="cam-switch" type="button" class="secondary" hidden>前後カメラ切替</button>
+      <label class="upload secondary-btn">写真で試す<input id="test-file" type="file" accept="image/*" hidden></label>
+      <label class="quality">モデル
+        <select id="quality">
+          <option value="lite">軽量（約89MB）</option>
+          <option value="full">高精度（約176MB）</option>
+        </select></label>
+    </div>
+    <div class="progress" id="progress" hidden><div id="progress-bar"></div></div>
+    <p id="status" class="status" aria-live="polite"></p>
+
+    <div class="live-grid">
+      <div class="camera-wrap" id="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <img id="photo" alt="" hidden>
+        <div class="crop-guide"></div>
+        <div class="badge" id="badge" hidden>
+          <span class="badge-label" id="badge-label"></span>
+          <span class="badge-meta" id="badge-meta"></span>
+        </div>
+      </div>
+      <div class="side">
+        <h3>候補の中での確率（上位5つ）</h3>
+        <ol class="bars top5" id="top5"></ol>
+        <dl class="speed">
+          <div><dt>候補の数</dt><dd id="s-n">–</dd></div>
+          <div><dt>推論時間</dt><dd id="s-ms">–</dd></div>
+          <div><dt>処理 fps</dt><dd id="s-fps">–</dd></div>
+        </dl>
+        <p class="hint">枠の中（正方形）だけを見ています。答えは必ず候補のどれかになるので、候補にないものを写すといちばん近いものを答えます。</p>
+      </div>
+    </div>
+
+    <h3>候補</h3>
+    <div class="sets" id="sets" role="tablist"></div>
+    <div id="custom" hidden>
+      <form id="add-form" class="add-form">
+        <input id="add-input" type="text" autocomplete="off" placeholder="例: りんご / コップ / red pen" aria-label="候補に足す名前">
+        <button type="submit">追加</button>
+      </form>
+      <div class="suggest" id="suggest"></div>
+      <p class="hint" id="custom-note">単語帳にある言葉は日本語で入れられます。単語帳にないものは英語で入れてください（例: <code>red pen</code>, <code>my cat</code>）。英語の名前を初めて足すときだけ、文字を読むモデル（約72MB）を追加でダウンロードします。</p>
+    </div>
+    <div class="chips" id="chips"></div>
+  </section>
+
+  <section class="panel">
+    <h2>しくみ</h2>
+    <p class="expl">OpenAI が公開している CLIP（ViT-B/32、約1.5億パラメータ）を使っています。CLIP は「写真」と「その説明文」の組を大量に見て、
+      写真と文章を同じ512個の数の並び（埋め込み）に変換するよう学習したモデルです。
+      カメラの画像の埋め込みと、候補の名前から作った文章（"a photo of a cat." など8通りの言い回しの平均）の埋め込みを比べ、いちばん近い候補を答えます。
+      確率は、近さ（コサイン類似度）を100倍してソフトマックスにかけたものです。</p>
+    <p class="expl">単語帳の言葉の埋め込みは前もって計算してあるので（約350KB）、文章を読むモデルは英語で自由入力したときにしか読み込みません。</p>
+    <h3>どれくらい当たるか（実測）</h3>
+    <p>CIFAR のテスト画像の最初の1000枚を、その種類の名前だけを候補にして当てた正解率です。CLIP はこれらの画像では学習していません。32×32 の小さな画像を拡大して入れているので、カメラで写すより条件は悪いです。</p>
+    <table class="by-loop">
+      <thead><tr><th>モデル</th><th>CIFAR-10（10種類）</th><th>CIFAR-100（100種類）</th></tr></thead>
+      <tbody>
+        <tr><td>軽量（8ビット量子化、約89MB）</td><td>83.6%</td><td>60.0%</td></tr>
+        <tr><td>高精度（16ビット、約176MB）</td><td>88.1%</td><td>64.8%</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">比べると、このサイトのループする ViT（61万パラメータ、CIFAR を学習済み）はテスト全体で CIFAR-10 81.9%、CIFAR-100 48.4% でした。CLIP は学習していない種類も名前だけで当てられる代わりに、約250倍の大きさがあります。</p>
+    <p class="hint">推論時間（1枚あたり）は、4コアの PC で Node.js から動かすと軽量 約30ms・高精度 約40ms、同じ PC のブラウザ（Chromium、このページ）では軽量 約160ms（約6fps）・高精度 約330ms（約3fps）でした。ブラウザでは CPU を1コアしか使えない設定で動くためです。スマホではもっとかかると思われますが、まだ測っていません。</p>
+    <h3>ループする Transformer との関係</h3>
+    <p class="expl">このデモの CLIP はループしない普通の12層の Transformer です。いまのループする ViT は小さく、決まった種類しか当てられません。
+      今後、この CLIP を先生にして、同じ答えを出すようにループする小さなモデルを学習させる（蒸留する）予定です。このページはその目標と比べるための基準です。</p>
+  </section>
+</main>
+<footer>
+  <p>モデル: <a href="https://huggingface.co/Xenova/clip-vit-base-patch32">Xenova/clip-vit-base-patch32</a>（OpenAI CLIP の ONNX 版、MIT ライセンス）を
+    <a href="https://github.com/huggingface/transformers.js">transformers.js</a> で実行 ·
+    ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/clip-camera">docs/demo/clip-camera</a> · <a href="../">デモ一覧</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
