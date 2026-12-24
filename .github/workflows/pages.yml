@@ -15,9 +15,13 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# One job on purpose: each job waits for a runner separately, and that wait can be hours.
 jobs:
-  build:
+  deploy:
     runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
@@ -26,12 +30,5 @@ jobs:
           source: ./docs
           destination: ./_site
       - uses: actions/upload-pages-artifact@v3
-  deploy:
-    needs: build
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
       - id: deployment
         uses: actions/deploy-pages@v4
