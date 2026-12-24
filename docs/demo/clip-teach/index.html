@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>見せて覚えるカメラ（CLIP）</title>
+<link rel="stylesheet" href="../vision-looped-moe/style.css">
+<link rel="stylesheet" href="../looped-vit-camera/style.css">
+<link rel="stylesheet" href="../clip-camera/style.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>見せて覚えるカメラ</h1>
+  <p class="lead">見分けたいものを数枚ずつ見せると、その場で覚えます。教えていないものには「どれでもない」と答えます。
+    映像も覚えた内容も、この端末の外には送りません。</p>
+</header>
+<main>
+  <section class="panel live-panel">
+    <div class="cam-top">
+      <button id="cam-start" type="button">カメラを起動</button>
+      <button id="cam-switch" type="button" class="secondary" hidden>前後カメラ切替</button>
+      <label class="upload secondary-btn">写真で試す<input id="test-file" type="file" accept="image/*" hidden></label>
+    </div>
+    <div class="progress" id="progress" hidden><div id="progress-bar"></div></div>
+    <p id="status" class="status" aria-live="polite">最初に使うときだけ、モデル（約89MB）をダウンロードします。Wi-Fi をおすすめします。</p>
+
+    <div class="live-grid">
+      <div class="camera-wrap" id="camera-wrap">
+        <video id="video" playsinline muted></video>
+        <img id="photo" alt="" hidden>
+        <div class="crop-guide"></div>
+        <div class="badge" id="badge" hidden>
+          <span class="badge-label" id="badge-label"></span>
+          <span class="badge-meta" id="badge-meta"></span>
+        </div>
+      </div>
+      <div class="side">
+        <h3>教える</h3>
+        <p class="hint">枠に入れて「覚える」を押します（押しっぱなしで続けて覚えます）。向きや距離を変えて5枚以上が目安です。</p>
+        <div id="classes" class="classes"></div>
+        <div class="cam-top">
+          <button id="add-class" type="button" class="secondary">＋ 種類を追加</button>
+          <button id="reset" type="button" class="secondary">ぜんぶ忘れる</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls mode">
+      <label>「どれでもない」の厳しさ <input id="thr" type="range" min="0" max="0.8" step="0.01"> <output id="thr-out"></output></label>
+      <span class="hint">推論時間 <span id="s-ms">–</span></span>
+    </div>
+    <p class="hint">教えたものなのに「どれでもない」になるときは下げ、違うものを当ててしまうときは上げてください。よく写り込む背景や紛らわしいものは「これ以外」に覚えさせると、間違えて当てることが減ります。</p>
+  </section>
+
+  <section class="panel">
+    <h2>しくみ</h2>
+    <p class="expl"><a href="../clip-camera/">名前で当てるカメラ</a>と同じ CLIP（ViT-B/32、画像側 約8,800万パラメータ）で、画像を512個の数の並びに変えます。
+      教えた画像の並びを種類ごとに平均しておき、いまの画像にいちばん近いものを答えます。モデルの学習はしていません。
+      いちばん近い種類でも近さが基準（棒グラフの縦線）に届かないとき、または「これ以外」の例のほうが近いときは「どれでもない」とします。</p>
+    <h3>どれくらい見分けられるか（実測）</h3>
+    <p>5種類を5枚ずつ教えたときの正解率です（600回の平均。ここでは「どれでもない」は使っていません）。CIFAR-10 は2つとも同じ出題です。SVHN の ViT 版は画像と回数（300回）が違うので目安です。</p>
+    <table class="by-loop">
+      <thead><tr><th>見分けるもの</th><th>このページ</th><th><a href="../looped-vit-teach/">ループする ViT 版</a></th></tr></thead>
+      <tbody>
+        <tr><td>ふつうの写真（Imagenette）</td><td>97.8%</td><td>–</td></tr>
+        <tr><td>小さくぼやけた写真（CIFAR-10）</td><td>86.7%</td><td>57.4%</td></tr>
+        <tr><td>よく似たもの（犬の種類、Imagewoof）</td><td>73.3%</td><td>–</td></tr>
+        <tr><td>番地の数字（SVHN）</td><td>31.0%</td><td>27.3%</td></tr>
+      </tbody>
+    </table>
+    <p>「どれでもない」を使い、教えた5種類と教えていない5種類を混ぜて見せたとき（5枚ずつ教え、厳しさは最初の設定 0.30）:</p>
+    <table class="by-loop">
+      <thead><tr><th></th><th>ふつうの写真</th><th>犬の種類</th></tr></thead>
+      <tbody>
+        <tr><td>教えたもの → 正しく当てた</td><td>85.1%</td><td>70.3%</td></tr>
+        <tr><td>教えたもの → 別の種類と間違えた</td><td>0.3%</td><td>26.1%</td></tr>
+        <tr><td>教えたもの → 「どれでもない」</td><td>14.6%</td><td>3.6%</td></tr>
+        <tr><td>教えていないもの → 「どれでもない」</td><td>97.0%</td><td>6.5%</td></tr>
+      </tbody>
+    </table>
+    <p class="hint">見た目がはっきり違うものなら、知らないものはほぼ断れます。よく似たもの同士は苦手で、教えていない犬種はほとんど断れません。
+      断りたいものを「これ以外」に5枚ずつ教えると 79.6% 断れるようになりますが、教えた犬種の正解率は 50.8% に下がりました。文字や数字の読み取りにも向きません。</p>
+    <p class="hint">どれも公開されている写真での数字で、スマホのカメラで写した場合の正解率と速さは測っていません。間違えると困る用途（薬の確認など）には使わないでください。</p>
+  </section>
+</main>
+<footer>
+  <p>モデル: <a href="https://huggingface.co/Xenova/clip-vit-base-patch32">Xenova/clip-vit-base-patch32</a>（MIT） · 平均画像の計算: <a href="https://data.caltech.edu/records/mzrjq-6wc02">Caltech 101</a>（CC BY 4.0） ·
+    ソース: <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/clip-teach">docs/demo/clip-teach</a> · <a href="../">デモ一覧</a></p>
+</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
