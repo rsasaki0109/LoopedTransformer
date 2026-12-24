@@ -1,26 +1,42 @@
-// CLIP ViT-B/32 in a Web Worker (transformers.js + ONNX Runtime Web, WebAssembly).
-// Messages in:  {type:"load", quality:"lite"|"full"}
+// CLIP ViT-B/32 in a Web Worker (transformers.js + ONNX Runtime Web; CPU = WebAssembly, or WebGPU).
+// Started by ../clip-engine.js.
+// Messages in:  {type:"load", quality:"lite"|"full", device:"wasm"|"webgpu", threads}
 //               {type:"frame", id, pixels (RGBA Uint8ClampedArray, 224x224)}
 //               {type:"text", id, words: [english strings]}  (loads the text model on first use)
 // Messages out: {type:"progress", what, loaded, total}, {type:"loaded", ...}, {type:"image", id, emb, ms}
 //               {type:"text", id, embs}, {type:"error", message}
-import { AutoProcessor, CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, RawImage, env }
+import { CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, Tensor, env }
   from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
 
 const MODEL = "Xenova/clip-vit-base-patch32";
 // Same 8 prompts used for the built-in vocabulary (tools/embed_vocab.mjs).
 const TEMPLATES = ["a photo of a {}.", "a blurry photo of a {}.", "a photo of the large {}.", "a photo of the small {}.",
   "a close-up photo of a {}.", "a bright photo of a {}.", "itap of a {}.", "a good photo of a {}."];
-const VISION_DTYPE = { lite: "q8", full: "fp16" };
-const D = 512;
+const VISION_DTYPE = { wasm: { lite: "q8", full: "fp16" }, webgpu: { lite: "q4f16", full: "fp16" } };
+const D = 512, S = 224;
+const MEAN = [0.48145466, 0.4578275, 0.40821073], STD = [0.26862954, 0.26130258, 0.27577711]; // CLIP's preprocessing
 
 env.allowLocalModels = false;
-let proc = null, vision = null, tok = null, text = null, textLoading = null;
+let vision = null, tok = null, text = null, textLoading = null;
 
 const progress = (what) => (p) => {
   if (p.status === "progress" && p.total) postMessage({ type: "progress", what, file: p.file, loaded: p.loaded, total: p.total });
 };
 const unit = (a) => { let s = 0; for (const x of a) s += x * x; s = Math.sqrt(s) || 1; return a.map((x) => x / s); };
+
+// The page already crops and resizes to 224x224, so only the normalisation is left.
+function preprocess(px) {
+  const n = S * S, x = new Float32Array(3 * n);
+  for (let c = 0; c < 3; c++) {
+    const a = 1 / (255 * STD[c]), b = MEAN[c] / STD[c], o = c * n;
+    for (let i = 0; i < n; i++) x[o + i] = px[4 * i + c] * a - b;
+  }
+  return new Tensor("float32", x, [1, 3, S, S]);
+}
+async function embed(px) {
+  const out = await vision({ pixel_values: preprocess(px) });
+  return unit(Float32Array.from(out.image_embeds.data));
+}
 
 async function loadText() {
   if (!textLoading) textLoading = (async () => {
@@ -33,16 +49,23 @@ async function loadText() {
 self.onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
-      const t0 = performance.now();
-      proc = await AutoProcessor.from_pretrained(MODEL);
-      vision = await CLIPVisionModelWithProjection.from_pretrained(MODEL,
-        { dtype: VISION_DTYPE[data.quality] || "q8", device: "wasm", progress_callback: progress("vision") });
-      postMessage({ type: "loaded", ms: performance.now() - t0, dtype: VISION_DTYPE[data.quality] || "q8" });
+      const t0 = performance.now(), device = data.device || "wasm";
+      let dtype = VISION_DTYPE[device][data.quality] || VISION_DTYPE[device].lite;
+      env.backends.onnx.wasm.numThreads = data.threads || 1;
+      if (device === "webgpu") {
+        const adapter = await navigator.gpu?.requestAdapter();
+        if (!adapter) throw new Error("このブラウザではGPUを使えません");
+        if (!adapter.features.has("shader-f16")) {
+          if (data.quality === "full") throw new Error("このGPUは高精度モデルに対応していません");
+          dtype = "q4";
+        }
+      }
+      vision = await CLIPVisionModelWithProjection.from_pretrained(MODEL, { dtype, device, progress_callback: progress("vision") });
+      await embed(new Uint8ClampedArray(4 * S * S)); // the first run is slow (shader compilation)
+      postMessage({ type: "loaded", ms: performance.now() - t0, dtype, device });
     } else if (data.type === "frame") {
       const t0 = performance.now();
-      const img = new RawImage(data.pixels, 224, 224, 4).rgb();
-      const out = await vision(await proc(img));
-      const emb = unit(Float32Array.from(out.image_embeds.data));
+      const emb = await embed(data.pixels);
       postMessage({ type: "image", id: data.id, emb, ms: performance.now() - t0 }, [emb.buffer]);
     } else if (data.type === "text") {
       await loadText();

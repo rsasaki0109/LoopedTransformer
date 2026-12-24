@@ -1,6 +1,7 @@
 // "Name it and the camera finds it": CLIP zero-shot classification over a user-chosen candidate list.
 // Built-in words use text embeddings precomputed by tools/embed_vocab.mjs; free English words are
 // embedded in the worker with the CLIP text model (loaded on first use).
+import { isolate, start, speedPanel } from "../clip-engine.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "clip-camera-v1";
 const D = 512, SCALE = 100; // CLIP's logit scale
@@ -9,7 +10,7 @@ const DEFAULT_CUSTOM = ["りんご", "コップ", "スマートフォン", "本"
 let vocab = [], V = null;           // words [{ja,en,cat}], embeddings Float32Array(n*D)
 let set = "all";                    // "all" | category | "custom"
 let custom = [];                    // [{ja, en, emb: Float32Array}]
-let worker = null, ready = false, busy = false, frameId = 0, fpsT = [];
+let engine = null, panel = null, ready = false, busy = false, frameId = 0, fpsT = [];
 let stream = null, facing = "environment", photoPending = false, textJobs = new Map(), textId = 0;
 let quality = localStorage.getItem(`${STORE}:quality`) || "lite";
 
@@ -94,24 +95,24 @@ function embedText(words) {
   return new Promise((resolve) => {
     const id = ++textId;
     textJobs.set(id, resolve);
-    worker.postMessage({ type: "text", id, words });
+    if (!engine) { textJobs.delete(id); resolve(null); return; } // comparing speeds
+    engine.post({ type: "text", id, words });
   });
 }
 
 // ---- worker ----
 function startWorker() {
-  if (worker) worker.terminate();
+  if (engine) engine.stop();
   ready = false; busy = false; textJobs.clear();
   $("cam-start").disabled = true;
   $("cam-start").textContent = "モデルを読み込み中…";
   $("status").textContent = "モデルをダウンロードしています（2回目からはブラウザに保存されたものを使います）…";
-  worker = new Worker(new URL("worker.js", import.meta.url), { type: "module" });
-  worker.onmessage = onMessage;
-  worker.onerror = (e) => { $("status").textContent = `エラー: ${e.message || "ワーカーを起動できませんでした"}`; };
-  worker.postMessage({ type: "load", quality });
+  loading = true;
+  engine = start(quality, { message: onMessage, error: (m) => { loading = false; $("status").textContent = `エラー: ${m}`; } });
 }
+let loading = false;
 const files = new Map();
-function onMessage({ data }) {
+function onMessage(data) {
   if (data.type === "progress") {
     files.set(data.file, [data.loaded, data.total]);
     let l = 0, t = 0; for (const [a, b] of files.values()) { l += a; t += b; }
@@ -119,10 +120,10 @@ function onMessage({ data }) {
     $("progress-bar").style.width = `${(100 * l / t).toFixed(1)}%`;
     $("status").textContent = `${data.what === "text" ? "文字のモデル" : "画像のモデル"}をダウンロード中… ${(l / 1e6).toFixed(0)} / ${(t / 1e6).toFixed(0)} MB`;
   } else if (data.type === "loaded") {
-    ready = true; files.clear(); $("progress").hidden = true;
+    ready = true; loading = false; panel.show(engine.config); files.clear(); $("progress").hidden = true;
     $("cam-start").disabled = false;
     $("cam-start").textContent = stream ? "カメラを止める" : "カメラを起動";
-    $("status").textContent = `モデルを読み込みました（${data.dtype === "q8" ? "軽量" : "高精度"}、${(data.ms / 1000).toFixed(1)}秒）。カメラを起動するか、写真で試してください。`;
+    $("status").textContent = `モデルを読み込みました（${quality === "lite" ? "軽量" : "高精度"}、${(data.ms / 1000).toFixed(1)}秒）。カメラを起動するか、写真で試してください。`;
     pump();
   } else if (data.type === "image") {
     busy = false;
@@ -146,7 +147,7 @@ function pump() {
   else if (photoPending) { px = grab(photo, photo.naturalWidth, photo.naturalHeight); photoPending = false; }
   if (!px) { if (stream) requestAnimationFrame(pump); return; }
   busy = true;
-  worker.postMessage({ type: "frame", id: ++frameId, pixels: px });
+  engine.post({ type: "frame", id: ++frameId, pixels: px });
 }
 
 // ---- display ----
@@ -265,10 +266,17 @@ $("quality").addEventListener("change", () => {
 
 // ---- start ----
 (async () => {
+  await isolate(); // may reload the page once
   try { await loadVocab(); } catch (e) { $("status").textContent = `単語帳を読み込めませんでした: ${e.message}`; return; }
   loadCustom();
   const s = localStorage.getItem(`${STORE}:set`);
   if (s && (s === "all" || s === "custom" || vocab.some((w) => w.cat === s))) set = s;
   renderSets();
+  panel = speedPanel($("speed"), {
+    quality: () => quality,
+    busy: () => loading,
+    pause() { engine.stop(); engine = null; ready = false; busy = false; for (const f of textJobs.values()) f(null); textJobs.clear(); $("quality").disabled = true; },
+    resume() { $("quality").disabled = false; startWorker(); },
+  });
   startWorker();
 })();

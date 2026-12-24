@@ -1,13 +1,14 @@
 // "Show it a few times and it remembers": few-shot recognition on CLIP image embeddings.
 import { D, unit, centre, classify } from "./classify.js";
+import { isolate, start, speedPanel } from "../clip-engine.js";
 const $ = (id) => document.getElementById(id);
 const STORE = "clip-teach-v1", MAX = 60, THR = 0.3; // threshold measured in README.md
 const OTHER = -1; // index used for the "none of these" examples
 
-let MU = null, worker = null, state = "idle", busy = false, frameId = 0, inflight = null;
+let MU = null, engine = null, kind = "q8", panel = null, state = "idle", busy = false, frameId = 0, inflight = null;
 let stream = null, facing = "environment", photoTest = null, teaching = null, lastTeach = 0;
 const pending = []; // photos queued for teaching
-let classes = [], others = { embs: [], thumbs: [] }; // embs: raw unit embeddings; vecs: centred
+let classes = [], others = { embs: [], thumbs: [], kinds: [] }; // embs: raw unit embeddings; vecs: centred; kinds: model that made them
 let thr = THR;
 
 const video = $("video"), photo = $("photo");
@@ -27,13 +28,16 @@ const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">"
 // ---- storage ----
 const enc = (v) => btoa(String.fromCharCode(...new Uint8Array(v.buffer, v.byteOffset, v.byteLength)));
 const dec = (s) => new Float32Array(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)).buffer);
-const pack = (c) => ({ name: c.name, thumbs: c.thumbs, embs: c.embs.map(enc) });
-const unpack = (c) => { const embs = c.embs.map(dec); return { name: c.name, thumbs: c.thumbs, embs, vecs: embs.map((e) => centre(e, MU)) }; };
+const pack = (c) => ({ name: c.name, thumbs: c.thumbs, embs: c.embs.map(enc), kinds: c.kinds });
+const unpack = (c) => { 
+  const embs = c.embs.map(dec), kinds = c.kinds || embs.map(() => "q8");
+  return { name: c.name, thumbs: c.thumbs, embs, kinds, vecs: embs.map((e, i) => centre(e, MU[kinds[i]])) };
+};
 function save() {
   try { localStorage.setItem(STORE, JSON.stringify({ classes: classes.map(pack), others: pack(others), thr })); }
   catch { $("status").textContent = "端末の保存領域がいっぱいです。いま教えた内容は、このページを閉じると消えます。"; }
 }
-const empty = (name) => ({ name, thumbs: [], embs: [], vecs: [] });
+const empty = (name) => ({ name, thumbs: [], embs: [], vecs: [], kinds: [] });
 function forget() { classes = [empty("A"), empty("B")]; others = empty("これ以外"); }
 function load() {
   forget();
@@ -49,28 +53,25 @@ function ensureModel() {
   if (state !== "idle") return;
   state = "loading";
   $("status").textContent = "モデルを準備しています…";
-  worker = new Worker(new URL("../clip-camera/worker.js", import.meta.url), { type: "module" });
-  worker.onmessage = onMessage;
-  worker.onerror = (e) => fail(e.message || "モデルを動かせませんでした");
-  worker.postMessage({ type: "load", quality: "lite" });
+  engine = start("lite", { message: onMessage, error: fail });
 }
 function fail(m) {
   $("status").textContent = `エラー: ${m}`;
   busy = false; inflight = null;
-  if (state === "loading") { worker.terminate(); state = "idle"; } // the next tap tries again
+  if (state === "loading") { engine.stop(); state = "idle"; } // the next tap tries again
 }
-function onMessage({ data }) {
+function onMessage(data) {
   if (data.type === "progress") {
     $("progress").hidden = false;
     $("progress-bar").style.width = `${(100 * data.loaded / data.total).toFixed(1)}%`;
     $("status").textContent = `モデルを読み込み中… ${(data.loaded / 1e6).toFixed(0)} / ${(data.total / 1e6).toFixed(0)} MB`;
   } else if (data.type === "loaded") {
-    state = "ready"; $("progress").hidden = true; ready(); pump();
+    state = "ready"; kind = data.device === "webgpu" ? "q4f16" : "q8"; panel.show(engine.config); $("progress").hidden = true; ready(); pump();
   } else if (data.type === "image") {
     busy = false;
     const job = inflight; inflight = null;
     $("s-ms").textContent = `${data.ms.toFixed(0)} ms`;
-    if (job.target) addSample(job.target, data.emb, job.thumb); else show(data.emb);
+    if (job.target) addSample(job.target, data.emb, job.thumb); else show(centre(data.emb, MU[kind]));
     pump();
   } else if (data.type === "error") fail(data.message);
 }
@@ -83,7 +84,7 @@ function ready() {
 function send(g, target) {
   busy = true;
   inflight = { target, thumb: target ? g.thumb || thumb() : null };
-  worker.postMessage({ type: "frame", id: ++frameId, pixels: g.pixels });
+  engine.post({ type: "frame", id: ++frameId, pixels: g.pixels });
 }
 function pump() {
   if (state !== "ready" || busy) return;
@@ -96,21 +97,21 @@ function pump() {
   } else if (photoTest) { const g = photoTest; photoTest = null; send(g, null); }
 }
 
-let lastEmb = null;
+let lastVec = null; // centred embedding of the last image
 function addSample(target, emb, th) {
   const c = target.c;
   if (c !== others && !classes.includes(c)) return; // deleted meanwhile
-  c.embs.push(unit(emb)); c.vecs.push(centre(emb, MU)); c.thumbs.push(th);
-  if (c.embs.length > MAX) { c.embs.shift(); c.vecs.shift(); }
+  c.embs.push(unit(emb)); c.kinds.push(kind); c.vecs.push(centre(emb, MU[kind])); c.thumbs.push(th);
+  if (c.embs.length > MAX) { c.embs.shift(); c.vecs.shift(); c.kinds.shift(); }
   if (c.thumbs.length > 6) c.thumbs.shift();
-  save(); renderClass(c); show(emb);
+  save(); renderClass(c); show(centre(emb, MU[kind]));
 }
 
 // ---- display ----
-function show(emb) {
-  lastEmb = emb;
-  if (!emb || !classes.some((c) => c.vecs.length)) { $("badge").hidden = true; return; }
-  const r = classify(centre(emb, MU), classes.map((c) => c.vecs), others.vecs, thr);
+function show(vec) {
+  lastVec = vec;
+  if (!vec || !classes.some((c) => c.vecs.length)) { $("badge").hidden = true; return; }
+  const r = classify(vec, classes.map((c) => c.vecs), others.vecs, thr);
   $("badge").hidden = false;
   $("badge").classList.toggle("none", r.index < 0);
   $("badge-label").textContent = r.index < 0 ? "どれでもない" : classes[r.index].name;
@@ -134,7 +135,7 @@ function card(c, i) {
       <button class="del secondary" type="button">${o ? "忘れる" : "消す"}</button></div>
     <div class="bar"><div class="fill"></div>${o ? "" : `<div class="tick" style="left:${100 * thr}%"></div>`}</div></div>`;
 }
-function render() { $("classes").innerHTML = classes.map(card).join("") + card(others, OTHER); show(lastEmb); }
+function render() { $("classes").innerHTML = classes.map(card).join("") + card(others, OTHER); show(lastVec); }
 // update one card in place: rebuilding the list would drop the button being held
 function renderClass(c) {
   const i = c === others ? OTHER : classes.indexOf(c);
@@ -179,7 +180,7 @@ addEventListener("pointerup", release); addEventListener("pointercancel", releas
 $("add-class").onclick = () => { classes.push(empty(String.fromCharCode(65 + classes.length % 26))); save(); render(); };
 $("reset").onclick = () => { if (confirm("教えた内容をぜんぶ忘れますか？")) { forget(); save(); render(); } };
 function setThr() { $("thr").value = thr; $("thr-out").textContent = thr.toFixed(2); document.querySelectorAll(".tick").forEach((t) => { t.style.left = `${100 * thr}%`; }); }
-$("thr").oninput = () => { thr = +$("thr").value; setThr(); show(lastEmb); };
+$("thr").oninput = () => { thr = +$("thr").value; setThr(); show(lastVec); };
 $("thr").onchange = save;
 
 // ---- camera / photo ----
@@ -219,7 +220,20 @@ $("test-file").onchange = (ev) => {
 
 // ---- start ----
 $("cam-start").disabled = true;
-MU = new Float32Array(await (await fetch(new URL("mean_image.bin", import.meta.url))).arrayBuffer());
-if (MU.length !== D) throw new Error("mean_image.bin has the wrong size");
+await isolate(); // may reload the page once
+// The CPU (q8) and GPU (q4f16) models are offset from each other, so each has its own average image.
+const mean = async (f) => {
+  const v = new Float32Array(await (await fetch(new URL(f, import.meta.url))).arrayBuffer());
+  if (v.length !== D) throw new Error(`${f} has the wrong size`);
+  return v;
+};
+const [q8, q4f16] = await Promise.all([mean("mean_image.bin"), mean("mean_image_q4f16.bin")]);
+MU = { q8, q4f16 };
 load(); render(); setThr();
+panel = speedPanel($("speed"), {
+  quality: () => "lite",
+  busy: () => state === "loading" || state === "comparing",
+  pause() { if (engine) engine.stop(); engine = null; busy = false; inflight = null; teaching = null; state = "comparing"; },
+  resume() { state = "idle"; ensureModel(); },
+});
 $("cam-start").disabled = false;

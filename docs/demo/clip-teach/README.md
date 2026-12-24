@@ -12,7 +12,7 @@ small thumbnails are kept in `localStorage`. The looped counterpart is `../loope
 3. answer "どれでもない" if the average similarity to that class's examples is below the threshold (0.30, slider),
    or if an example taught as "これ以外" is nearer than the class's nearest example.
 
-`mean_image.bin` is the mean of 51 class means of [Caltech 101](https://data.caltech.edu/records/mzrjq-6wc02) (CC BY 4.0, Li et al.; 30 images per class).
+`mean_image.bin` (and `mean_image_q4f16.bin` for the GPU model) is the mean of 51 class means of [Caltech 101](https://data.caltech.edu/records/mzrjq-6wc02) (CC BY 4.0, Li et al.; 30 images per class).
 
 ## Measured
 
@@ -53,3 +53,37 @@ In the other direction the Caltech-calibrated average-similarity threshold rejec
 **In the page** (headless Chromium, Imagenette photos, 3 classes × 5 taught): 26 / 30 taught photos right, the other 4 answered
 "どれでもない"; 20 / 20 photos of two untaught classes answered "どれでもない". Holding the button on a fake camera, a short tap,
 and reloading (examples kept) work. Phone speed and accuracy on real camera frames are not measured.
+
+## Speed: CPU cores or GPU (`../clip-engine.js`, shared with clip-camera)
+
+* **Several CPU cores.** WebAssembly threads need a cross-origin isolated page. GitHub Pages cannot send the headers, so a small
+  service worker (`../clip-sw.js`, scope `/demo/clip-*`) adds them; the first visit reloads once. Default: half the cores, at most 4.
+  Without a service worker the page still works on one core.
+* **GPU (WebGPU).** Uses the `q4f16` file (≈53 MB; `q4`, ≈64 MB, if the GPU has no 16-bit floats).
+* **"速さくらべ"** runs each option on the device (up to 12 frames each, median after the first 2) and keeps the fastest.
+  If an option fails to load, or the tab crashed while loading it, the page falls back to a lighter one.
+
+| headless Chromium, 4-core machine, clip-teach page | 1 core | 2 cores | 4 cores |
+|---|---|---|---|
+| "速さくらべ", ms per image | 206 | 124 | 95 |
+| camera running, median ms (two runs) | – | 113, 159 | 79, 108 |
+
+The second row varies between runs. **Not measured: any phone, any real GPU.** The GPU path was only checked for correct output
+with software emulation (`q4` fallback; embeddings match Node.js, cosine 1.00000 on 2 photos); the `q4f16` file was run in Node.js only.
+On the CPU, the browser's `q8` embeddings differ slightly from Node.js (cosine 0.991 and 0.992 on the same photos).
+
+**Accuracy of the GPU model.** Its embeddings are offset from `q8`. With the `q8` average image only 71.5 % of untaught Imagenette
+photos were rejected (`q8`: 97.0 %), so it has its own `mean_image_q4f16.bin` (same Caltech photos), and each example is centred with the
+average image of the model that made it. `tools/eval_classify.mjs`, 5 shots, threshold 0.30, no "これ以外":
+
+| data | taught on | recognised on | right | wrong class | none | untaught: none |
+|---|---|---|---|---|---|---|
+| Imagenette | q8 (CPU) | q8 | 85.1 % | 0.3 % | 14.6 % | 97.0 % |
+| Imagenette | q4f16 (GPU) | q4f16 | 90.5 % | 0.5 % | 8.9 % | 94.5 % |
+| Imagenette | q8 | q4f16 | 82.1 % | 0.3 % | 17.6 % | 98.3 % |
+| Imagenette | q4f16 | q8 | 82.6 % | 0.2 % | 17.2 % | 98.4 % |
+| Imagewoof | q8 | q8 | 70.3 % | 26.1 % | 3.6 % | 6.5 % |
+| Imagewoof | q4f16 | q4f16 | 73.1 % | 24.2 % | 2.6 % | 4.4 % |
+| Imagewoof | q8 | q4f16 | 70.3 % | 25.3 % | 4.4 % | 7.9 % |
+
+Closed set, 5-way 5-shot with `q4f16`: Imagenette 97.5 %, Caltech 98.2 %, Imagewoof 74.2 %. Full output: `results/demo_models/fewshot_clip_q4f16.json`.

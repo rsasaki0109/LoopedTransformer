@@ -16,3 +16,8 @@ select { font: inherit; padding: 3px 6px; border-radius: 6px; border: 1px solid 
 .chip { display: inline-flex; align-items: center; gap: 4px; padding: 3px 4px 3px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-size: 0.9rem; }
 .chip.ro { padding-right: 10px; font-size: 0.82rem; color: var(--ink-2); }
 .chip button { border: none; background: transparent; color: var(--ink-2); padding: 0 6px; font-size: 1rem; line-height: 1; cursor: pointer; }
+
+/* speed comparison panel (../clip-engine.js) */
+.speed-panel { margin: 12px 0; }
+.speed-row { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.speed-panel table { max-width: 360px; }

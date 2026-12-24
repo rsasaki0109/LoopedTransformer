@@ -53,6 +53,8 @@
       </div>
     </div>
 
+    <div id="speed" class="speed-panel"></div>
+
     <h3>候補</h3>
     <div class="sets" id="sets" role="tablist"></div>
     <div id="custom" hidden>
@@ -79,11 +81,13 @@
       <thead><tr><th>モデル</th><th>CIFAR-10（10種類）</th><th>CIFAR-100（100種類）</th></tr></thead>
       <tbody>
         <tr><td>軽量（8ビット量子化、約89MB）</td><td>83.6%</td><td>60.0%</td></tr>
+        <tr><td>軽量・GPU 用（4ビット、約53MB）</td><td>81.9%</td><td>58.0%</td></tr>
         <tr><td>高精度（16ビット、約176MB）</td><td>88.1%</td><td>64.8%</td></tr>
       </tbody>
     </table>
     <p class="hint">比べると、このサイトのループする ViT（61万パラメータ、CIFAR を学習済み）はテスト全体で CIFAR-10 81.9%、CIFAR-100 48.4% でした。CLIP は学習していない種類も名前だけで当てられる代わりに、約250倍の大きさがあります。</p>
-    <p class="hint">推論時間（1枚あたり）は、4コアの PC で Node.js から動かすと軽量 約30ms・高精度 約40ms、同じ PC のブラウザ（Chromium、このページ）では軽量 約160ms（約6fps）・高精度 約330ms（約3fps）でした。ブラウザでは CPU を1コアしか使えない設定で動くためです。スマホではもっとかかると思われますが、まだ測っていません。</p>
+    <p class="hint">推論時間（1枚あたり、軽量モデル）は、4コアの PC のブラウザ（Chromium）で 1コア 198ms、2コア 119ms、4コア 112ms でした。
+      GPU を使える端末では「速さくらべ」で GPU も試せます（軽量モデルは4ビット版になります）。スマホと GPU での速さはまだ測っていません。</p>
     <h3>ループする Transformer との関係</h3>
     <p class="expl">このデモの CLIP はループしない普通の12層の Transformer です。いまのループする ViT は小さく、決まった種類しか当てられません。
       今後、この CLIP を先生にして、同じ答えを出すようにループする小さなモデルを学習させる（蒸留する）予定です。このページはその目標と比べるための基準です。</p>

@@ -8,7 +8,7 @@ text embedding (cosine × 100 → softmax) and the nearest name is shown. Nothin
 * Model: [Xenova/clip-vit-base-patch32](https://huggingface.co/Xenova/clip-vit-base-patch32) (ONNX export of OpenAI CLIP ViT-B/32, MIT),
   run with transformers.js 4.3.2 / ONNX Runtime Web (WebAssembly) in a Web Worker. Weights are fetched from the Hugging Face hub
   at first use and cached by the browser; nothing is committed here.
-* Vision model: `q8` (≈89 MB, default "軽量") or `fp16` (≈176 MB, "高精度").
+* Vision model: `q8` (≈89 MB, default "軽量"; `q4f16` ≈53 MB on the GPU) or `fp16` (≈176 MB, "高精度").
 * Built-in vocabulary: 347 everyday words with Japanese names, readings and English prompts (`tools/vocab.json`).
   Their text embeddings are precomputed with the fp32 text model, averaged over 8 prompt templates, stored as fp16
   (`vocab_embeds.bin`, 355 KB) by `tools/embed_vocab.mjs`. The page loads no text model for them.
@@ -32,13 +32,14 @@ Node.js with the same ONNX files (`tools/eval_cifar.mjs`):
 | q8 | fp16 / q4f16 / q4 | 1 | – | 57.4 / 57.5 / 57.5 % |
 | **q8** | fp32 | 8 | **83.6 %** | **60.0 %** |
 | **fp16** | fp32 | 8 | **88.1 %** | **64.8 %** |
+| **q4f16** (GPU "軽量") | fp32 | 8 | **81.9 %** | **58.0 %** |
 
 The bold rows are what the page does with the built-in vocabulary. q4f16 text matched fp32 text on CIFAR-100 (57.5 vs 57.4 %),
 so it is used for free text.
 
-Speed per image on a 4-core CPU: Node.js ≈30 ms (q8) / ≈40 ms (fp16). In headless Chromium on the same machine, through this page
-with a fake camera: 162 ms ≈ 6.0 fps (q8) and 327 ms ≈ 3.0 fps (fp16). The page is not cross-origin isolated on GitHub Pages, so
-ONNX Runtime Web runs single-threaded. Phone speed has not been measured.
+Speed per image on a 4-core CPU: Node.js ≈30 ms (q8) / ≈40 ms (fp16). Headless Chromium on the same machine, this page's "速さくらべ", q8:
+1 core 198 ms, 2 cores 119 ms, 4 cores 112 ms. Before multi-core support (one core, camera running) it was 162 ms (q8) and 327 ms (fp16).
+How CPU cores / GPU are used and what was checked: `../clip-teach/README.md`. On the GPU, "軽量" uses `q4f16`. Phone and GPU speed have not been measured.
 
 Browser checks (headless Chromium, Playwright): photos of a cat, a red apple and a cup of coffee (Wikimedia Commons) with all 347 words →
 猫 79 %, りんご 87 %, コーヒー 62 %. Fake camera showing the cat → 猫. Custom list with "coffee mug" typed in English
