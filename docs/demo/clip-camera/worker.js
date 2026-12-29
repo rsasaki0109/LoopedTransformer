@@ -5,8 +5,15 @@
 //               {type:"text", id, words: [english strings]}  (loads the text model on first use)
 // Messages out: {type:"progress", what, loaded, total}, {type:"loaded", ...}, {type:"image", id, emb, ms}
 //               {type:"text", id, embs}, {type:"error", message}
-import { CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, Tensor, env }
-  from "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+// Loaded with import(), not a static import: in a cross-origin isolated page WebKit (every iPhone browser) refuses to
+// start a module worker that statically imports from another site.
+const LIB = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2";
+let CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, Tensor, env;
+async function loadLib() {
+  if (env) return;
+  ({ CLIPVisionModelWithProjection, AutoTokenizer, CLIPTextModelWithProjection, Tensor, env } = await import(LIB));
+  env.allowLocalModels = false;
+}
 
 const MODEL = "Xenova/clip-vit-base-patch32";
 // Same 8 prompts used for the built-in vocabulary (tools/embed_vocab.mjs).
@@ -16,7 +23,6 @@ const VISION_DTYPE = { wasm: { lite: "q8", full: "fp16" }, webgpu: { lite: "q4f1
 const D = 512, S = 224;
 const MEAN = [0.48145466, 0.4578275, 0.40821073], STD = [0.26862954, 0.26130258, 0.27577711]; // CLIP's preprocessing
 
-env.allowLocalModels = false;
 let vision = null, tok = null, text = null, textLoading = null;
 
 const progress = (what) => (p) => {
@@ -50,8 +56,15 @@ self.onmessage = async ({ data }) => {
   try {
     if (data.type === "load") {
       const t0 = performance.now(), device = data.device || "wasm";
+      await loadLib();
       let dtype = VISION_DTYPE[device][data.quality] || VISION_DTYPE[device].lite;
       env.backends.onnx.wasm.numThreads = data.threads || 1;
+      if (device === "wasm") {
+        // The library's default engine also contains the GPU code. WebKit needs about a minute and 3 GB to prepare it,
+        // so the CPU uses the smaller CPU-only build of the same version.
+        const f = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${env.backends.onnx.versions.web}/dist/ort-wasm-simd-threaded`;
+        env.backends.onnx.wasm.wasmPaths = { mjs: `${f}.mjs`, wasm: `${f}.wasm` };
+      }
       if (device === "webgpu") {
         const adapter = await navigator.gpu?.requestAdapter();
         if (!adapter) throw new Error("このブラウザではGPUを使えません");

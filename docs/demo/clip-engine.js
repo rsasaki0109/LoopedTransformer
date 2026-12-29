@@ -5,8 +5,13 @@ const RELOADED = `${KEY}:reloaded`;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
 const write = (k, v) => { try { if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch { /* private mode */ } };
 
+const esc = (s) => String(s).slice(0, 120).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const cores = () => navigator.hardwareConcurrency || 2;
 const SAFE = { device: "wasm", threads: 1 };
+// WebKit (Safari and every iPhone browser): preparing the engine build that has the GPU code took about a minute and 3 GB
+// (measured in WebKitGTK), more than a phone tab may use, so the GPU is not offered there.
+const isWebKit = /AppleWebKit\//.test(navigator.userAgent) && !/Chrom(e|ium)\//.test(navigator.userAgent);
+const hasGpu = () => !!navigator.gpu && !isWebKit;
 const canThread = () => self.crossOriginIsolated === true && typeof SharedArrayBuffer !== "undefined";
 // Same rule as ONNX Runtime Web's default: half the cores, at most 4.
 const defaultCpu = () => ({ device: "wasm", threads: canThread() ? Math.min(4, Math.ceil(cores() / 2)) : 1 });
@@ -41,7 +46,7 @@ if (crashed) write(KEY, crashed.device === "webgpu" ? null : SAFE);
 export function current() {
   const s = read(KEY);
   if (!s) return defaultCpu();
-  if (s.device === "webgpu") return navigator.gpu ? { device: "webgpu", threads: defaultCpu().threads } : defaultCpu();
+  if (s.device === "webgpu") return hasGpu() ? { device: "webgpu", threads: defaultCpu().threads } : defaultCpu();
   return { device: "wasm", threads: canThread() ? s.threads : 1 };
 }
 export const lastResults = () => (read(KEY) || {}).results || null;
@@ -77,7 +82,7 @@ export function start(quality, handlers, config = current(), fallback = true) {
 export function options() {
   const n = canThread() ? [...new Set([1, 2, 4, 6].filter((t) => t <= cores()).concat(defaultCpu().threads))].sort((a, b) => a - b) : [1];
   const o = n.map((threads) => ({ device: "wasm", threads }));
-  if (navigator.gpu) o.push({ device: "webgpu", threads: defaultCpu().threads });
+  if (hasGpu()) o.push({ device: "webgpu", threads: defaultCpu().threads });
   return o;
 }
 
@@ -122,10 +127,10 @@ export function speedPanel(el, page) {
   el.innerHTML = `<div class="speed-row"><span>動かし方: <b class="now"></b></span><button type="button" class="secondary">速さくらべ</button></div>
     <p class="hint note"></p><table class="by-loop" hidden><tbody></tbody></table>`;
   const now = el.querySelector(".now"), btn = el.querySelector("button"), note = el.querySelector(".note"), table = el.querySelector("table");
-  const intro = `この端末での動かし方を順に試し、いちばん速いものを次からも使います。${navigator.gpu ? "GPU も試すので、初回は追加のダウンロードがあります（軽量モデルで約53MB）。" : ""}`;
+  const intro = `この端末での動かし方を順に試し、いちばん速いものを次からも使います。${hasGpu() ? "GPU も試すので、初回は追加のダウンロードがあります（軽量モデルで約53MB）。" : ""}`;
   const rows = (rs, best) => {
     table.hidden = !rs.length;
-    table.querySelector("tbody").innerHTML = rs.map((r) => `<tr><td>${label(r)}</td><td>${r.ms ? `${r.ms.toFixed(0)} ms` : "使えません"}</td><td>${r === best ? "← 使用中" : ""}</td></tr>`).join("");
+    table.querySelector("tbody").innerHTML = rs.map((r) => `<tr><td>${label(r)}</td><td>${r.ms ? `${r.ms.toFixed(0)} ms` : "使えません"}</td><td>${r.error ? esc(r.error) : r === best ? "← 使用中" : ""}</td></tr>`).join("");
   };
   const show = (c = current()) => { now.textContent = label(c); };
   const old = lastResults();

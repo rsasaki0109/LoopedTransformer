@@ -72,6 +72,13 @@ The second row varies between runs. **Not measured: any phone, any real GPU.** T
 with software emulation (`q4` fallback; embeddings match Node.js, cosine 1.00000 on 2 photos); the `q4f16` file was run in Node.js only.
 On the CPU, the browser's `q8` embeddings differ slightly from Node.js (cosine 0.991 and 0.992 on the same photos).
 
+**iPhone / Safari (WebKit).** The first version did not start on an iPhone. Reproduced in WebKitGTK 2.52.6 (4-core machine), two causes:
+* in a cross-origin isolated page WebKit does not start a module worker with a static import from another site; the worker now uses `import()`;
+* the library's default engine build also contains the GPU code. Loading took 66 s with a 2.9 GB web process (once > 8 GB and killed);
+  with the CPU-only build it takes 4 s and ≈0.8 GB. CPU mode now uses that build in every browser, and the GPU is not offered on WebKit.
+
+"速さくらべ" in WebKitGTK afterwards: 263 / 164 / 122 ms for 1 / 2 / 4 cores, web process at most ≈0.9 GB. Not yet confirmed on an iPhone.
+
 **Accuracy of the GPU model.** Its embeddings are offset from `q8`. With the `q8` average image only 71.5 % of untaught Imagenette
 photos were rejected (`q8`: 97.0 %), so it has its own `mean_image_q4f16.bin` (same Caltech photos), and each example is centred with the
 average image of the model that made it. `tools/eval_classify.mjs`, 5 shots, threshold 0.30, no "これ以外":
