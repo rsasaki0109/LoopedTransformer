@@ -38,7 +38,7 @@ function say() {
   if (failed) $("status").textContent = `うまく動きませんでした: ${failed}`;
   else if (loaded) $("status").textContent = "";
   else $("status").textContent = ratio < 1 ? `準備中 ${Math.round(100 * ratio)}%（初回だけ・約30MB）` : "もうすぐです…";
-  if (active && !loaded && !failed) { $("answer").hidden = false; $("name").textContent = "準備中…"; $("sub").textContent = ""; $("alts").innerHTML = ""; }
+  if (active && !loaded && !failed) { $("answer").hidden = false; $("name").textContent = "準備中…"; $("sub").textContent = ""; $("maybe").hidden = true; $("probs").hidden = true; }
 }
 
 function grab(el, w, h) {
@@ -69,9 +69,14 @@ function show(emb, ms) {
   smooth = emb;
   const r = rank(emb, vecs);
   $("answer").hidden = false; $("answer").classList.toggle("unsure", !r.sure);
-  $("name").textContent = r.sure ? words[r.top[0]][0] : "もしかして…";
-  $("sub").textContent = r.sure ? words[r.top[0]][1] : "";
-  $("alts").replaceChildren(...(r.sure ? [] : r.top.map((i) => { const e = document.createElement("span"); e.textContent = words[i][0]; return e; })));
+  $("maybe").hidden = r.sure;
+  $("name").textContent = words[r.top[0]][0] + (r.sure ? "" : "？");
+  $("sub").textContent = words[r.top[0]][1];
+  $("probs").hidden = false; $("probs").classList.toggle("unsure", !r.sure);
+  [...$("probs").children].forEach((li, k) => {
+    const p = 100 * r.probs[k], [word, fill, pct] = li.querySelectorAll("span, i, b");
+    word.textContent = words[r.top[k]][0]; fill.style.width = `${p}%`; pct.textContent = p < 1 ? "1%未満" : `${Math.min(99, Math.round(p))}%`;
+  });
   $("ms").textContent = `1枚 ${ms.toFixed(0)} ms（CPU ${threads}コア）`;
 }
 

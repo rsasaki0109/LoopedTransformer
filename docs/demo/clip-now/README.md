@@ -8,7 +8,7 @@ everything downloads in the background meanwhile. No teaching, no word list to s
 * **Model:** image side of [TinyCLIP ViT-40M/32 Text-19M](https://huggingface.co/wkcn/TinyCLIP-ViT-40M-32-Text-19M-LAION400M) (Microsoft, MIT), from the
   [onnx-community export](https://huggingface.co/onnx-community/TinyCLIP-ViT-40M-32-Text-19M-LAION400M-ONNX). `model.bin` is a gzipped ONNX file, 26.9 MB, built by `tools/build.py`.
 * **Words:** 689 (the 347 of `../clip-camera/` plus `tools/words_extra.txt`), text embeddings precomputed (`words.bin`).
-* **Answer:** one name when it clearly wins (`rank.js`), otherwise three candidates.
+* **Answer:** one name when it clearly wins (`rank.js`), otherwise it is marked "もしかして…". Bars show the three highest probabilities (softmax over the 689 words, logit scale 100), and the model is named on the main screen.
 * **First visit** runs on one CPU core and never reloads the page; from the second visit `../clip-sw.js` allows several cores. The model is kept in the Cache API.
 
 MobileCLIP-S0 would be smaller (≈12 MB) but its licence allows research use only, so it was not used.
@@ -31,7 +31,7 @@ answered among all 347 words. Speed: headless Chromium, 4-core machine, ONNX Run
 The rounded model has the same operations as the 8-bit one. In the page: ≈160 ms for the first frame, 54 ms afterwards on 2 cores.
 
 **The shipped files with all 689 words** (`tools/eval.py`, `results/demo_models/clip_now.json`; 770 photos of 77 covered things):
-top-1 76.4 %, top-3 92.1 %. The page gives one name for 78.4 % (67.8 % right, 10.7 % wrong) and three candidates for 21.6 %.
+top-1 76.4 %, top-3 92.1 %. The page gives one name for 78.4 % (67.8 % right, 10.7 % wrong) and "もしかして…" for 21.6 %.
 Near-synonyms count as wrong (cup / mug, face / man). For 240 photos of 24 things without a word in the list it still gives a single
 (necessarily wrong) name for 29.6 %. The thresholds were chosen on these same photos, so the split is somewhat optimistic.
 

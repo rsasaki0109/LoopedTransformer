@@ -10,6 +10,6 @@ export function rank(emb, vecs) {
   }
   let sum = 0;
   for (const x of s) { v += (x - m) ** 2 / n; sum += Math.exp(100 * (x - max)); } // 100 = CLIP's logit scale
-  const top = [...s.keys()].sort((a, b) => s[b] - s[a]).slice(0, 3), p = 1 / sum, z = (max - m) / Math.sqrt(v);
-  return { top, p, z, sure: p >= SURE_P && z >= SURE_Z };
+  const top = [...s.keys()].sort((a, b) => s[b] - s[a]).slice(0, 3), probs = top.map((i) => Math.exp(100 * (s[i] - max)) / sum), z = (max - m) / Math.sqrt(v);
+  return { top, probs, z, sure: probs[0] >= SURE_P && z >= SURE_Z };
 }

@@ -16,22 +16,24 @@
     <div id="example"><span class="tag">例</span><div id="ex-in"><div id="ex-pic"></div><div id="ex-name"></div></div></div>
     <video id="video" playsinline muted hidden></video>
     <img id="photo" alt="選んだ写真" hidden>
-    <div id="answer" aria-live="polite" hidden><b id="name"></b><i id="sub" lang="en"></i><div id="alts"></div></div>
+    <div id="answer" aria-live="polite" hidden><small id="maybe" hidden>もしかして…</small><b id="name"></b><i id="sub" lang="en"></i></div>
   </div>
+  <ol id="probs" aria-label="確率の高い順" hidden><li><span></span><div class="track"><i></i></div><b></b></li><li><span></span><div class="track"><i></i></div><b></b></li><li><span></span><div class="track"><i></i></div><b></b></li></ol>
   <button id="go" type="button">カメラで試す</button>
-  <button id="flip" type="button" class="sub" hidden>前後カメラ切替</button>
-  <label class="sub">写真を選ぶ<input id="file" type="file" accept="image/*"></label>
+  <div class="row"><button id="flip" type="button" class="sub" hidden>前後カメラ切替</button>
+  <label class="sub">写真を選ぶ<input id="file" type="file" accept="image/*"></label></div>
   <div id="bar" class="bar"><div id="bar-in"></div></div>
   <p id="status" class="small" aria-live="polite"></p>
   <button id="retry" type="button" class="sub" hidden>もう一度読み込む</button>
   <p id="note" class="small" role="alert"></p>
+  <p class="small">AIモデル: <a href="https://huggingface.co/wkcn/TinyCLIP-ViT-40M-32-Text-19M-LAION400M">TinyCLIP ViT-40M/32</a>（Microsoft）<br>約4,000万パラメータ · 27MB · この端末の中で計算<br><span id="ms"></span></p>
   <p class="small">登録なし・教える作業なし。映像は端末の外に出ません。</p>
   <details>
     <summary>くわしく</summary>
-    <p>約690語の中から、写っている物にいちばん近い名前を答えます。はっきりしないときは候補を3つ出します。</p>
+    <p>約690語の中から、写っている物にいちばん近い名前を答えます。はっきりしないときは「もしかして…」と出します。</p>
+    <p>棒グラフは、約690語の中で比べたときの確率の上位3つです。必ずこの中から選ぶ前提の数字なので、単語帳にない物では、高い確率のまま間違えることがあります。</p>
     <p>公開されている写真770枚（77種類、Caltech 101）では、1番目の答えが正解だったのが76%、上位3つに正解が入っていたのが92%でした。似た言葉（コップとマグカップなど）も間違いに数えています。
       単語帳にない物は、近い別の名前を答えることがあります。間違えると困る用途には使わないでください。</p>
-    <p id="ms"></p>
     <p>モデル: <a href="https://huggingface.co/wkcn/TinyCLIP-ViT-40M-32-Text-19M-LAION400M">TinyCLIP ViT-40M/32</a>（Microsoft、MIT ライセンス）の画像側を4ビットに縮めたもの ·
       <a href="https://github.com/rsasaki0109/LoopedTransformer/tree/claude/looped-transformer-cpu-l1ww10/docs/demo/clip-now">ソース</a> ·
       <a href="../clip-camera/">候補を自分で決める版</a> · <a href="../">ほかのデモ</a></p>
