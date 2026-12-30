@@ -12,6 +12,9 @@
   .card h2 { color: var(--accent); margin-bottom: 4px; }
   .card p { margin: 0; font-size: 0.92rem; }
   .card .meta { color: var(--ink-2); font-size: 0.8rem; margin-top: 6px; }
+  .hero { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; background: var(--accent); color: var(--surface); border-radius: 14px; padding: 18px 20px; margin: 16px 0; text-decoration: none; font-size: 1.05rem; }
+  .hero b { font-size: 1.35rem; }
+  .hero .pic { font-size: 2rem; white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -21,6 +24,8 @@
     データやカメラ映像はどこにも送りません。</p>
 </header>
 <main>
+  <a class="hero" href="clip-now/"><span class="pic" aria-hidden="true">🐱🍎☕</span>
+    <span><b>写すだけで、名前がわかる。</b><br>これなに？カメラを開く →</span></a>
   <div class="cards" id="cards">
     <a class="card" href="looped-vit-camera/"><h2>カメラでリアルタイム分類</h2>
       <p>スマホのカメラ映像を毎フレーム10種類（飛行機・車・鳥・猫…）に分類。自信がつけば少ないループで打ち切る様子が見られます。</p>
@@ -49,6 +54,9 @@
   </div>
   <h2>実用寄り（ループしない大きなモデル）</h2>
   <div class="cards">
+    <a class="card" href="clip-now/"><h2>これなに？カメラ</h2>
+      <p>写すだけで、約690語の中から名前を答えます。教える作業も設定もいりません。</p>
+      <p class="meta">TinyCLIP ViT-40M/32 の画像側 · 約27 MB · ループしない普通の Transformer</p></a>
     <a class="card" href="clip-teach/"><h2>見せて覚えるカメラ</h2>
       <p>数枚見せるだけで、自分の持ち物などを覚えて見分けます。教えていないものには「どれでもない」と答えます。</p>
       <p class="meta">CLIP ViT-B/32 の画像側 · 約89 MB · ループしない普通の Transformer</p></a>

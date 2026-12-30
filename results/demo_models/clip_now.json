@@ -1,0 +1,15 @@
+{
+ "model": "TinyCLIP ViT-40M/32 image side, model.bin",
+ "words": 689,
+ "photos_covered": 770,
+ "classes_covered": 77,
+ "top1": 0.7636,
+ "top3": 0.9208,
+ "sure_p": 0.6,
+ "sure_z": 4.7,
+ "covered_one_answer_right": 0.6779,
+ "covered_one_answer_wrong": 0.1065,
+ "covered_three_candidates": 0.2156,
+ "photos_not_covered": 240,
+ "not_covered_one_answer": 0.2958
+}
